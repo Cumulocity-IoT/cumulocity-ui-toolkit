@@ -2,8 +2,7 @@ import { type ComponentRef, inject, Injectable, type OnDestroy, signal } from '@
 import { EventService, type IEvent, type IResult } from '@c8y/client';
 import { AlertService } from '@c8y/ngx-components';
 import { TranslateService } from '@ngx-translate/core';
-import { has, isEqual, orderBy, sortBy } from 'lodash';
-import moment from 'moment';
+import { isEqual, orderBy, sortBy } from 'lodash';
 import { Subscription } from 'rxjs';
 import { filter, map } from 'rxjs/operators';
 import { escapeHtml } from '~helpers/escape-html';
@@ -57,7 +56,7 @@ export class ReminderService implements OnDestroy {
   private domService = inject(DomService);
   private assetAccessService = inject(AssetAccessService);
 
-  readonly DAY_IN_MS = 24 * 60 * 60 * 1000;
+  private readonly DAY_IN_MS = 24 * 60 * 60 * 1000;
 
   contextFilterAvailable = signal<boolean>(false);
 
@@ -128,7 +127,6 @@ export class ReminderService implements OnDestroy {
 
   private _reminderTypes: ReminderType[] = [];
   private _reminderTenantConfig: ReminderTenantConfig | null = null;
-  // private _assetFilterConfig: AssetFilterConfig | null = null;
   private _reminderDefaults: ReminderConfig | null = null;
 
   constructor() {
@@ -431,24 +429,33 @@ export class ReminderService implements OnDestroy {
   }
 
   private digestReminders(reminders: Reminder[]): Reminder[] {
-    const now = moment();
+    const now = Date.now();
 
     return reminders.map((reminder) => {
-      reminder.diff = now.diff(reminder.time);
+      reminder.diff = now - new Date(reminder.time).getTime();
 
       return reminder;
     });
   }
 
   private async fetchTenantOptions(): Promise<void> {
-    const options =
-      await this.tenantOptionHelperService.getOptionsByCategory<ReminderTenantOptions>(
+    let options: Partial<ReminderTenantOptions> = {};
+
+    try {
+      options = await this.tenantOptionHelperService.getOptionsByCategory<ReminderTenantOptions>(
         REMINDER__TENANT_OPTION__CATEGORY
       );
+    } catch (error) {
+      // Without the tenant options the plugin falls back to built-in defaults
+      // (no reminder types, no tenant config), so the user must be told why.
+      this.alertService.danger(
+        this.translateService.instant('reminder.error.loadTypes') as string,
+        error as string
+      );
+    }
 
     this._reminderTypes = orderBy(options.types ?? [], 'name');
     this._reminderTenantConfig = options.config ?? null;
-    // this._assetFilterConfig = options.assetFilter ?? null;
     this._reminderDefaults = options.defaults ?? null;
   }
 
@@ -528,7 +535,7 @@ export class ReminderService implements OnDestroy {
       fragmentValue: ReminderStatus.active,
       withTotalPages: true,
       dateFrom: '1970-01-01',
-      dateTo: moment().toISOString(),
+      dateTo: new Date().toISOString(),
     });
 
     return response?.paging?.totalPages || 0;
@@ -986,7 +993,7 @@ export class ReminderService implements OnDestroy {
       this.localStorageService.storage$
         .pipe(
           map((config) => {
-            if (!has(config, REMINDER__LOCAL_STORAGE__CONFIG)) return undefined;
+            if (!Object.hasOwn(config, REMINDER__LOCAL_STORAGE__CONFIG)) return undefined;
 
             try {
               return this.parseJSON<ReminderConfig>(

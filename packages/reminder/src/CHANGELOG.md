@@ -6,6 +6,10 @@
 
 - **Link Override**: `ReminderTenantConfig` now supports an optional `linkOverride` map, keyed by `ReminderType.id`, to replace the default `/device/{id}` or `/group/{id}` asset link (drawer, toast, and browser notification) with a custom route containing an `{id}` placeholder.
 
+### Bug Fixes
+
+- A failed tenant option fetch (reminder types, tenant config, notification defaults) now shows an alert instead of silently falling back to defaults.
+
 ## 2.0.0
 
 ### Breaking Changes
