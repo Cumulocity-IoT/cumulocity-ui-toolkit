@@ -1,4 +1,5 @@
 import { expect, test } from './support/fixtures';
+import { expectAccessible } from './support/a11y';
 import {
   NAV_NODE,
   ROW,
@@ -274,6 +275,7 @@ test.describe('Navigation and search — tree filter', () => {
     expect(await hiddenCount(page)).toBeGreaterThanOrEqual(mismatches);
     await expect(page.locator(`${TAB} .badge`)).toHaveText('1');
     await reviewScreenshot('navigation-and-search/filter-editor');
+    await expectAccessible(page, 'ps-tree-filter-editor');
     await closeSettings(page);
 
     await expect(page.locator(BAR)).toHaveText(/Filter on · [1-9]\d* assets hidden/);

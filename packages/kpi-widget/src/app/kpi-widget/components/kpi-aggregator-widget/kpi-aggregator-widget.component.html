@@ -154,7 +154,7 @@
   <span data-cy="kpi-aggregator--bar-value">
     {{ group.value }}
     @if (config.percent) {
-      <span class="percent text-muted"> {{ (group.value / total) * 100 | number: '1.1-1' }}% </span>
+      <span class="percent"> {{ (group.value / total) * 100 | number: '1.1-1' }}% </span>
     }
   </span>
   <div

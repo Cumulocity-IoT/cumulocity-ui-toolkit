@@ -165,7 +165,13 @@
         role="group"
         [attr.aria-labelledby]="'ps-search-group-' + group.key"
       >
-        <h6 class="ps-search-group__label" data-cy="asset-search--group-label" [id]="'ps-search-group-' + group.key">
+        <!-- presentation: a listbox holds only groups and options; the group takes its name from it -->
+        <h6
+          class="ps-search-group__label"
+          role="presentation"
+          data-cy="asset-search--group-label"
+          [id]="'ps-search-group-' + group.key"
+        >
           {{ group.label | translate }}
           @if (group.key === 'filters') {
             <!-- The keys are the feature; without this line nobody finds them. -->

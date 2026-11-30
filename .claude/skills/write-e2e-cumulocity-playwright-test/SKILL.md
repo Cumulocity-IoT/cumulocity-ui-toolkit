@@ -57,7 +57,7 @@ Do **not** discover widget internals by grepping minified `@c8y/ngx-components` 
 ### Suite skeleton
 
 ```ts
-import { expect, settleClock, test } from './support/fixtures'; // the ui-sdk fixtures, visitApp settling a frozen clock
+import { expect, test } from './support/fixtures'; // the ui-sdk fixtures, reviewScreenshot waiting for the web fonts
 import type { APIRequestContext, Page } from '@playwright/test';
 
 test.describe('<Feature name>', () => {
@@ -89,7 +89,7 @@ await visitApp('', { language: 'en', waitFor: '#navigator' });                  
 await visitApp(`device/${device.id}`, { language: 'en', waitFor: 'c8y-tabs-outlet' }); // device context
 ```
 
-The shell's components are driven through `shell(page)` from `test/playwright/support/dashboard.ts` (the ui-sdk's `drivers(page, selectors)`): `dashboard.addWidget(name)`, `dashboard.editWidget(n)`, `widgetConfig.section(title)`, `widgetConfig.save()`, `dashboard.save()`, `dataGrid().row(text)`, `confirmModal.confirm()`, `alerts.messages`. Do not rewrite those steps in a spec.
+The shell's components are driven through `shell(page)` from `test/playwright/support/dashboard.ts` (the ui-sdk's `drivers(page, selectors)`): `dashboard.addWidget(name)`, `dashboard.editWidget(n)`, `widgetConfig.section(title)`, `widgetConfig.save()`, `dashboard.save()`, `dataGrid().row(text)`, `confirmModal.confirm()`, `alerts.messages`, `alerts.severity('danger')` (not `.alert-danger`). Do not rewrite those steps in a spec.
 
 Have **one** test navigate by clicking (navigator entry, tab), so `hookNavigator` / `hookTab` registration is covered; the rest may deep-link to the route with the plugin component's selector as the anchor.
 
@@ -104,8 +104,9 @@ Have **one** test navigate by clicking (navigator entry, tab), so `hookNavigator
 
 ### Review screenshots and the frozen clock
 
+- After each `reviewScreenshot`, `await expectAccessible(page, '<tag>')` from `./support/a11y` scans that view's component with axe-core (WCAG 2.1 AA; a modal or the widget configuration by its own tag while open). A finding is fixed in the plugin (`checking-accessibility` skill); shell theme colors and Web SDK components are reported as `a11y-platform` annotations, not failures.
 - One `await reviewScreenshot('<plugin>/<view>')` per view the plugin renders (the widget on the dashboard, its config dialog, a page), at the end of the test that shows the view in its typical state. CI takes them on the change and on `main` with `--frozen` and lists the views that differ for the reviewer; no baseline images are committed. Mask what differs between two runs of the same code: `mask: [page.locator('.generated-id')]`.
-- `--frozen` holds the page's `Date` still. Code that waits for `Date` to move never continues: RxJS `debounceTime` compares two `Date.now()` readings, so a debounced search or filter field never searches, and the cockpit shell's navigator never opens (`verifyIfNavOpen` debounces). `visitApp` from `./support/fixtures` settles the clock after the page loads; after an in-app action that arms a debounce (a navigation click, typing into a search or filter field), `await settleClock(page)` (a no-op in a normal run, so call it unconditionally). `setTimeout`-based waits (polling, `timer`) are unaffected.
+- `--frozen` holds the page's `Date` still, except inside a timer's callback, which runs at the time the timer was set for (ui-sdk 5). Debounces (`debounceTime`), `setTimeout` and polling therefore continue without help. Only code that compares two readings of `Date` without a timer in between waits: `advanceClock(ms)` after the action (a no-op in a normal run).
 - The suite must pass with and without `--frozen`; verify both before finishing.
 
 ### Selector priority
@@ -146,7 +147,7 @@ Have **one** test navigate by clicking (navigator entry, tab), so `hookNavigator
    | The app reloads mid-test (`[webpack-dev-server] App updated. Reloading…`), or `ChunkLoadError` | Something edited `packages/` while the suite ran: rerun once the build settled |
    | The plugin behaves like an older version although the dev server compiled the new code | The dev port was already taken: `lsof -nP -iTCP:<port> -sTCP:LISTEN`, pick free `E2E_DEV_PORT` / `E2E_MOCK_PORT` |
    | Tests pass alone, fail in the suite | State left on the mock or in the page: `mock.reset()` in `beforeEach`, no module-level mutable state besides ids read in `beforeAll` |
-   | Passes normally, times out with `--frozen` after a click or typing | The app debounces and `Date` stands still: `await settleClock(page)` after the action |
+   | Passes normally, times out with `--frozen` after a click or typing | The app compares two readings of `Date` without a timer in between: `await advanceClock(ms)` after the action |
    | `reviewScreenshot` differs between two frozen runs of the same code | Something in the view is random or live (an id, a spinner, a relative time with a running timer): mask it, or take the screenshot once the state settles (`settle`) |
 
 4. Fix, rerun, repeat. When green, **run the plugin's whole suite once** (without `--spec`) to catch cross-spec interference, and **once with `--frozen`**: a test that hangs there waits on `Date` (add `advanceClock`), and `test/review-screenshots/<plugin>/` must hold every view the spec photographs.
@@ -166,6 +167,6 @@ Have **one** test navigate by clicking (navigator entry, tab), so `hookNavigator
 - [ ] State arranged on the mock; `page.route` only for failures and in-flight changes
 - [ ] Success and failure paths covered for each user action
 - [ ] Changed spec green in a headless run; the plugin's suite green once, and once with `--frozen`; `tsc` clean
-- [ ] Every view the spec shows has a `reviewScreenshot('<plugin>/<view>')`; debounced actions are followed by `settleClock(page)`
+- [ ] Every view the spec shows has a `reviewScreenshot('<plugin>/<view>')` followed by `expectAccessible(page, '<tag>')` (`support/a11y.ts`, WCAG 2.1 AA)
 - [ ] Run output deleted, nothing from it in summaries, commits or PRs
 - [ ] New failure signatures or widget gotchas discovered during this run added to this skill file

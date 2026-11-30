@@ -1,6 +1,7 @@
 import { expect, test } from './support/fixtures';
 import type { APIRequestContext, Page, Request } from '@playwright/test';
 import { DASHBOARD_READY, shell } from './support/dashboard';
+import { expectAccessible } from './support/a11y';
 
 /**
  * Events Graph widget e2e — runs against the tenant mock (windy-dev world) inside the cockpit shell.
@@ -219,6 +220,7 @@ test.describe('Events Graph Widget', () => {
     await expect(config.locator(cy_('-config--value-name'))).toHaveCount(2);
 
     await reviewScreenshot('events-graph-widget/config');
+    await expectAccessible(page, CONFIG);
     const saved = page.waitForRequest(
       (r) => r.method() === 'PUT' && path(r).endsWith(`/inventory/managedObjects/${dashboard.id}`)
     );
@@ -278,6 +280,7 @@ test.describe('Events Graph Widget', () => {
     await expect(chart(page)).toBeVisible();
     await expect(page.locator(`${WIDGET} ${cy_('--reload-button')}`)).toHaveCount(0);
     await reviewScreenshot('events-graph-widget/timeline');
+    await expectAccessible(page, WIDGET);
   });
 
   test('queries one request pair per event type', async ({ page, api, visitApp }) => {
@@ -348,6 +351,7 @@ test.describe('Events Graph Widget', () => {
     );
     await expect(page.locator(`${WIDGET} ${cy_('--chart')}`)).toHaveCount(0);
     await reviewScreenshot('events-graph-widget/error');
+    await expectAccessible(page, WIDGET);
   });
 
   test.describe('correlating lanes', () => {
@@ -427,6 +431,7 @@ test.describe('Events Graph Widget', () => {
       );
       await expect(lanes.last()).toContainText('Curtailed');
       await reviewScreenshot('events-graph-widget/time-cursor');
+      await expectAccessible(page, WIDGET);
 
       await chart(page).dispatchEvent('mouseout');
       await expect(cursor).toContainText('Hover the chart');

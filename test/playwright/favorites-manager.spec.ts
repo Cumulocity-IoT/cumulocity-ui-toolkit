@@ -1,7 +1,8 @@
-import { expect, settleClock, test } from './support/fixtures';
+import { expect, test } from './support/fixtures';
 import type { APIRequestContext, Page } from '@playwright/test';
 import { selectors } from './selectors';
 import { shell } from './support/dashboard';
+import { expectAccessible } from './support/a11y';
 
 /**
  * Favorites Manager e2e — runs against the tenant mock (windy-dev world).
@@ -22,12 +23,23 @@ async function firstOf(api: APIRequestContext, fragment: string): Promise<MO> {
   return (await res.json()).managedObjects[0] as MO;
 }
 
+// `customProperties` of the current user are written and answered only with the user media type (as on the
+// platform; the mock since ui-sdk 5.0): with the default type a PUT ignores them and a GET leaves them out.
+const USER_TYPE = 'application/vnd.com.nsn.cumulocity.user+json';
+
 async function setFavorites(api: APIRequestContext, favorites: string[]): Promise<void> {
-  await api.put('/user/currentUser', { data: { customProperties: { favorites } } });
+  const res = await api.put('/user/currentUser', {
+    headers: { accept: USER_TYPE, 'content-type': USER_TYPE },
+    data: { customProperties: { favorites } },
+  });
+
+  expect(res.ok()).toBe(true);
 }
 
 async function storedFavorites(api: APIRequestContext): Promise<string[]> {
-  return (await (await api.get('/user/currentUser')).json()).customProperties?.favorites ?? [];
+  const res = await api.get('/user/currentUser', { headers: { accept: USER_TYPE } });
+
+  return (await res.json()).customProperties?.favorites ?? [];
 }
 
 const actionButton = (page: Page) => page.locator(ACTION_BUTTON);
@@ -56,8 +68,6 @@ test.describe('Favorites Manager', () => {
     await visitApp('', { language: 'en', waitFor: '#navigator' });
 
     await page.locator(NAV_NODE).filter({ hasText: 'Favorites' }).click({ timeout: 60_000 });
-    // the list page arms its own debounce: let a frozen clock release it
-    await settleClock(page);
 
     await expect(page).toHaveURL(/#\/favorites/);
     await expect(page.locator('c8y-favorites-manager')).toBeVisible();
@@ -65,6 +75,7 @@ test.describe('Favorites Manager', () => {
       'No favorites to display.'
     );
     await reviewScreenshot('favorites-manager/empty');
+    await expectAccessible(page, 'c8y-favorites-manager');
   });
 
   test('lists the favorites of the current user in the grid', async ({
@@ -94,6 +105,7 @@ test.describe('Favorites Manager', () => {
     await expect(names.filter({ hasText: group.name })).toHaveCount(1);
     await expect(page.locator('[data-cy="favorites-empty-state"]')).toHaveCount(0);
     await reviewScreenshot('favorites-manager/list');
+    await expectAccessible(page, 'c8y-favorites-manager');
   });
 
   test('adds a device to favorites from the action bar and removes it again', async ({
@@ -136,6 +148,7 @@ test.describe('Favorites Manager', () => {
     await expect(actionButton(page)).toContainText('Remove from favorites');
     await expect(actionButton(page).locator('i.dlt-c8y-icon-star')).toHaveCount(1);
     await reviewScreenshot('favorites-manager/group-action-bar');
+    await expectAccessible(page, 'c8y-favorites-action-component');
   });
 
   test('shows an error alert and keeps the state when saving fails', async ({
@@ -162,7 +175,7 @@ test.describe('Favorites Manager', () => {
     await actionButton(page).click();
     await failed;
 
-    await expect(shell(page).alerts.messages.and(page.locator('.alert-danger'))).toContainText(
+    await expect(shell(page).alerts.severity('danger')).toContainText(
       'Could not add this item to your favorites.'
     );
     await expect(actionButton(page)).toContainText('Add to favorites');

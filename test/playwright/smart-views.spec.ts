@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { expect, settleClock, test } from './support/fixtures';
+import { expect, test } from './support/fixtures';
 import { shell } from './support/dashboard';
+import { expectAccessible } from './support/a11y';
 import { selectors } from './selectors';
 import type { APIRequestContext, Page, Request } from '@playwright/test';
 
@@ -199,6 +200,7 @@ test.describe('Smart Views', () => {
 
       await expect(gridRow(page, name)).toContainText(`type eq '${ASSET_TYPE}'`);
       await reviewScreenshot('smart-views/configuration-list');
+      await expectAccessible(page, 'app-smart-view-configuration');
     });
 
     test('shows an error when the configurations cannot be loaded', async ({ page, visitApp }) => {
@@ -238,6 +240,7 @@ test.describe('Smart Views', () => {
       await expect(page.locator(SAVE)).toBeDisabled();
       await expect(page.locator(COLUMN)).toHaveCount(DEFAULT_COLUMNS.length);
       await reviewScreenshot('smart-views/configuration-modal');
+      await expectAccessible(page, 'app-create-smart-view-configuration-modal');
 
       await page.locator(NAME_INPUT).fill(name);
       const definition = page.waitForResponse((r) =>
@@ -261,7 +264,6 @@ test.describe('Smart Views', () => {
 
       await expect(page.locator(SAVE)).toBeEnabled();
       await page.locator(SAVE).click();
-      await settleClock(page);
 
       const body = (await create).postDataJSON();
 
@@ -285,7 +287,6 @@ test.describe('Smart Views', () => {
       // The navigator factory refreshes on change: the new view is reachable without a reload.
       await page.locator('c8y-navigator-outlet').getByText(name).dispatchEvent('click');
       await expect(page).toHaveURL(/#\/smart-views\/\d+/);
-      await settleClock(page);
       await expect(viewRows(page)).toHaveCount(TURBINE_COUNT);
     });
 
@@ -335,7 +336,6 @@ test.describe('Smart Views', () => {
       const create = page.waitForRequest(isInventoryPost);
 
       await page.locator(SAVE).click();
-      await settleClock(page);
       await create;
 
       await expect(shell(page).alerts.messages).toContainText(
@@ -364,7 +364,6 @@ test.describe('Smart Views', () => {
 
       await expect(page.locator(SAVE)).toContainText('Save');
       await page.locator(SAVE).click();
-      await settleClock(page);
 
       expect((await update).postDataJSON().name).toBe(`${name} v2`);
       await expect(shell(page).alerts.messages).toContainText('Smart view configuration updated.');
@@ -393,7 +392,6 @@ test.describe('Smart Views', () => {
       const update = page.waitForRequest(isInventoryPut(config.id));
 
       await page.locator(SAVE).click();
-      await settleClock(page);
 
       expect((await update).postDataJSON().c8y_SmartViewConfiguration.query).toBe(query);
     });
@@ -416,7 +414,6 @@ test.describe('Smart Views', () => {
 
       await shell(page).confirmModal.confirm();
       await del;
-      await settleClock(page);
       await expect(page.locator(CONFIG_GRID)).not.toContainText(name);
     });
   });
@@ -439,6 +436,7 @@ test.describe('Smart Views', () => {
       await expect(page.locator(`${VIEW_GRID} thead`)).toContainText('Serial');
       await expect(viewRows(page).first().locator('a[href*="/group/"]')).toBeAttached();
       await reviewScreenshot('smart-views/smart-view');
+      await expectAccessible(page, 'app-smart-view');
     });
 
     test('narrows the list with search while keeping the base query', async ({
@@ -456,8 +454,6 @@ test.describe('Smart Views', () => {
       );
 
       await page.locator(`${VIEW_GRID} input[type="search"]`).first().fill('CUWTG05');
-      // the grid's search debounces: let a frozen clock release it
-      await settleClock(page);
       const decoded = decodeURIComponent((await search).url()).replace(/\+/g, ' ');
 
       expect(decoded).toContain(`type eq '${ASSET_TYPE}'`);

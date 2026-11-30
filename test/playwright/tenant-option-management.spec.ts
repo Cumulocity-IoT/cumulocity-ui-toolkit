@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { expect, settleClock, test } from './support/fixtures';
+import { expect, test } from './support/fixtures';
 import { shell } from './support/dashboard';
+import { expectAccessible } from './support/a11y';
 import { selectors } from './selectors';
 import type { APIRequestContext, Page, Request } from '@playwright/test';
 
@@ -16,8 +17,8 @@ const GRID = 'c8y-data-grid[data-cy="tenant-option-management--grid"]';
 const KEY_CELL = selectors.dataGrid.header('Key');
 const CONTENT_CELL = selectors.dataGrid.header('Content');
 const MODAL = '.modal-content';
-const ALERT_DANGER = `${selectors.alertOutlet.message}.alert-danger`;
-const ALERT_SUCCESS = `${selectors.alertOutlet.message}.alert-success`;
+// the page has no selector of its own (`ng-component`): the host that holds the grid
+const PAGE = `ng-component:has(${GRID})`;
 const CHECKBOX = selectors.dataGrid.checkbox;
 const dc = (name: string) => `[data-cy="${name}"]`;
 
@@ -66,8 +67,6 @@ async function visitPlugin(page: Page, visitApp: (path?: string, o?: object) => 
 
   await visitApp(ROUTE, { language: 'en', waitFor: dc('tenant-option-management--create') });
   await Promise.all([config, options]);
-  // c8y-data-grid debounces its row rendering: let a frozen clock release it
-  await settleClock(page);
 }
 
 async function createViaModal(page: Page, category: string, key: string, value: string) {
@@ -77,7 +76,6 @@ async function createViaModal(page: Page, category: string, key: string, value: 
   await page.locator(dc('add-option--key')).fill(key);
   await page.locator(dc('add-option--value')).fill(value);
   await page.locator(dc('add-option--save')).click();
-  await settleClock(page);
 }
 
 /** Edit / remove buttons of a grid row show on hover. */
@@ -93,7 +91,6 @@ async function addExisting(page: Page, category: string, key?: string) {
   await page.locator(dc('import-option--category')).fill(category);
   if (key) await page.locator(dc('import-option--key')).fill(key);
   await page.locator(dc('import-option--import')).click();
-  await settleClock(page);
 }
 
 test.describe('Tenant Option Management', () => {
@@ -116,7 +113,6 @@ test.describe('Tenant Option Management', () => {
     await visitApp('', { language: 'en', waitFor: '#navigator' });
     await page.locator(`c8y-navigator-node ${selectors.navigatorNode.label('Settings')}`).click();
     await page.locator(`c8y-navigator-node ${selectors.navigatorNode.label('Options')}`).click();
-    await settleClock(page);
 
     await expect(page).toHaveURL(new RegExp(ROUTE));
     expect((await createConfig).postDataJSON()).toEqual({
@@ -129,6 +125,7 @@ test.describe('Tenant Option Management', () => {
     // export is disabled without rows
     await expect(page.locator(dc('tenant-option-management--export'))).toBeDisabled();
     await reviewScreenshot('tenant-option-management/empty');
+    await expectAccessible(page, PAGE);
   });
 
   test('creates a new text tenant option', async ({ page, visitApp, reviewScreenshot }) => {
@@ -141,11 +138,11 @@ test.describe('Tenant Option Management', () => {
     await page.locator(dc('tenant-option-management--create')).click();
     await expect(page.locator(MODAL)).toBeVisible();
     await reviewScreenshot('tenant-option-management/create-modal');
+    await expectAccessible(page, MODAL);
     await page.locator(dc('add-option--category')).fill(CATEGORY);
     await page.locator(dc('add-option--key')).fill(key);
     await page.locator(dc('add-option--value')).fill('hello world');
     await page.locator(dc('add-option--save')).click();
-    await settleClock(page);
 
     expect((await created).postDataJSON()).toMatchObject({
       category: CATEGORY,
@@ -170,6 +167,7 @@ test.describe('Tenant Option Management', () => {
     await reviewScreenshot('tenant-option-management/list', {
       mask: [rowByKey(page, key).locator(KEY_CELL)],
     });
+    await expectAccessible(page, PAGE);
   });
 
   test('opens JSON values in the JSON editor tab when editing', async ({ page, api, visitApp }) => {
@@ -195,7 +193,6 @@ test.describe('Tenant Option Management', () => {
     const updated = page.waitForRequest(isOptionPut(key));
 
     await page.locator(dc('add-option--save')).click();
-    await settleClock(page);
     expect((await updated).postDataJSON()).toMatchObject({ value: 'plain' });
     await expect(rowByKey(page, key).locator(CONTENT_CELL)).toContainText('plain');
   });
@@ -256,7 +253,6 @@ test.describe('Tenant Option Management', () => {
     const updated = page.waitForRequest(isOptionPut(key));
 
     await page.locator(dc('add-option--save')).click();
-    await settleClock(page);
 
     expect((await updated).postDataJSON()).toMatchObject({ value: 'after' });
     await expect(page.locator(MODAL)).toHaveCount(0);
@@ -282,7 +278,6 @@ test.describe('Tenant Option Management', () => {
 
     await rowAction(page, key, 'remove');
     await shell(page).confirmModal.confirm();
-    await settleClock(page);
 
     const options = (await configUpdate).postDataJSON().options as { key: string }[];
 
@@ -306,9 +301,10 @@ test.describe('Tenant Option Management', () => {
     );
     await rowAction(page, key, 'remove');
     await shell(page).confirmModal.confirm();
-    await settleClock(page);
 
-    await expect(page.locator(ALERT_DANGER)).toContainText('Could not delete the tenant option.');
+    await expect(shell(page).alerts.severity('danger')).toContainText(
+      'Could not delete the tenant option.'
+    );
     await expect(rowByKey(page, key)).toHaveCount(1);
   });
 
@@ -326,6 +322,7 @@ test.describe('Tenant Option Management', () => {
     await page.locator(dc('tenant-option-management--add-existing')).click();
     await expect(page.locator(dc('import-option--import'))).toBeDisabled();
     await reviewScreenshot('tenant-option-management/import-modal');
+    await expectAccessible(page, MODAL);
     await page.locator(dc('import-option--category')).fill(CATEGORY);
     await page.locator(dc('import-option--key')).fill(key);
     const read = page.waitForResponse((r) =>
@@ -333,7 +330,6 @@ test.describe('Tenant Option Management', () => {
     );
 
     await page.locator(dc('import-option--import')).click();
-    await settleClock(page);
 
     await read;
     await expect(page.locator(MODAL)).toHaveCount(0);
@@ -355,7 +351,9 @@ test.describe('Tenant Option Management', () => {
     await addExisting(page, CATEGORY, key);
 
     expect((await read).status()).toBe(404);
-    await expect(page.locator(ALERT_DANGER)).toContainText('Option could not be imported');
+    await expect(shell(page).alerts.severity('danger')).toContainText(
+      'Option could not be imported'
+    );
     await page.locator(dc('import-option--cancel')).click();
     await expect(page.locator(MODAL)).toHaveCount(0);
   });
@@ -383,7 +381,6 @@ test.describe('Tenant Option Management', () => {
     const configUpdate = page.waitForRequest(isConfigUpdate);
 
     await page.locator(dc('import-option--import')).click();
-    await settleClock(page);
 
     const options = (await configUpdate).postDataJSON().options as {
       category: string;
@@ -398,7 +395,7 @@ test.describe('Tenant Option Management', () => {
     ).toEqual([keyA, keyB].sort());
     expect(options.some((o) => o.key === foreignKey)).toBe(false);
     await expect(page.locator(MODAL)).toHaveCount(0);
-    await expect(page.locator(ALERT_SUCCESS)).toContainText(
+    await expect(shell(page).alerts.severity('success')).toContainText(
       `2 tenant options of category "${category}" were added.`
     );
     await expect(rowByKey(page, keyA).locator(CONTENT_CELL)).toContainText('value-a');
@@ -440,7 +437,7 @@ test.describe('Tenant Option Management', () => {
 
     expect(keys.sort()).toEqual([keyA, keyB].sort());
     await expect(page.locator(MODAL)).toHaveCount(0);
-    await expect(page.locator(ALERT_SUCCESS)).toContainText(
+    await expect(shell(page).alerts.severity('success')).toContainText(
       `1 tenant options of category "${category}" were added.`
     );
     await expect(page.locator(`${GRID} ${KEY_CELL}`).filter({ hasText: keyA })).toHaveCount(1);
@@ -449,7 +446,7 @@ test.describe('Tenant Option Management', () => {
     // third import: nothing new — no write, informative message
     await addExisting(page, category);
     await expect(page.locator(MODAL)).toHaveCount(0);
-    await expect(page.locator(ALERT_SUCCESS)).toContainText(
+    await expect(shell(page).alerts.severity('success')).toContainText(
       `All tenant options of category "${category}" are already managed.`
     );
     await expect(page.locator(`${GRID} ${KEY_CELL}`).filter({ hasText: keyA })).toHaveCount(1);
@@ -464,7 +461,9 @@ test.describe('Tenant Option Management', () => {
     await visitPlugin(page, visitApp);
 
     await addExisting(page, category);
-    await expect(page.locator(ALERT_DANGER)).toContainText('Option could not be imported');
+    await expect(shell(page).alerts.severity('danger')).toContainText(
+      'Option could not be imported'
+    );
     await expect(page.locator(MODAL)).toBeVisible();
 
     await page.route('**/tenant/options?*', (route) =>
@@ -475,9 +474,8 @@ test.describe('Tenant Option Management', () => {
     );
 
     await page.locator(dc('import-option--import')).click();
-    await settleClock(page);
     await failed;
-    await expect(page.locator(ALERT_DANGER).first()).toBeVisible();
+    await expect(shell(page).alerts.severity('danger').first()).toBeVisible();
     await expect(page.locator(MODAL)).toBeVisible();
     await page.locator(dc('import-option--cancel')).click();
     await expect(page.locator(MODAL)).toHaveCount(0);
@@ -491,7 +489,6 @@ test.describe('Tenant Option Management', () => {
     await expect(rowByKey(page, key)).toHaveCount(1);
 
     await page.locator(dc('tenant-option-management--export')).click();
-    await settleClock(page);
     await expect(page.locator(MODAL)).toContainText('Export Tenant Option');
     await modalRow(page, key).locator(CHECKBOX).check({ force: true });
     const download = page.waitForEvent('download');
@@ -529,7 +526,6 @@ test.describe('Tenant Option Management', () => {
         ])
       ),
     });
-    await settleClock(page);
 
     await expect(modalRow(page, newKey)).toContainText('NEW');
     await expect(modalRow(page, existingKey)).toContainText('CONFLICT');
@@ -538,14 +534,12 @@ test.describe('Tenant Option Management', () => {
     await modalRow(page, existingKey).locator(CHECKBOX).check({ force: true });
     // selecting a conflicting entry asks for overwrite confirmation
     await shell(page).confirmModal.confirm();
-    await settleClock(page);
     await expect(modalRow(page, existingKey)).toContainText('OVERWRITE');
 
     const created = page.waitForRequest(isOptionsPost);
     const updated = page.waitForRequest(isOptionPut(existingKey));
 
     await page.locator(dc('file-import--import')).click();
-    await settleClock(page);
     expect((await created).postDataJSON()).toMatchObject({
       category: CATEGORY,
       key: newKey,
@@ -553,7 +547,7 @@ test.describe('Tenant Option Management', () => {
     });
     expect((await updated).postDataJSON()).toMatchObject({ value: 'overwritten' });
 
-    await expect(page.locator(ALERT_SUCCESS)).toContainText(
+    await expect(shell(page).alerts.severity('success')).toContainText(
       'Tenant options imported successfully.'
     );
     await expect(page.locator(MODAL)).toHaveCount(0);
@@ -589,16 +583,14 @@ test.describe('Tenant Option Management', () => {
         ])
       ),
     });
-    await settleClock(page);
     await expect(modalRow(page, failingKey)).toContainText('NEW');
     await expect(modalRow(page, okKey)).toContainText('NEW');
     await modalRow(page, failingKey).locator(CHECKBOX).check({ force: true });
     await modalRow(page, okKey).locator(CHECKBOX).check({ force: true });
 
     await page.locator(dc('file-import--import')).click();
-    await settleClock(page);
 
-    await expect(page.locator(ALERT_DANGER)).toContainText(
+    await expect(shell(page).alerts.severity('danger')).toContainText(
       '1 of 2 tenant options could not be imported.'
     );
     // the dialog stays open and shows which option failed; the import can be repeated
@@ -607,7 +599,6 @@ test.describe('Tenant Option Management', () => {
     await expect(page.locator(dc('file-import--import'))).toBeEnabled();
     await expect(page.locator(dc('file-import--import'))).not.toHaveClass(/btn-pending/);
     await page.locator(dc('file-import--cancel')).click();
-    await settleClock(page);
     await expect(rowByKey(page, okKey).locator(CONTENT_CELL)).toContainText('b');
   });
 
@@ -621,7 +612,7 @@ test.describe('Tenant Option Management', () => {
       mimeType: 'application/json',
       buffer: Buffer.from('{"not":"an array"}'),
     });
-    await expect(page.locator(ALERT_DANGER)).toContainText(
+    await expect(shell(page).alerts.severity('danger')).toContainText(
       'Invalid file content. Please select a valid JSON file.'
     );
 
@@ -631,15 +622,16 @@ test.describe('Tenant Option Management', () => {
       buffer: Buffer.from('hello'),
     });
     await expect(
-      page
-        .locator(ALERT_DANGER)
+      shell(page)
+        .alerts.severity('danger')
         .filter({ hasText: 'Invalid file type. Please select a JSON file.' })
     ).toBeVisible();
 
     await page.locator(dc('file-import--import')).click();
-    await settleClock(page);
     await expect(
-      page.locator(ALERT_DANGER).filter({ hasText: 'Please select at least one item to import.' })
+      shell(page)
+        .alerts.severity('danger')
+        .filter({ hasText: 'Please select at least one item to import.' })
     ).toBeVisible();
     await page.locator(dc('file-import--cancel')).click();
     await expect(page.locator(MODAL)).toHaveCount(0);

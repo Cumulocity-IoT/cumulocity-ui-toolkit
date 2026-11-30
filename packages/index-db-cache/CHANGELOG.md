@@ -1,5 +1,11 @@
 # IndexedDB Cache Changelog
 
+## 2.0.1
+
+### Bug Fixes
+
+- The two switches, the progress bar and the icon-only "Clear log" button have accessible names (WCAG 4.1.2).
+
 ## 2.0.0
 
 ### Breaking Changes

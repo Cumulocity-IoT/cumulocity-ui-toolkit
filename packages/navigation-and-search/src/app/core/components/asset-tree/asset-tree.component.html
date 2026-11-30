@@ -128,7 +128,7 @@
     tabindex="0"
     [itemSize]="rowHeight()"
     [attr.aria-label]="'Asset hierarchy' | translate"
-    [attr.aria-activedescendant]="focusedId() ? 'ps-tree-row-' + focusedId() : null"
+    [attr.aria-activedescendant]="activeDescendant()"
     (keydown)="onKeydown($event)"
   >
     <!--

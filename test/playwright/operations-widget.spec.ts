@@ -1,6 +1,7 @@
 import { expect, test } from './support/fixtures';
 import type { APIRequestContext, Page, Request } from '@playwright/test';
 import { DASHBOARD_READY, shell } from './support/dashboard';
+import { expectAccessible } from './support/a11y';
 
 /**
  * Operations Widget — runs against the tenant mock (windy-dev world), reset before every test.
@@ -171,6 +172,7 @@ test.describe('Operations Widget', () => {
     await expect(second).toHaveClass(/btn-danger/);
     await expect(second.locator('i')).toHaveCount(0);
     await reviewScreenshot('operations-widget/buttons');
+    await expectAccessible(page, WIDGET);
   });
 
   test('creates the operation directly when no confirmation is required', async ({
@@ -196,7 +198,7 @@ test.describe('Operations Widget', () => {
       description: 'Restart the device',
     });
     expect(response.status()).toBeLessThan(300);
-    await expect(shell(page).alerts.messages.and(page.locator('.alert-success'))).toContainText(
+    await expect(shell(page).alerts.severity('success')).toContainText(
       "Operation 'Restart' successfully created."
     );
   });
@@ -223,7 +225,7 @@ test.describe('Operations Widget', () => {
 
     await button(page, 'Restart').click();
     await create;
-    await expect(shell(page).alerts.messages.and(page.locator('.alert-danger'))).toContainText(
+    await expect(shell(page).alerts.severity('danger')).toContainText(
       "Failed to create 'Restart' operation."
     );
   });
@@ -256,7 +258,7 @@ test.describe('Operations Widget', () => {
     await button(page, 'Restart').click();
     await page.locator(`${MODAL} button[title="Confirm"]`).click();
     expect((await create).postDataJSON().c8y_Restart).toEqual({});
-    await expect(shell(page).alerts.messages.and(page.locator('.alert-success'))).toBeVisible();
+    await expect(shell(page).alerts.severity('success')).toBeVisible();
   });
 
   test('collects placeholder values in a form, previews the payload and sends it', async ({
@@ -312,6 +314,7 @@ test.describe('Operations Widget', () => {
     await expect(page.locator(`${MODAL} pre code`)).toContainText('reboot now');
     await expect(page.locator(`${MODAL} pre code`)).toContainText('slow');
     await reviewScreenshot('operations-widget/command-modal');
+    await expectAccessible(page, MODAL);
 
     const create = page.waitForRequest(isOperationPost);
 
@@ -328,7 +331,7 @@ test.describe('Operations Widget', () => {
     await visitDevice(page, visitApp, device);
 
     await button(page, 'Restart').click();
-    await expect(shell(page).alerts.messages.and(page.locator('.alert-danger'))).toContainText(
+    await expect(shell(page).alerts.severity('danger')).toContainText(
       'No target device configured'
     );
   });
@@ -372,6 +375,7 @@ test.describe('Operations Widget', () => {
     await button(1).locator(hook('delete')).click();
     await expect(cfg('button')).toHaveCount(1);
     await reviewScreenshot('operations-widget/config');
+    await expectAccessible(page, 'app-operations-widget-config');
 
     const save = page.waitForRequest(
       (r) => r.method() === 'PUT' && path(r).endsWith(`/inventory/managedObjects/${dashboard.id}`)

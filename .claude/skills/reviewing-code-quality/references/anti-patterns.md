@@ -37,6 +37,7 @@ Severity:
 | AP-24 | Loosened supply-chain settings or drifting `@c8y/*` versions | High |
 | AP-25 | Test or demo data in code or Cypress intercepts instead of `mock/world.json` | Medium |
 | AP-26 | Unsanitized HTML, `eval`, tokens in web storage, a widened content security policy | High |
+| AP-27 | Accessibility barriers in templates (WCAG 2.1 AA) | Medium |
 
 ---
 
@@ -599,3 +600,36 @@ this.el.nativeElement.innerHTML = this.config.text;
 `src` built from a fixed base URL), validate the value against an allowlist first, keep the bypass in one small
 function, and say why in a comment next to the lint exception. `pnpm lint` reports `bypassSecurityTrust…`, DOM HTML
 writes, `eval` and `new Function` as errors.
+
+## AP-27 · Accessibility barriers in templates (WCAG 2.1 AA)
+
+**Severity:** Medium; High for a control a keyboard or screen-reader user cannot reach or identify. **Why:**
+Cumulocity aims for WCAG 2.1 AA, and an app or plugin runs inside the platform's UI: a barrier in it is a barrier in
+the product. The rules are in `developing-ui` → `references/frontend-rules.md` → *Accessibility*.
+**Detect:** `pnpm lint` reports clickable elements without keyboard handler or focus, `<img>` without `alt`,
+`tabindex` > 0 and, as a warning that is still a finding, a `<label>` not tied to its control. Read the templates for
+what lint cannot see:
+
+- an icon-only `<button>` or link (only `<i c8yIcon>` / `<i class="dlt-c8y-icon-…">` inside) without a translated
+  `aria-label`; a decorative icon next to text without `aria-hidden="true"`
+- `<input>`, `<select>`, `<textarea>` without a visible `<label for>` + `id`; a `placeholder` or `aria-label` as the
+  only label
+- `(click)` on `div`, `span`, `li`, `tr`, `i` instead of a `<button>` or `<a>`
+- status shown by color alone (`text-danger`, `status-*` classes without icon or text)
+- results, saves or loading ends that change the view without `role="status"` / `aria-live` or an `AlertService` message
+- `outline: none` / `outline: 0` without a replacement focus style
+
+```html
+<!-- BAD -->
+<i class="dlt-c8y-icon-trash" (click)="remove(device)"></i>
+<label>Text</label><textarea [formControl]="text"></textarea>
+
+<!-- GOOD -->
+<button type="button" class="btn btn-icon" [attr.aria-label]="'Remove' | translate" (click)="remove(device)">
+  <i c8yIcon="trash" aria-hidden="true"></i>
+</button>
+<label for="widget-text">{{ 'Text' | translate }}</label><textarea id="widget-text" [formControl]="text"></textarea>
+```
+
+**Fix:** as in the example; check the rendered result with the `checking-accessibility` skill (axe on the mock and a
+keyboard walk), which also finds what reading cannot: contrast, names built from data, focus in modals.

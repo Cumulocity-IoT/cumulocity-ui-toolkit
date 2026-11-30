@@ -2,6 +2,7 @@ import { expect, test } from './support/fixtures';
 import type { APIRequestContext, Locator, Page, Request } from '@playwright/test';
 import { DASHBOARD_READY, shell } from './support/dashboard';
 import { selectors } from './selectors';
+import { expectAccessible } from './support/a11y';
 
 /**
  * Layered Map widget (`iot.cumulocity.layered.map.widget`) e2e — runs against the tenant mock (windy-dev world)
@@ -29,6 +30,8 @@ const WIDGET = 'layered-map-widget';
 const NOW = process.env.C8Y_FROZEN_NOW
   ? new Date(process.env.C8Y_FROZEN_NOW).getTime() + 60_000
   : Date.now();
+// The configuration and the popover settings modal have no selector of their own (`ng-component`).
+const CONFIG = 'ng-component:has([data-cy="layered-map-config--base-layer"])';
 const MARKER = `${WIDGET} .leaflet-marker-pane .c8y-map-marker-icon`;
 const TRANSPARENT_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
@@ -273,6 +276,7 @@ test.describe('Layered Map Widget', () => {
       );
       await expect(markers(page).first().locator('i.dlt-c8y-icon-globe')).toBeAttached();
       await reviewScreenshot('layered-map-widget/map');
+      await expectAccessible(page, WIDGET);
     });
 
     test('shows the overlays in the layer control and toggles them', async ({
@@ -382,6 +386,7 @@ test.describe('Layered Map Widget', () => {
       await expect(values).toContainText('21.5');
       await expect(page.locator('[data-cy="layered-map-popup--date"]')).toHaveCount(0);
       await reviewScreenshot('layered-map-widget/popup');
+      await expectAccessible(page, WIDGET);
     });
 
     test('renders an event query layer at the event sources', async ({ page, api, visitApp }) => {
@@ -485,6 +490,7 @@ test.describe('Layered Map Widget', () => {
       ).toBeDisabled();
       await expect(page.locator('[data-cy="layered-map-config--layer"]')).toHaveCount(0);
       await reviewScreenshot('layered-map-widget/config');
+      await expectAccessible(page, CONFIG);
     });
 
     test('adds an inventory query layer and saves it', async ({ page, api, visitApp }) => {
@@ -617,6 +623,7 @@ test.describe('Layered Map Widget', () => {
 
       expect(await checkboxes.count()).toBeGreaterThanOrEqual(3);
       await reviewScreenshot('layered-map-widget/layer-popover-settings');
+      await expectAccessible(page, 'c8y-modal');
       await checkboxes.first().uncheck({ force: true });
       await modalPrimary(page).click();
 

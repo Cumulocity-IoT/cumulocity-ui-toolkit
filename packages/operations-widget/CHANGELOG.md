@@ -1,5 +1,11 @@
 # Operations Widget Changelog
 
+## 0.2.1
+
+### Bug Fixes
+
+- The field type select of a placeholder in the configuration has an accessible name (WCAG 4.1.2).
+
 ## 0.2.0
 
 ### Breaking Changes

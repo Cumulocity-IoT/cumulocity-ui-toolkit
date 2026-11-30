@@ -1,3 +1,4 @@
+import type { ListRange } from '@angular/cdk/collections';
 import { ScrollingModule, type CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
 import {
   ChangeDetectionStrategy,
@@ -15,7 +16,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { AlertService, CoreModule } from '@c8y/ngx-components';
 import { gettext } from '@c8y/ngx-components/gettext';
@@ -159,6 +160,7 @@ export class AssetTreeComponent {
   private readonly definitions = inject(AssetDefinitionService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly cascade = new CascadeController();
   private readonly viewport = viewChild<CdkVirtualScrollViewport>('viewport');
   protected readonly quickAccess = viewChild<QuickAccessRowComponent>('quickAccess');
@@ -258,6 +260,24 @@ export class AssetTreeComponent {
   protected readonly error = this.assets.error;
   protected readonly selectedId = this.tree.selectedId;
   protected readonly focusedId = this.tree.focusedId;
+
+  /** The rows the virtual scroll has in the DOM (`start` inclusive, `end` exclusive). */
+  private readonly renderedRange = signal<ListRange>({ start: 0, end: 0 });
+
+  /**
+   * `aria-activedescendant` must name an element that exists (WCAG 4.1.2): the focused row only while the
+   * virtual scroll renders it, so a row scrolled out of the viewport is not referenced.
+   */
+  protected readonly activeDescendant = computed(() => {
+    const id = this.focusedId();
+
+    if (!id) return null;
+    const index = this.rows().findIndex((row) => row.node.id === id);
+    const { start, end } = this.renderedRange();
+
+    return index >= start && index < end ? `ps-tree-row-${id}` : null;
+  });
+
   protected readonly filtering = this.tree.filtering;
 
   /**
@@ -387,6 +407,17 @@ export class AssetTreeComponent {
   );
 
   constructor() {
+    // the rows the virtual scroll renders, for `activeDescendant`
+    effect((onCleanup) => {
+      const viewport = this.viewport();
+
+      if (!viewport) return;
+      const subscription = viewport.renderedRangeStream
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe((range) => this.renderedRange.set(range));
+
+      onCleanup(() => subscription.unsubscribe());
+    });
     // High-volume mode: whatever opened a branch, an open branch has to have its children.
     effect(() => {
       if (!this.assets.highVolume()) return;

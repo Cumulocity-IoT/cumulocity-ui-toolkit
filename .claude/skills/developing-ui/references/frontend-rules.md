@@ -59,6 +59,8 @@ lookups go through the `c8y-web-sdk-knowledge` MCP.
 
 ## Accessibility (WCAG 2.1 AA, mandatory)
 
+Checked with the `checking-accessibility` skill (lint, axe on the mock, keyboard walk).
+
 - Semantic elements (`nav`, `main`, `section`, `header`, lists, tables with `th scope` and `caption`); heading levels in order.
 - `<button>` for actions, `<a>` for navigation — never clickable `div`/`span`.
 - Everything works by keyboard; no traps; modals trap focus and return it on close (`cdkTrapFocus`); `tabindex` > 0 forbidden; visible focus.

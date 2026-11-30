@@ -6,14 +6,15 @@ description: >-
   refactoring suggestions, "is this idiomatic", bug hunting in components, services, templates, hooks, styles and
   project config. Checks the changed files against a catalogue of Angular 21 and @c8y/ngx-components anti-patterns
   (control flow, OnPush, subscriptions, @c8y/client usage, hooks, lazy widgets, translations, design tokens,
-  secrets, unsanitized HTML, supply-chain settings, mock data), reports findings with severity and fixes, applies
-  fixes on request, and writes the pull request description with the evidence a reviewer needs (hand over).
+  secrets, unsanitized HTML, accessibility, supply-chain settings, mock data), reports findings with severity and
+  fixes, applies fixes on request, and writes the pull request description with the evidence a reviewer needs (hand
+  over).
 ---
 
 # Reviewing code quality
 
 Review Angular / Web SDK code in an app built with `@cumulocity-iot/ui-sdk` against the catalogue in
-[`references/anti-patterns.md`](references/anti-patterns.md) (AP-01 … AP-25). The review is read-only unless the
+[`references/anti-patterns.md`](references/anti-patterns.md) (AP-01 … AP-27). The review is read-only unless the
 user asks for fixes.
 
 ## 1. Scope the files
@@ -42,7 +43,7 @@ For each `*.component.ts`, read its template (`.html` or inline) and styles too;
 AP-03 (`any`), AP-04 (OnPush), AP-06 (standalone), AP-09 for the common case (`c8y/no-unmanaged-subscribe`: a
 `subscribe()` statement in a component, directive or pipe without `takeUntilDestroyed`), AP-10 (`HttpClient` import),
 AP-20 (`HOOK_*` imports), AP-22 (private `@c8y` paths), AP-26 (`bypassSecurityTrust…`, HTML written into the DOM,
-`eval`) and dynamic `gettext()`. Report its findings for the scoped
+`eval`), part of AP-27 (template accessibility rules) and dynamic `gettext()`. Report its findings for the scoped
 files as one line per rule with the count (rule id → AP id), not as table rows, and spend the review on what a rule
 cannot see. No `eslint.config.mjs`? Suggest `pnpm exec c8y-ui lint setup`. An `eslint.config.mjs` without the `c8y`
 plugin or the `HOOK_*` restriction is older than the SDK: compare it with
@@ -84,7 +85,7 @@ installed `.d.ts` confirms it.
 Read `references/anti-patterns.md`. For each file in scope, run the **Detect** greps of every relevant entry, then
 read the hits in context: a grep hit is a candidate, not a finding. Typical split:
 
-- `*.component.ts` + template: AP-01, 02, 04, 05, 06, 08, 09, 16, 18, 21
+- `*.component.ts` + template: AP-01, 02, 04, 05, 06, 08, 09, 16, 18, 21, 27
 - `*.service.ts`: AP-03, 07, 09, 10, 15, 16, 17, 23
 - providers / `app.config.ts` / hooks: AP-11, 20
 - `*.scss` / `*.less` / `*.css` / inline styles: AP-12

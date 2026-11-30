@@ -1,6 +1,7 @@
 import { expect, test } from './support/fixtures';
 import type { APIRequestContext } from '@playwright/test';
 import { shell } from './support/dashboard';
+import { expectAccessible } from './support/a11y';
 
 /**
  * KPI Trend Widget e2e — runs against the tenant mock (windy-dev world).
@@ -153,6 +154,7 @@ test.describe('KPI Trend Widget', () => {
     await expect(widget.locator(cy('trend'))).toHaveAttribute('data-trend', 'good');
     await expect(widget.locator(cy('trend'))).toContainText('▲');
     await reviewScreenshot('kpi-trend-widget/radial');
+    await expectAccessible(page, WIDGET);
   });
 
   test('shows the value as a percentage ring in the compact layout', async ({
@@ -173,6 +175,7 @@ test.describe('KPI Trend Widget', () => {
     await expect(widget.locator(cy('unit'))).toHaveText(UNIT);
     await expect(widget.locator(cy('ring-percent'))).toHaveText('36%');
     await reviewScreenshot('kpi-trend-widget/compact');
+    await expectAccessible(page, WIDGET);
   });
 
   test('colors the gauge when the value is in the red range', async ({ page, api, visitApp }) => {
@@ -225,6 +228,7 @@ test.describe('KPI Trend Widget', () => {
       shell(page).widgetConfig.root.locator(WIDGET).locator(cy('widget'))
     ).toHaveAttribute('data-variant', 'compact');
     await reviewScreenshot('kpi-trend-widget/config');
+    await expectAccessible(page, 'ps-kpi-trend-widget-config');
 
     const saved = page.waitForRequest(
       (req) => req.method() === 'PUT' && /\/inventory\/managedObjects\/\d+/.test(req.url())

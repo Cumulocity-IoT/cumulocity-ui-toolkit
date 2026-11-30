@@ -1,6 +1,7 @@
 import { expect, test } from './support/fixtures';
 import type { APIRequestContext, Locator } from '@playwright/test';
 import { DASHBOARD_READY, shell } from './support/dashboard';
+import { expectAccessible } from './support/a11y';
 
 /**
  * KPI Aggregator Widget e2e — runs against the tenant mock (windy-dev world).
@@ -131,6 +132,7 @@ test.describe('KPI Aggregator Widget', () => {
     await expect(form.getByLabel('Background Color', { exact: true })).toBeAttached();
     await expect(form.getByLabel('Chart Legend Position', { exact: true })).toHaveCount(0);
     await reviewScreenshot('kpi-widget/config');
+    await expectAccessible(page, CONFIG);
 
     // table: no fragment/group/style fields
     await form.getByLabel('Display Mode', { exact: true }).selectOption({ label: 'Table' });
@@ -236,6 +238,7 @@ test.describe('KPI Aggregator Widget', () => {
     await expect(page.locator(sel('duration'))).toContainText('Query duration');
     // the query duration is measured, so it differs between two runs
     await reviewScreenshot('kpi-widget/bars', { mask: [page.locator(sel('duration'))] });
+    await expectAccessible(page, WIDGET);
   });
 
   test('counts entries per group, sorted by label ascending', async ({ page, api, visitApp }) => {
@@ -279,12 +282,14 @@ test.describe('KPI Aggregator Widget', () => {
       /\/device\//
     );
     await reviewScreenshot('kpi-widget/list', { mask: [page.locator(sel('duration'))] });
+    await expectAccessible(page, WIDGET);
   });
 
   test('renders a pie chart', async ({ page, api, visitApp, reviewScreenshot }) => {
     await visitWithConfig(api, visitApp, { display: 'pieCount', chartLegendPosition: 'left' });
     await expect(page.locator(`${sel('pie')} canvas`)).toBeVisible();
     await reviewScreenshot('kpi-widget/pie', { mask: [page.locator(sel('duration'))] });
+    await expectAccessible(page, WIDGET);
   });
 
   test('resolves [placeholders] in the query from the dashboard context', async ({
@@ -340,7 +345,7 @@ test.describe('KPI Aggregator Widget', () => {
 
     await visitWithConfig(api, visitApp, {});
     await failed;
-    await expect(shell(page).alerts.messages.and(page.locator('.alert-danger'))).toContainText(
+    await expect(shell(page).alerts.severity('danger')).toContainText(
       'Could not load the widget data.'
     );
   });

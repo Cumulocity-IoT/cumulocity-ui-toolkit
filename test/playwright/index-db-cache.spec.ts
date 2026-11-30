@@ -1,5 +1,6 @@
 import { expect, test } from './support/fixtures';
 import { selectors } from './selectors';
+import { expectAccessible } from './support/a11y';
 import type { Page } from '@playwright/test';
 
 /**
@@ -203,6 +204,7 @@ test.describe('Index DB Cache Plugin', () => {
     await expect(stats).toContainText('Old Series');
     await expect(stats).toContainText('Measurements');
     await reviewScreenshot('index-db-cache/drawer');
+    await expectAccessible(page, 'index-db-cache-action');
 
     const clearAll = page.locator('[data-cy="index-db-cache--clear-all"]');
 

@@ -222,8 +222,13 @@
   // Hover moves the selection, so the active state is the only highlight needed; a separate
   // hover colour would let two rows look chosen at once.
   &--active {
-    background-color: rgba(23, 118, 191, 0.12);
-    background-color: color-mix(in srgb, var(--c8y-brand-primary) 12%, transparent);
+    // 8 %, not more: the highlighted match and the muted breadcrumb keep 4.5:1 on it (WCAG 1.4.3)
+    background-color: rgba(23, 118, 191, 0.08);
+    background-color: color-mix(in srgb, var(--c8y-brand-primary) 8%, transparent);
+
+    .text-muted {
+      color: inherit !important;
+    }
   }
 
   &:focus-visible {

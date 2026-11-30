@@ -1,5 +1,11 @@
 # Reminder Plugin Changelog
 
+## 2.0.1
+
+### Bug Fixes
+
+- The action buttons of a reminder are no longer direct children of a list element, which screen readers announced as a broken list (WCAG 1.3.1).
+
 ## 2.0.0
 
 ### Breaking Changes

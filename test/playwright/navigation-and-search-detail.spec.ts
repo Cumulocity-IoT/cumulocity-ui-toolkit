@@ -1,4 +1,5 @@
 import { expect, test } from './support/fixtures';
+import { expectAccessible } from './support/a11y';
 import {
   cy,
   NAV_NODE,
@@ -246,6 +247,7 @@ test.describe('Navigation and search — counts, availability and detail fields'
     expect(await fieldLabels(page)).toEqual(DEFAULT_LABELS);
     await expect(fieldValue(page, 'Type')).toHaveText(exact(world.leaf.type));
     await reviewScreenshot('navigation-and-search/detail-panel');
+    await expectAccessible(page, 'ps-asset-detail-panel');
   });
 
   test("edits a level's fields in the settings drawer, stores them and keeps them after a reload", async ({

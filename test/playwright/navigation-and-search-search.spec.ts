@@ -1,4 +1,5 @@
-import { expect, settleClock, test } from './support/fixtures';
+import { expect, test } from './support/fixtures';
+import { expectAccessible } from './support/a11y';
 import { TRIGGER, exact, type VisitApp } from './support/navigation-and-search';
 import type { APIRequestContext, Locator, Page } from '@playwright/test';
 
@@ -153,6 +154,7 @@ test.describe('Navigation and search — global search', () => {
     await expect(page.locator(GROUP_LABEL, { hasText: 'Assets and devices' })).toBeVisible(CORPUS);
     await expect(resultNamed(page, world.device.name)).toBeVisible(CORPUS);
     await reviewScreenshot('navigation-and-search/search-results');
+    await expectAccessible(page, 'ps-search-palette');
     await resultNamed(page, world.device.name).click();
 
     await expect(page).toHaveURL(new RegExp(`#/device/${world.device.id}`));
@@ -296,8 +298,6 @@ test.describe('Navigation and search — global search', () => {
     const input = page.locator(INPUT);
 
     await input.fill('zzqqxxyy-no-such-thing');
-    // the empty state follows the debounced query: a frozen clock holds it back
-    await settleClock(page);
     await expect(page.locator('[data-cy="asset-search--empty"]')).toContainText(
       'No assets or devices match that search.',
       CORPUS

@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import { type IManagedObject } from '@c8y/client';
+import type { IManagedObject } from '@c8y/client';
 import { FeatureGroup, type LatLng, latLng, Marker } from 'leaflet';
 import { has, isEmpty, set } from 'lodash';
 import {
@@ -21,6 +21,8 @@ export class LayerService {
   private popupService = inject(PopUpService);
   private markerIconService = inject(MarkerIconService);
   private queryLayerService = inject(QueryLayerService);
+  /** Device names by id, for the markers' accessible names (`createLayerGroup` recreates markers from ids). */
+  private readonly deviceNames = new Map<string, string>();
 
   createLayers(configs: LayerConfig<BasicLayerConfig>[]): MyLayer[] {
     return configs.map((cfg) => this.createLayer(cfg));
@@ -80,6 +82,7 @@ export class LayerService {
       if (isQueryLayerConfig(layer.config) && layer.config.type === 'Alarm') {
         this.updateMarkerIcon(mo.id, layer, mo['c8y_ActiveAlarmsStatus'] as AlarmStatus);
       }
+      this.rememberName(mo);
       const marker = this.updatePosition(layer, mo.id, mo['c8y_Position'] as Position | undefined);
 
       if (marker) {
@@ -93,6 +96,7 @@ export class LayerService {
       layer.devices.push(d.id);
 
       if (has(d, 'c8y_Position') && !isEmpty(d.c8y_Position)) {
+        this.rememberName(d);
         this.updatePosition(layer, d.id, d.c8y_Position as Position | undefined);
 
         if (isQueryLayerConfig(layer.config) && layer.config.type === 'Alarm') {
@@ -169,6 +173,7 @@ export class LayerService {
 
   private responseHandlerForType(type: string, devices: IManagedObject[], layer: MyLayer) {
     layer.devices = devices.map((d) => d.id);
+    devices.forEach((d) => this.rememberName(d));
 
     if (type === 'Alarm') {
       devices.forEach((d) => {
@@ -183,6 +188,10 @@ export class LayerService {
     }
   }
 
+  private rememberName(mo: IManagedObject): void {
+    if (typeof mo.name === 'string') this.deviceNames.set(mo.id, mo.name);
+  }
+
   private createMarker(deviceId: string, coordinate: LatLng, layer: MyLayer) {
     const hasCustomColor = !!layer.config.color?.length;
     const color = hasCustomColor ? layer.config.color : '#ffffff';
@@ -195,6 +204,8 @@ export class LayerService {
 
     const marker = new Marker(coordinate, {
       icon,
+      // the accessible name of the marker (Leaflet renders it as a button): WCAG 4.1.2
+      title: this.deviceNames.get(deviceId) ?? deviceId,
     });
 
     marker.bindPopup(popup.html, {

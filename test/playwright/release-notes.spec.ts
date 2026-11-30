@@ -2,6 +2,7 @@ import { expect, test } from './support/fixtures';
 import type { APIRequestContext, Page, Request } from '@playwright/test';
 import { selectors } from './selectors';
 import { shell } from './support/dashboard';
+import { expectAccessible } from './support/a11y';
 
 /**
  * Release Notes plugin — runs against the tenant mock (windy-dev world), reset before every test.
@@ -85,7 +86,6 @@ const modalVersion = (page: Page) => page.locator(`${MODAL} input[type="text"]`)
 const modalBody = (page: Page) => page.locator(`${MODAL} textarea`);
 // One locator per alert shown: filter by text, several can be up at once.
 const alerts = (page: Page) => shell(page).alerts.messages;
-const dangerAlerts = (page: Page) => alerts(page).and(page.locator('.alert-danger'));
 
 /** c8y-li-actions live in a dropdown — open it and click the action. */
 async function clickItemAction(
@@ -159,6 +159,7 @@ test.describe('Release notes', () => {
       await expect(status(page, '1.1.0')).toContainText('Not published');
       await expect(status(page, '1.0.0')).not.toContainText('Not published');
       await reviewScreenshot('release-notes/admin-list');
+      await expectAccessible(page, 'c8y-release-notes-admin-list');
     });
 
     test('reloads the list on demand', async ({ page, api, visitApp }) => {
@@ -199,6 +200,7 @@ test.describe('Release notes', () => {
       await expect(preview.locator('h1')).toContainText('Headline');
       await expect(preview.locator('strong')).toContainText('bold');
       await reviewScreenshot('release-notes/admin-modal');
+      await expectAccessible(page, MODAL);
 
       const create = page.waitForRequest(isEventPost);
 
@@ -307,7 +309,9 @@ test.describe('Release notes', () => {
 
       await clickItemAction(page, '6.1.0', 'delete');
       await del;
-      await expect(dangerAlerts(page)).toContainText('Could not delete release note');
+      await expect(shell(page).alerts.severity('danger')).toContainText(
+        'Could not delete release note'
+      );
       await expect(adminItem(page, '6.1.0')).toHaveCount(1);
     });
 
@@ -347,6 +351,7 @@ test.describe('Release notes', () => {
       await expect(items.first()).toContainText('7.0.0');
       await expect(items.first().locator('.release-body strong')).toContainText('notes');
       await reviewScreenshot('release-notes/display-modal');
+      await expectAccessible(page, DISPLAY_MODAL);
 
       await page.locator(DISPLAY_CLOSE).click();
       await expect(page.locator(DISPLAY_MODAL)).toHaveCount(0);

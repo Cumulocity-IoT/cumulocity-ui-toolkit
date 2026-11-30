@@ -31,11 +31,12 @@ test/
     ├── selectors.ts              # Generated: the data-cy selectors of the installed Web SDK (pnpm run e2e:selectors)
     ├── <plugin>[-<area>].spec.ts # One or more specs per plugin (navigation-and-search-tree.spec.ts, …)
     └── support/
-        ├── fixtures.ts           # `test` / `expect` for the specs: the ui-sdk fixtures, visitApp settling a frozen clock; settleClock
+        ├── fixtures.ts           # `test` / `expect` for the specs: the ui-sdk fixtures, reviewScreenshot waiting for the web fonts
         ├── remotes.ts            # `?remotes=` value from a plugin's cumulocity.config.ts
         ├── dashboard.ts          # shell(page): the ui-sdk's drivers (dashboard, widgetConfig, dataGrid, confirmModal, alerts) on selectors.ts
         ├── navigation-and-search.ts # That plugin's data-cy hooks and steps (drawer, rows, settings drawer), shared by its six specs
-        └── availability.ts       # makeUnavailable / restoreWorld (unavailable devices on the mock)
+        ├── availability.ts       # makeUnavailable / restoreWorld (unavailable devices on the mock)
+        └── a11y.ts               # expectAccessible: axe-core scan (WCAG 2.1 AA) of the plugin's own component
 ```
 
 Run output (git-ignored): `playwright-results/` (trace and screenshot per failed test), `playwright-report/` (HTML
@@ -124,9 +125,9 @@ import { expect, test } from '@cumulocity-iot/ui-sdk/playwright';
 | `mock.reset()` | The world as loaded, request log cleared — call it in `beforeEach` |
 | `mock.loadWorld(world)` | Replace the world (a world file's content) |
 | `mock.requests(since?)` | What the app sent to the mock |
-| `api` | `APIRequestContext` on the mock as the world's user: arrange state (`api.post('/inventory/managedObjects', { data })`), read it back. The app's own files (`/apps/<contextPath>/…`) are the dev server's: `page.request` for those. A body from a factory goes through `writable()` (`@cumulocity-iot/ui-sdk/factories`): the mock refuses `id` and `lastUpdated` on a write |
+| `api` | `APIRequestContext` on the mock as the world's user: arrange state (`api.post('/inventory/managedObjects', { data })`), read it back. The app's own files (`/apps/<contextPath>/…`) are the dev server's: `page.request` for those. A body from a factory goes through `writable()` (`@cumulocity-iot/ui-sdk/factories`): the mock refuses `id` and `lastUpdated` on a write. `/user/currentUser` writes and answers `customProperties` only with the user media type (`application/vnd.com.nsn.cumulocity.user+json` as `accept`, and as `content-type` on a PUT), as the platform does |
 | `reviewScreenshot(name, { fullPage?, mask?, settle? })` | A screenshot of the view for the reviewer of a change, taken once the view stops changing (two equal pictures 500 ms apart, at most `settle` 10 s), as `review-screenshots/<plugin>/<name>.png`. Name it `<plugin>/<view>`. CI takes them on the change and on `main` and lists the views that differ; nothing is committed |
-| `advanceClock(ms)` | In a frozen run, moves the page's `Date` by `ms` (`debounceTime` compares two `Date.now()` readings, so it never fires while `Date` stands still). Specs use `settleClock(page)` from `support/fixtures.ts` instead: it moves the clock eight times with real time in between, so a chain of debounces fires |
+| `advanceClock(ms)` | In a frozen run, moves the page's `Date` by `ms`. A debounce or a `setTimeout` does not need it (a timer's callback runs at the time the timer was set for); only code that compares two readings of `Date` without a timer in between does. Does nothing in other runs |
 | automatic | The page is logged in; the test name is reported to the mock |
 
 `mock` and `api` are worker-scoped: `beforeAll` can reset the mock and read ids from the world.
@@ -140,16 +141,16 @@ stubs and objects to `api.post` onto the mock.
 
 ### `playwright/support/` (this repo)
 
-Specs import `test` and `expect` from `./support/fixtures`, not from the ui-sdk: the same fixtures, with `visitApp`
-followed by `settleClock(page)`. The cockpit shell waits on `Date` at startup (`HeaderService.verifyIfNavOpen`
-opens the navigator through `debounceTime(300)`), so a frozen page would stay without a navigator.
+Specs import `test` and `expect` from `./support/fixtures`, not from the ui-sdk: the same fixtures, with
+`reviewScreenshot` waiting for the web fonts first (a font still loading renders as the fallback and the picture
+differs between two runs).
 
 | Helper | Purpose |
 |---|---|
-| `settleClock(page)` (`fixtures.ts`) | In a frozen run: eight times `Date` + 1 s and 300 ms of real time, so every debounce the app armed fires. Call it after an in-app action that arms one (a navigation click, typing into a search or filter field). A no-op in a normal run |
+| `expectAccessible(page, tag)` (`a11y.ts`) | axe-core scan for WCAG 2.1 AA (`@axe-core/playwright`), limited to the plugin's component: call it right after every `reviewScreenshot`, with the tag of what the picture shows (a modal or the widget configuration by its own tag while it is open). A failure lists rule, element and what axe measured (the contrast ratio). Contrast failures in the shell's theme colors and findings inside Web SDK components (`PLATFORM_COLORS`, `PLATFORM_FINDINGS`) are `a11y-platform` annotations, not failures; what axe cannot decide is an `a11y-incomplete` annotation. Fix a finding in the plugin, do not disable the rule |
 | `pluginRemotes(plugin)` (`remotes.ts`) | The `?remotes=` value from a plugin's `cumulocity.config.ts`; used by the config |
 | `makeUnavailable(api, mock, ...ids)` / `restoreWorld(mock)` (`availability.ts`) | Makes devices unavailable the way a tenant does: loads the world again with their last message hours back (the mock derives `c8y_Availability`; a PUT of it does not stick). Call `restoreWorld` in `afterEach` |
-| `shell(page)`, `DASHBOARD_READY` (`dashboard.ts`) | `shell(page)` is `drivers(page, selectors)` of the ui-sdk: `dashboard` (`edit()`, `addWidget(name)`, `editWidget(title \| n)`, `removeWidget`, `save()`, `widget(title \| n)`), `widgetConfig` (`section(title)`, `save()`, `cancel()`, both wait until the configuration is gone), `dataGrid(scope?)` (`rows`, `row(text \| n)`, `cell(row, header)`, `rowAction`, `reload()`), `confirmModal` (`confirm()`, `cancel()`), `alerts` (`messages`, `closeAll()`). `DASHBOARD_READY` is the `waitFor` for a dashboard view |
+| `shell(page)`, `DASHBOARD_READY` (`dashboard.ts`) | `shell(page)` is `drivers(page, selectors)` of the ui-sdk: `dashboard` (`edit()`, `addWidget(name)`, `editWidget(title \| n)`, `removeWidget`, `save()`, `widget(title \| n)`), `widgetConfig` (`section(title)`, `save()`, `cancel()`, both wait until the configuration is gone), `dataGrid(scope?)` (`rows`, `row(text \| n)`, `cell(row, header)`, `rowAction`, `reload()`), `confirmModal` (`confirm()`, `cancel()`), `alerts` (`messages`, `severity('danger' \| 'success' \| 'warning' \| 'info')`, `closeAll()`). `DASHBOARD_READY` is the `waitFor` for a dashboard view |
 
 | `cy(name)`, `NAV_NODE`, `ROW`, `SETTINGS`, …, `rowNamed`, `openDrawer`, `openSettings`, `openSettingsTab`, `openLevel`, `closeSettings`, `exact` (`navigation-and-search.ts`) | The navigation-and-search plugin's hooks and steps, shared by its six spec files |
 
@@ -172,7 +173,7 @@ in a loop → finish). The shape:
 
 ```ts
 // playwright/my-plugin.spec.ts
-import { expect, settleClock, test } from './support/fixtures';
+import { expect, test } from './support/fixtures';
 
 test.describe('My Plugin', () => {
   let device: { id: string; name: string };
@@ -201,8 +202,10 @@ test.describe('My Plugin', () => {
 - One `reviewScreenshot('<plugin>/<view>')` per view the plugin renders (widget on the dashboard, config dialog,
   page), at the end of the test that shows it in its typical state. Mask what differs between two runs of the same
   code (a generated id, a live clock): `mask: [page.locator(…)]`.
-- `await settleClock(page)` after an in-app navigation click or typing into a search or filter field that debounces,
-  or the frozen run waits forever. Verify a spec with `--frozen` too before finishing.
+- `await expectAccessible(page, '<tag>')` after every `reviewScreenshot`: the view must pass axe (WCAG 2.1 AA).
+- An alert of the shell by its severity: `shell(page).alerts.severity('danger')`, not `.alert-danger`.
+- Verify a spec with `--frozen` too before finishing. Debounces fire there on their own (ui-sdk 5); a test that
+  still hangs compares two readings of `Date` without a timer in between: `advanceClock(ms)`.
 
 ---
 

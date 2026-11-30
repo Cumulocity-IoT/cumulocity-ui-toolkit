@@ -1,5 +1,11 @@
 # KPI Widget Changelog
 
+## 2.0.1
+
+### Bug Fixes
+
+- The percentages next to the bars are readable on the colored bars: they use the regular text color instead of the muted one (contrast 3.7:1 → above 4.5:1, WCAG 1.4.3).
+
 ## 2.0.0
 
 ### Breaking Changes

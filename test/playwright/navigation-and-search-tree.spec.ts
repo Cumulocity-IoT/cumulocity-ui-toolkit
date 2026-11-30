@@ -1,4 +1,5 @@
 import { expect, test } from './support/fixtures';
+import { expectAccessible } from './support/a11y';
 import {
   cy,
   NAV_NODE,
@@ -217,6 +218,7 @@ test.describe('Navigation and search — tree drawer', () => {
     );
     await expect(page.locator(cy('expand-all'))).toBeDisabled();
     await reviewScreenshot('navigation-and-search/tree-drawer');
+    await expectAccessible(page, 'ps-explorer-drawer');
 
     await expect(page.locator(cy('collapse-all'))).toBeEnabled();
     await page.locator(cy('collapse-all')).click();

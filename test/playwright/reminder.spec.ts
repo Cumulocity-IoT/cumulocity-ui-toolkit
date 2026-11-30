@@ -1,6 +1,7 @@
-import { expect, settleClock, test } from './support/fixtures';
+import { expect, test } from './support/fixtures';
 import type { APIRequestContext, Locator, Page, Request } from '@playwright/test';
 import { shell } from './support/dashboard';
+import { expectAccessible } from './support/a11y';
 
 /**
  * Reminder plugin — runs against the tenant mock (windy-dev world), reset before every test.
@@ -240,6 +241,7 @@ test.describe('Reminder', () => {
     await expandGroup(page, 'CLEARED');
     await expect(group(page, 'CLEARED').locator(ITEM)).toContainText('Cleared reminder');
     await reviewScreenshot('reminder/drawer');
+    await expectAccessible(page, 'c8y-reminder-drawer');
 
     await page.locator(INDICATOR).click();
     await expect(page.locator(DRAWER)).not.toHaveClass(/open/);
@@ -307,6 +309,7 @@ test.describe('Reminder', () => {
 
     await expect(submit).toBeEnabled({ timeout: 20_000 });
     await reviewScreenshot('reminder/create-modal');
+    await expectAccessible(page, MODAL);
     await submit.click();
 
     const body = (await create).postDataJSON();
@@ -393,9 +396,7 @@ test.describe('Reminder', () => {
     // headroom for realtime delivery on slow runners: a reminder that arrives already due never
     // "becomes" due, so no toast would fire.
     await seedReminder(api, 'Toast me', { time: new Date(pageNow() + 15_000).toISOString() });
-    // a frozen Date never reaches the due time: move it past (20 s), a no-op in a normal run
-    await settleClock(page, 20);
-    const toast = shell(page).alerts.messages.and(page.locator('.alert-warning'));
+    const toast = shell(page).alerts.severity('warning');
 
     await expect(toast).toContainText('Toast me', { timeout: 45_000 });
     await expect(toast).toContainText(device.name);
@@ -494,6 +495,6 @@ test.describe('Reminder', () => {
           : route.fallback()
     );
     await visit(visitApp);
-    await expect(page.locator('.alert-danger')).toBeAttached();
+    await expect(shell(page).alerts.severity('danger')).toBeAttached();
   });
 });

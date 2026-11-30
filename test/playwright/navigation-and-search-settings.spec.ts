@@ -1,4 +1,5 @@
 import { expect, test } from './support/fixtures';
+import { expectAccessible } from './support/a11y';
 import {
   NAV_NODE,
   DRAWER,
@@ -126,6 +127,7 @@ test.describe('Navigation and search — settings drawer', () => {
     await expect(page.locator(setting('search-shortcut'))).toHaveValue(/\+K$/);
     await expect(page.locator(setting('storage'))).toContainText('Stored with your user');
     await reviewScreenshot('navigation-and-search/settings-drawer');
+    await expectAccessible(page, 'ps-navigator-settings-drawer');
   });
 
   test('hides the search, stores it on the user and keeps it after a reload', async ({
@@ -285,7 +287,12 @@ test.describe('Navigation and search — settings drawer', () => {
       showSearch: false,
     });
     // nothing of it on the user object
-    const user = await (await api.get('/user/currentUser')).json();
+    // the user media type: the default one leaves `customProperties` out, so this would always pass
+    const user = await (
+      await api.get('/user/currentUser', {
+        headers: { accept: 'application/vnd.com.nsn.cumulocity.user+json' },
+      })
+    ).json();
 
     expect(user.customProperties?.ps_AssetNavigatorSettings).toBeUndefined();
     await expect

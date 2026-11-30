@@ -115,8 +115,8 @@ importers:
         specifier: 1024.21.3
         version: 1024.21.3(@c8y/client@1024.21.3)
       '@cumulocity-iot/ui-sdk':
-        specifier: 4.0.0
-        version: 4.0.0(@module-federation/vite@1.23.11(typescript@5.9.3)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass@1.97.3)(terser@5.46.0)(tsx@4.23.15)(yaml@2.9.1)))(@oxc-angular/vite@0.0.41(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass@1.97.3)(terser@5.46.0)(tsx@4.23.15)(yaml@2.9.1)))(@playwright/test@1.64.1)
+        specifier: 5.0.1
+        version: 5.0.1(@module-federation/vite@1.23.11(typescript@5.9.3)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass@1.97.3)(terser@5.46.0)(tsx@4.23.15)(yaml@2.9.1)))(@oxc-angular/vite@0.0.41(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass@1.97.3)(terser@5.46.0)(tsx@4.23.15)(yaml@2.9.1)))(@playwright/test@1.64.1)
       '@eslint/eslintrc':
         specifier: ^3.3.7
         version: 3.3.7
@@ -373,9 +373,12 @@ importers:
 
   test:
     devDependencies:
+      '@axe-core/playwright':
+        specifier: 4.14.0
+        version: 4.14.0(playwright-core@1.64.1)
       '@cumulocity-iot/ui-sdk':
-        specifier: 4.0.0
-        version: 4.0.0(@module-federation/vite@1.23.11(typescript@5.9.3)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass@1.97.3)(terser@5.46.0)(tsx@4.23.15)(yaml@2.9.1)))(@oxc-angular/vite@0.0.42(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass@1.97.3)(terser@5.46.0)(tsx@4.23.15)(yaml@2.9.1)))(@playwright/test@1.64.1)
+        specifier: 5.0.1
+        version: 5.0.1(@module-federation/vite@1.23.11(typescript@5.9.3)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass@1.97.3)(terser@5.46.0)(tsx@4.23.15)(yaml@2.9.1)))(@oxc-angular/vite@0.0.42(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass@1.97.3)(terser@5.46.0)(tsx@4.23.15)(yaml@2.9.1)))(@playwright/test@1.64.1)
       '@playwright/test':
         specifier: 1.64.1
         version: 1.64.1
@@ -756,6 +759,12 @@ packages:
       '@angular/core': 21.2.26
       '@angular/platform-browser': 21.2.26
       '@angular/platform-browser-dynamic': 21.2.26
+
+  '@axe-core/playwright@4.14.0':
+    resolution: {integrity: sha512-SGUhG5PIHd2eMdpgBF2PyQLOhX+qyDR2PT4cmoS4Qk2ak+jX/rrSvst9l0PGv5WTHolKpUMvVmoHpr4cZgf1RQ==}
+    engines: {node: '>=22.12.0'}
+    peerDependencies:
+      playwright-core: '>= 1.0.0'
 
   '@babel/cli@7.26.4':
     resolution: {integrity: sha512-+mORf3ezU3p3qr+82WvJSnQNE1GAYeoCfEv4fik6B5/2cvKZ75AX8oawWQdXtM9MmndooQj15Jr9kelRFWsuRw==}
@@ -1412,14 +1421,24 @@ packages:
     resolution: {integrity: sha512-IchNf6dN4tHoMFIn/7OE8LWZ19Y6q/67Bmf6vnGREv8RSbBVb9LPJxEcnwrcwX6ixSvaiGoomAUvu4YSxXrVgw==}
     engines: {node: '>=12'}
 
-  '@cumulocity-iot/ui-sdk@4.0.0':
-    resolution: {integrity: sha512-Zf/CsOx2HAWH1V2f8h+RPGEqgWW5ECbHMeU6llB81LkpfMPFefkIp16Vlvo906DAZF7Z8X8WjZmiKRO3W46waw==, tarball: https://npm.pkg.github.com/download/@cumulocity-iot/ui-sdk/4.0.0/3c4bca7627b20cee0530b5d73e23d8b1ca6157a2}
+  '@cumulocity-iot/ui-sdk@5.0.1':
+    resolution: {integrity: sha512-/gpSCzWlQ1ldI5TqirR8hnVkdWypbuGoQj+vGasPoc5keRfspSwL6RvcpuDMdLZ/O5UCrIco12z0hH0q/HeiNg==, tarball: https://npm.pkg.github.com/download/@cumulocity-iot/ui-sdk/5.0.1/c2266d86a95fe39ee591b2ffd01f78f251240b7e}
     engines: {node: '>=22.13.0'}
     hasBin: true
     peerDependencies:
       '@module-federation/vite': ^1.23.0
       '@oxc-angular/vite': '>=0.0.41 <0.1.0'
       '@playwright/test': ^1.64.1
+      cypress: '*'
+    peerDependenciesMeta:
+      '@module-federation/vite':
+        optional: true
+      '@oxc-angular/vite':
+        optional: true
+      '@playwright/test':
+        optional: true
+      cypress:
+        optional: true
 
   '@discoveryjs/json-ext@0.6.3':
     resolution: {integrity: sha512-4B4OijXeVNOPZlYA2oEwWOTkzyltLao+xbotHQeqN++Rv27Y6s818+n2Qkp8q+Fxhn0t/5lA5X1Mxktud8eayQ==}
@@ -3613,6 +3632,10 @@ packages:
   available-typed-arrays@1.0.7:
     resolution: {integrity: sha512-wvUjBtSGN7+7SjNpq/9M2Tg350UZD3q62IFZLbRAR1bSMlCo1ZaeW+BJ+D090e4hIIZLBcTDWe4Mh4jvUDajzQ==}
     engines: {node: '>= 0.4'}
+
+  axe-core@4.14.1:
+    resolution: {integrity: sha512-FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ==}
+    engines: {node: '>=4'}
 
   axobject-query@4.1.0:
     resolution: {integrity: sha512-qIj0G9wZbMGNLjLmg1PT6v2mE9AH2zlnADJD/2tC6E00hgmhUOfEB6greHPAfLRSufHqROIUTkw6E+M3lH0PTQ==}
@@ -8143,6 +8166,11 @@ snapshots:
       '@angular/platform-browser-dynamic': 21.2.26(@angular/common@21.2.26(@angular/core@21.2.26(@angular/compiler@21.2.26)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/compiler@21.2.26)(@angular/core@21.2.26(@angular/compiler@21.2.26)(rxjs@7.8.2)(zone.js@0.15.1))(@angular/platform-browser@21.2.26(@angular/animations@21.2.26(@angular/core@21.2.26(@angular/compiler@21.2.26)(rxjs@7.8.2)(zone.js@0.15.1)))(@angular/common@21.2.26(@angular/core@21.2.26(@angular/compiler@21.2.26)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.2.26(@angular/compiler@21.2.26)(rxjs@7.8.2)(zone.js@0.15.1)))
       tslib: 2.9.1
 
+  '@axe-core/playwright@4.14.0(playwright-core@1.64.1)':
+    dependencies:
+      axe-core: 4.14.1
+      playwright-core: 1.64.1
+
   '@babel/cli@7.26.4(@babel/core@7.29.13)':
     dependencies:
       '@babel/core': 7.29.13
@@ -9689,25 +9717,27 @@ snapshots:
     dependencies:
       '@jridgewell/trace-mapping': 0.3.9
 
-  '@cumulocity-iot/ui-sdk@4.0.0(@module-federation/vite@1.23.11(typescript@5.9.3)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass@1.97.3)(terser@5.46.0)(tsx@4.23.15)(yaml@2.9.1)))(@oxc-angular/vite@0.0.41(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass@1.97.3)(terser@5.46.0)(tsx@4.23.15)(yaml@2.9.1)))(@playwright/test@1.64.1)':
+  '@cumulocity-iot/ui-sdk@5.0.1(@module-federation/vite@1.23.11(typescript@5.9.3)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass@1.97.3)(terser@5.46.0)(tsx@4.23.15)(yaml@2.9.1)))(@oxc-angular/vite@0.0.41(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass@1.97.3)(terser@5.46.0)(tsx@4.23.15)(yaml@2.9.1)))(@playwright/test@1.64.1)':
     dependencies:
+      citty: 0.2.2
+      fflate: 0.8.3
+      pixelmatch: 7.2.0
+      pngjs: 7.0.0
+    optionalDependencies:
       '@module-federation/vite': 1.23.11(typescript@5.9.3)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass@1.97.3)(terser@5.46.0)(tsx@4.23.15)(yaml@2.9.1))
       '@oxc-angular/vite': 0.0.41(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass@1.97.3)(terser@5.46.0)(tsx@4.23.15)(yaml@2.9.1))
       '@playwright/test': 1.64.1
+
+  '@cumulocity-iot/ui-sdk@5.0.1(@module-federation/vite@1.23.11(typescript@5.9.3)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass@1.97.3)(terser@5.46.0)(tsx@4.23.15)(yaml@2.9.1)))(@oxc-angular/vite@0.0.42(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass@1.97.3)(terser@5.46.0)(tsx@4.23.15)(yaml@2.9.1)))(@playwright/test@1.64.1)':
+    dependencies:
       citty: 0.2.2
       fflate: 0.8.3
       pixelmatch: 7.2.0
       pngjs: 7.0.0
-
-  '@cumulocity-iot/ui-sdk@4.0.0(@module-federation/vite@1.23.11(typescript@5.9.3)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass@1.97.3)(terser@5.46.0)(tsx@4.23.15)(yaml@2.9.1)))(@oxc-angular/vite@0.0.42(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass@1.97.3)(terser@5.46.0)(tsx@4.23.15)(yaml@2.9.1)))(@playwright/test@1.64.1)':
-    dependencies:
+    optionalDependencies:
       '@module-federation/vite': 1.23.11(typescript@5.9.3)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass@1.97.3)(terser@5.46.0)(tsx@4.23.15)(yaml@2.9.1))
       '@oxc-angular/vite': 0.0.42(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass@1.97.3)(terser@5.46.0)(tsx@4.23.15)(yaml@2.9.1))
       '@playwright/test': 1.64.1
-      citty: 0.2.2
-      fflate: 0.8.3
-      pixelmatch: 7.2.0
-      pngjs: 7.0.0
 
   '@discoveryjs/json-ext@0.6.3': {}
 
@@ -10677,6 +10707,7 @@ snapshots:
       '@oxc-angular/binding-linux-x64-musl': 0.0.42
       '@oxc-angular/binding-win32-arm64-msvc': 0.0.42
       '@oxc-angular/binding-win32-x64-msvc': 0.0.42
+    optional: true
 
   '@oxc-project/types@0.113.0': {}
 
@@ -11677,6 +11708,8 @@ snapshots:
   available-typed-arrays@1.0.7:
     dependencies:
       possible-typed-array-names: 1.1.0
+
+  axe-core@4.14.1: {}
 
   axobject-query@4.1.0: {}
 

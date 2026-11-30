@@ -1,5 +1,11 @@
 # Layered Map Widget Changelog
 
+## 8.0.1
+
+### Bug Fixes
+
+- Map markers are named after their device, and the icon-only center picker in the configuration has a name, so screen readers no longer announce unnamed buttons (WCAG 4.1.2).
+
 ## 8.0.0
 
 ### Breaking Changes

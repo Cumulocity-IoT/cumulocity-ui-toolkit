@@ -233,7 +233,10 @@ export default [
   })),
   {
     files: ['**/*.html'],
-    rules: {},
+    rules: {
+      // ui-sdk 5 lint template: a tabindex > 0 breaks the focus order (AP-27, WCAG 2.4.3)
+      '@angular-eslint/template/no-positive-tabindex': 'error',
+    },
   },
   ...compat.extends('plugin:prettier/recommended').map((config) => ({
     ...config,

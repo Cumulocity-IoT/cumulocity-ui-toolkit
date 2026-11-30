@@ -1,4 +1,5 @@
 import { expect, test } from './support/fixtures';
+import { expectAccessible } from './support/a11y';
 import {
   NAV_NODE,
   ROW,
@@ -204,6 +205,7 @@ test.describe('Navigation and search — rollups', () => {
     // the sample's values next to the labels
     await expect(rollupValue(page, 'count:units')).toHaveText(/^\d+$/);
     await reviewScreenshot('navigation-and-search/rollups');
+    await expectAccessible(page, 'ps-rollup-config');
 
     await levelChip(page, world.leaf.type).click();
     await expect(page.locator(ROLLUPS)).toHaveCount(0);

@@ -1,6 +1,7 @@
 import { expect, test } from './support/fixtures';
 import type { APIRequestContext, Page, Request } from '@playwright/test';
 import { DASHBOARD_READY, shell } from './support/dashboard';
+import { expectAccessible } from './support/a11y';
 
 /**
  * Energy Consumption Widget e2e — runs against the tenant mock (windy-dev world).
@@ -167,6 +168,7 @@ test.describe('Energy Consumption Widget', () => {
     // event range type is not offered (not supported yet)
     await expect(form.getByLabel('Event Type', { exact: true })).toHaveCount(0);
     await reviewScreenshot('energy-consumption-widget/config');
+    await expectAccessible(page, CONFIG);
   });
 
   test('saves the configuration entered in the config form', async ({ page, api, visitApp }) => {
@@ -243,6 +245,7 @@ test.describe('Energy Consumption Widget', () => {
     await expect(page.locator(`${WIDGET} c8y-loading`)).toHaveCount(0);
     await expect(page.locator(`${WIDGET} header select`)).toHaveCount(0);
     await reviewScreenshot('energy-consumption-widget/bar-chart');
+    await expectAccessible(page, WIDGET);
   });
 
   test('exposes a range select that reloads the data for the chosen range', async ({
@@ -263,6 +266,7 @@ test.describe('Energy Consumption Widget', () => {
 
     await expect.poll(() => measurements.length).toBe(8);
     await reviewScreenshot('energy-consumption-widget/range-select');
+    await expectAccessible(page, WIDGET);
     await select.selectOption({ label: 'Last 12 Hours' });
     // 12 hours → now + 12 hour boundaries = 13 more requests
     await expect.poll(() => measurements.length).toBe(8 + 13);
@@ -286,7 +290,7 @@ test.describe('Energy Consumption Widget', () => {
     await visitWithConfig(api, visitApp, {});
 
     await failed;
-    await expect(shell(page).alerts.messages.and(page.locator('.alert-danger'))).toContainText(
+    await expect(shell(page).alerts.severity('danger')).toContainText(
       'Could not load the measurements.'
     );
     await expect(page.locator(`${WIDGET} c8y-loading`)).toHaveCount(0);

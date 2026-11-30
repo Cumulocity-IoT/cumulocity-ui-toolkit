@@ -71,7 +71,8 @@ Open the feature in the browser (Playwright MCP when available): it renders, use
 and no `mock 404/501` lines in the terminal for requests it makes. Exercise every state: empty, loading, error
 (make a request fail by referencing a missing id in a test world), many items.
 
-Then: `writing-e2e-tests` for the user flow, `reviewing-code-quality` before handing over.
+Then: `writing-e2e-tests` for the user flow, `checking-accessibility` for a new or changed view, widget, widget configuration, modal or form,
+`reviewing-code-quality` before handing over.
 
 ## Rules
 
@@ -79,3 +80,11 @@ Then: `writing-e2e-tests` for the user flow, `reviewing-code-quality` before han
 - Never hard-code demo data, tenant URLs, ids or credentials in source.
 - Never bypass the mock: if the app needs an endpoint the mock does not answer, report it as an emulator gap.
 - Keep `@c8y/*` at the version in `c8y-ui.json`; do not add Angular or `@c8y` packages in other versions.
+
+## Done when
+
+- [ ] Web SDK looked up first (step 1); platform components reused where one exists
+- [ ] `pnpm exec ng build` compiles and `pnpm lint` has no errors
+- [ ] Feature checked in the browser on the mock, in every state, without console errors or `mock 404/501`
+- [ ] Each new view, widget, widget configuration, modal or form, or one whose template or styles changed, has an axe test in the
+      a11y spec that passes (`checking-accessibility`; without e2e tests: lint and the keyboard walk)

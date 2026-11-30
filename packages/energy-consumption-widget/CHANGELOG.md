@@ -1,5 +1,11 @@
 # Energy Consumption Widget Changelog
 
+## 0.1.1
+
+### Bug Fixes
+
+- The date range select has an accessible name, so screen readers announce what it changes (WCAG 4.1.2).
+
 ## 0.1.0
 
 ### Breaking Changes

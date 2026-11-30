@@ -57,8 +57,10 @@
   font-size: 10.5px;
   font-weight: 700;
 
-  &--good  { color: var(--kt-good); }
-  &--bad   { color: var(--kt-critical); }
+  // small text: the status colors alone reach only ~3:1 on the card. Mixed with the text color they keep their
+  // hue and reach 4.5:1 in the light and the dark theme (WCAG 1.4.3).
+  &--good  { color: color-mix(in srgb, var(--kt-good) 65%, var(--c8y-root-component-color-default, #212121)); }
+  &--bad   { color: color-mix(in srgb, var(--kt-critical) 65%, var(--c8y-root-component-color-default, #212121)); }
   &--flat  { color: var(--kt-muted); }
 }
 
