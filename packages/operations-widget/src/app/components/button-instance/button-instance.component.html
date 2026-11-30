@@ -8,7 +8,7 @@
   [title]="config?.description"
   [attr.data-label]="config?.label"
   [attr.data-variant]="config?.buttonClasses"
-  (click)="openModal(confirm, 'modal-sm')"
+  [psPendingAction]="onButton"
   data-cy="operations-widget--button"
 >
   @if (config?.icon) {
@@ -29,7 +29,8 @@
         <div class="alert-footer">
           <button
             class="btn btn-default"
-            (click)="modalRef.hide()"
+            (click)="modalRef?.hide()"
+            [disabled]="confirming.pending()"
             title="Cancel"
             data-cy="operations-widget--confirm-cancel"
           >
@@ -37,7 +38,8 @@
           </button>
           <button
             class="btn btn-primary"
-            (click)="createOperation($event)"
+            [psPendingAction]="confirmSend"
+            #confirming="psPendingAction"
             title="Confirm"
             data-cy="operations-widget--confirm-ok"
           >

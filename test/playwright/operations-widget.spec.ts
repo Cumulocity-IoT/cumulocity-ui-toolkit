@@ -2,6 +2,7 @@ import { expect, test } from './support/fixtures';
 import type { APIRequestContext, Page, Request } from '@playwright/test';
 import { DASHBOARD_READY, shell } from './support/dashboard';
 import { expectAccessible } from './support/a11y';
+import { expectNotPending, expectPending, holdRequests } from './support/requests';
 
 /**
  * Operations Widget — runs against the tenant mock (windy-dev world), reset before every test.
@@ -327,6 +328,106 @@ test.describe('Operations Widget', () => {
 
     expect(body).toMatchObject({ deviceId: device.id, description: 'Send shell command' });
     expect(body.c8y_Command).toEqual({ text: 'reboot now', mode: 'slow' });
+  });
+
+  test.describe('while the operation is being created', () => {
+    test('the button is pending and a double click sends the operation once', async ({
+      page,
+      api,
+      visitApp,
+    }) => {
+      await createDashboard(api, device, {
+        device: deviceRef(device),
+        buttons: [restartButton(device)],
+      });
+      const { requests: posts, release } = await holdRequests(page, isOperationPost);
+
+      await visitDevice(page, visitApp, device);
+      const restart = button(page, 'Restart');
+
+      await restart.dblclick();
+      await expectPending(restart);
+      expect(posts).toHaveLength(1);
+
+      release();
+      await expect(shell(page).alerts.severity('success')).toBeVisible();
+      await expectNotPending(restart);
+      expect(posts).toHaveLength(1);
+    });
+
+    test('the confirm button is pending, a double click sends once, and the dialog closes when done', async ({
+      page,
+      api,
+      visitApp,
+    }) => {
+      await createDashboard(api, device, {
+        device: deviceRef(device),
+        buttons: [restartButton(device, { showModal: true, modalText: 'Really restart?' })],
+      });
+      const { requests: posts, release } = await holdRequests(page, isOperationPost);
+
+      await visitDevice(page, visitApp, device);
+      await button(page, 'Restart').click();
+      const ok = page.locator(cy('confirm-ok'));
+
+      await ok.dblclick();
+      await expectPending(ok);
+      await expect(page.locator(cy('confirm'))).toBeVisible();
+      expect(posts).toHaveLength(1);
+
+      release();
+      await expect(page.locator(cy('confirm'))).toHaveCount(0);
+      await expect(shell(page).alerts.severity('success')).toBeVisible();
+      expect(posts).toHaveLength(1);
+    });
+
+    test('the form stays open with a pending Send until the operation is created', async ({
+      page,
+      api,
+      visitApp,
+    }) => {
+      await createDashboard(api, device, {
+        device: deviceRef(device),
+        buttons: [
+          restartButton(device, {
+            label: 'Command',
+            operationFragment: 'c8y_Command',
+            operationValue: JSON.stringify({
+              deviceId: device.id,
+              c8y_Command: { text: '{{text}}' },
+            }),
+            fields: [
+              {
+                key: 'text',
+                path: 'c8y_Command.text',
+                label: 'Command text',
+                type: 'input',
+                options: [],
+              },
+            ],
+          }),
+        ],
+      });
+      const { requests: posts, release } = await holdRequests(page, isOperationPost);
+
+      await visitDevice(page, visitApp, device);
+      await button(page, 'Command').click();
+      await page
+        .locator(cy('operation-form'))
+        .getByLabel('Command text', { exact: true })
+        .fill('reboot');
+      const send = page.locator(cy('operation-send'));
+
+      await send.dblclick();
+      await expectPending(send);
+      await expect(page.locator(cy('operation-title'))).toBeVisible();
+      expect(posts).toHaveLength(1);
+
+      release();
+      await expect(page.locator(cy('operation-title'))).toHaveCount(0);
+      await expect(shell(page).alerts.severity('success')).toBeVisible();
+      expect(posts).toHaveLength(1);
+    });
   });
 
   test('shows an error when no target device is configured', async ({ page, api, visitApp }) => {

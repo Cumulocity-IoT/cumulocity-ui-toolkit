@@ -1,7 +1,6 @@
 @if (config?.buttons) {
   @for (button of config.buttons; track $index) {
-    <button-instance [config]="button" (clickedOperation)="onButtonClick(button, operationModal)">
-    </button-instance>
+    <button-instance [config]="button" [send]="send"></button-instance>
   }
 }
 <ng-template #operationModal>
@@ -25,11 +24,17 @@
     </div>
   </div>
   <div class="modal-footer">
-    <button class="btn btn-default" (click)="cancelOperation()" data-cy="operations-widget--operation-cancel">{{ 'Cancel' | translate }}</button>
+    <button
+      class="btn btn-default"
+      (click)="cancelOperation()"
+      [disabled]="sending.pending()"
+      data-cy="operations-widget--operation-cancel"
+    >{{ 'Cancel' | translate }}</button>
     <button
       class="btn btn-primary"
-      (click)="sendOperation()"
+      [psPendingAction]="sendOperation"
       [disabled]="!form.valid"
+      #sending="psPendingAction"
       data-cy="operations-widget--operation-send"
     >
       {{ 'Send' | translate }}

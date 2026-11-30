@@ -1,25 +1,26 @@
-import { Component, inject, Input, type TemplateRef } from '@angular/core';
-import { type IOperation } from '@c8y/client';
+import { Component, inject, Input, type TemplateRef, viewChild } from '@angular/core';
+import type { IOperation } from '@c8y/client';
 import { AlertService, CoreModule } from '@c8y/ngx-components';
-import {
-  type OperationButtonConfig,
-  type OperationParamConfig,
-  type OperationWidgetConfig,
+import type {
+  OperationButtonConfig,
+  OperationParamConfig,
+  OperationWidgetConfig,
 } from '../../models/operations-widget-config.model';
 import { type BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { FormGroup } from '@angular/forms';
-import { type FormlyFieldConfig } from '@ngx-formly/core';
+import type { FormlyFieldConfig } from '@ngx-formly/core';
 import { OperationsWidgetService } from '../../services/operations-widget.service';
 import { ButtonInstanceComponent } from '../button-instance/button-instance.component';
 import { isToCreateIOperation } from '~helpers/domain-model-type.helper';
 import { removePlaceholders } from '~helpers/extract-placeholders';
 import { cloneDeep } from 'lodash';
+import { PendingActionDirective } from '~components/pending-action/pending-action.directive';
 @Component({
   selector: 'c8y-operations-widget',
   templateUrl: './operations-widget.component.html',
   styleUrls: ['./operations-widget.component.scss'],
   standalone: true,
-  imports: [CoreModule, ButtonInstanceComponent],
+  imports: [CoreModule, ButtonInstanceComponent, PendingActionDirective],
   providers: [OperationsWidgetService],
 })
 export class OperationsWidgetComponent {
@@ -38,22 +39,26 @@ export class OperationsWidgetComponent {
   previewPayload: string = '';
   payloadData: Record<string, unknown> = {};
 
-  async sendOperation() {
-    this.modalRef.hide();
+  private readonly operationModal = viewChild.required<TemplateRef<unknown>>('operationModal');
 
+  /** The form's Send: the modal stays open, with Send pending, until the operation is created. */
+  readonly sendOperation = async (): Promise<void> => {
     const button = this.selectedButton;
 
     // The modal can only be opened from a button, so this is defensive only.
-    if (!button) {
-      return;
+    if (button) {
+      if (isToCreateIOperation(this.payloadData)) {
+        await this.operationsWidgetService.createOperation(button, this.payloadData);
+      } else {
+        this.alertService.danger('No valid Operation!', button.operationValue);
+      }
     }
+    this.modalRef.hide();
+  };
 
-    if (isToCreateIOperation(this.payloadData)) {
-      await this.operationsWidgetService.createOperation(button, this.payloadData);
-    } else {
-      this.alertService.danger('No valid Operation!', button.operationValue);
-    }
-  }
+  /** A widget button: the button stays pending while it creates the operation (not while its form is open). */
+  readonly send = (button: OperationButtonConfig): Promise<void> =>
+    this.onButtonClick(button, this.operationModal());
 
   cancelOperation() {
     this.model = {};
