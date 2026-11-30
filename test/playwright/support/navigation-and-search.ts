@@ -26,7 +26,7 @@ export const SETTINGS_OPEN = cy('settings-open');
 export const SETTINGS_DONE = cy('settings-done');
 export const FOOTER_COUNT = cy('footer-count');
 /** The global search button in the header (`globalSearchViewProviders`). */
-export const TRIGGER = 'ps-search-trigger button.main-header-button';
+export const TRIGGER = '[data-cy="asset-search--trigger"]';
 
 export const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** Anchored, whitespace-tolerant: locators are strict and names share prefixes. */

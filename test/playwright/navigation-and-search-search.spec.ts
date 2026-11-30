@@ -25,6 +25,8 @@ import type { APIRequestContext, Locator, Page } from '@playwright/test';
 const PALETTE = '[data-cy="asset-search--palette"]';
 const INPUT = '[data-cy="asset-search--input"]';
 const RESULT = '[data-cy="asset-search--result"]';
+const RESULT_NAME = '[data-cy="asset-search--result-name"]';
+const RESULT_TYPE = '[data-cy="asset-search--result-type"]';
 const CHIP = '[data-cy="asset-search--chip"]';
 const GROUP_LABEL = '[data-cy="asset-search--group-label"]';
 
@@ -74,7 +76,7 @@ const CORPUS = { timeout: 30_000 };
 
 function resultNamed(page: Page, name: string): Locator {
   return page.locator(RESULT).filter({
-    has: page.locator('.ps-search-result__name', { hasText: exact(name) }),
+    has: page.locator(RESULT_NAME, { hasText: exact(name) }),
   });
 }
 
@@ -106,7 +108,7 @@ test.describe('Navigation and search — global search', () => {
     await expect(page.locator(INPUT)).toHaveAttribute('placeholder', /K\)$/);
 
     // the palette covers the backdrop's centre; the click lands on the free bottom-right corner
-    const backdrop = page.locator('.ps-search-backdrop');
+    const backdrop = page.locator('[data-cy="asset-search--backdrop"]');
     const box = (await backdrop.boundingBox())!;
 
     await backdrop.click({ position: { x: box.width - 5, y: box.height - 5 } });
@@ -170,7 +172,7 @@ test.describe('Navigation and search — global search', () => {
     const code = world.turbine.name.split(' ')[0].toLowerCase();
 
     await page.locator(INPUT).fill(code);
-    await expect(resultNamed(page, world.turbine.name).locator('.label')).toContainText(
+    await expect(resultNamed(page, world.turbine.name).locator(RESULT_TYPE)).toContainText(
       world.turbine.type,
       CORPUS
     );
@@ -196,7 +198,10 @@ test.describe('Navigation and search — global search', () => {
     await expect(selected(page)).toHaveAttribute('data-entry-index', '0');
     // ↑ from the first entry wraps to the last
     await input.press('ArrowUp');
-    await expect(page.locator(RESULT).last()).toHaveAttribute('aria-selected', 'true');
+    await expect(selected(page)).toHaveAttribute(
+      'data-entry-index',
+      String((await page.locator(RESULT).count()) - 1)
+    );
 
     // Home, then ↓ to the exact device result, and open it from the keyboard
     await input.press('Home');
@@ -242,13 +247,13 @@ test.describe('Navigation and search — global search', () => {
     await expect(page.locator(CHIP)).toHaveCount(1);
     await expect(page.locator(CHIP)).toContainText('Type');
     await expect.poll(() => page.locator(RESULT).count()).toBeGreaterThan(0);
-    for (const type of await page.locator(`${RESULT} .ps-search-result__type`).allTextContents())
+    for (const type of await page.locator(`${RESULT} ${RESULT_TYPE}`).allTextContents())
       expect(type.trim()).toBe('wind_turbine');
     await page.locator('[data-cy="asset-search--chip-remove"]').click();
     await expect(page.locator(CHIP)).toHaveCount(0);
 
     // severity chip → chip; Backspace on an empty input removes the last chip
-    const severity = page.locator('[data-cy="asset-search--severity"]').first();
+    const severity = page.locator('[data-cy="asset-search--severity"][data-severity="critical"]');
 
     await severity.click();
     await expect(severity).toHaveAttribute('aria-pressed', 'true');

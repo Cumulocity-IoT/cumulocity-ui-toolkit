@@ -7,6 +7,7 @@
           class="row button-config"
           data-cy="operations-config--button"
           [attr.data-index]="buttonIndex"
+          [attr.data-label]="item.label"
         >
           @if (config.buttons.length >= 2) {
             <h5 class="col-sm-12 m-b-4">{{ buttonIndex + 1 }}. Button</h5>
@@ -137,7 +138,11 @@
                 <ul class="dropdown-menu" *dropdownMenu>
                   @for (class of buttonClasses; track class) {
                     <li (click)="item.buttonClasses = class">
-                      <button type="button" data-cy="operations-config--color-option">
+                      <button
+                        type="button"
+                        [attr.data-value]="class"
+                        data-cy="operations-config--color-option"
+                      >
                         {{ class }}
                       </button>
                     </li>

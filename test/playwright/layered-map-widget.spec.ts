@@ -32,7 +32,8 @@ const NOW = process.env.C8Y_FROZEN_NOW
   : Date.now();
 // The configuration and the popover settings modal have no selector of their own (`ng-component`).
 const CONFIG = 'ng-component:has([data-cy="layered-map-config--base-layer"])';
-const MARKER = `${WIDGET} .leaflet-marker-pane .c8y-map-marker-icon`;
+// The plugin's own marker icon: `data-device-id`, `data-icon`, `data-color`, `data-status` (alarm severity or `none`).
+const MARKER = `${WIDGET} [data-cy="layered-map-widget--marker"]`;
 const TRANSPARENT_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
   'base64'
@@ -177,11 +178,11 @@ const layerItem = (page: Page, name: string) =>
   page.locator(`[data-cy="layered-map-config--layer"][data-layer-name="${name}"]`);
 
 async function layerAction(page: Page, name: string, action: 'edit' | 'popover' | 'delete') {
-  await layerItem(page, name).locator('.dropdown-toggle').first().click();
+  await layerItem(page, name).locator(selectors.listItem.actionsBtn).click();
+  // only the opened item's menu is visible
   await page
     .locator(`[data-cy="layered-map-config--layer-${action}"]`)
     .filter({ visible: true })
-    .first()
     .click();
 }
 
@@ -189,14 +190,18 @@ const saveWidgetConfig = (page: Page) => shell(page).widgetConfig.save();
 const saveDashboard = (page: Page) => shell(page).dashboard.save();
 
 const modalPrimary = (page: Page, root = 'c8y-modal') =>
-  page.locator(`${root} button.btn-primary`).filter({ visible: true }).last();
+  page.locator(`${root} ${selectors.modal.confirm}`).filter({ visible: true });
 const modalCancel = (page: Page) =>
-  page
-    .locator('c8y-modal button.btn-default')
-    .filter({ visible: true })
-    .filter({ hasText: 'Cancel' });
+  page.locator(`c8y-modal ${selectors.modal.dismiss}`).filter({ visible: true });
 
 const markers = (page: Page): Locator => page.locator(MARKER);
+const markerOf = (page: Page, device: MO): Locator =>
+  page.locator(`${MARKER}[data-device-id="${device.id}"]`);
+/** An entry of Leaflet's own layer control (not annotatable from the plugin): found by its text. */
+const overlay = (page: Page, name: string): Locator =>
+  page
+    .locator(`${WIDGET} .leaflet-control-layers-overlays label`)
+    .filter({ hasText: new RegExp(`^\\s*${name}\\s*$`) });
 
 test.describe('Layered Map Widget', () => {
   test.beforeAll(async ({ mock, api }) => {
@@ -269,12 +274,13 @@ test.describe('Layered Map Widget', () => {
       await visitDashboard(visitApp, await createDashboard(api, widgetConfig()));
       await osmTile;
       await expect(markers(page)).toHaveCount(3);
+
       // layer color/icon are applied to the marker
-      await expect(markers(page).first().locator('.dlt-c8y-icon-marker')).toHaveAttribute(
-        'style',
-        /#ff0000/
-      );
-      await expect(markers(page).first().locator('i.dlt-c8y-icon-globe')).toBeAttached();
+      for (const device of devices) {
+        await expect(markerOf(page, device)).toHaveAttribute('data-color', '#ff0000');
+        await expect(markerOf(page, device)).toHaveAttribute('style', /#ff0000/);
+        await expect(markerOf(page, device)).toHaveAttribute('data-icon', 'globe');
+      }
       await reviewScreenshot('layered-map-widget/map');
       await expectAccessible(page, WIDGET);
     });
@@ -299,12 +305,12 @@ test.describe('Layered Map Widget', () => {
       await expect(markers(page)).toHaveCount(3);
 
       const overlays = page.locator(`${WIDGET} .leaflet-control-layers-overlays label`);
+      const trackers = overlay(page, 'Trackers').locator('input');
+      const hidden = overlay(page, 'Hidden layer').locator('input');
 
       await expect(overlays).toHaveCount(2);
-      await expect(overlays.nth(0)).toContainText('Trackers');
-      await expect(overlays.nth(0).locator('input')).toBeChecked();
-      await expect(overlays.nth(1)).toContainText('Hidden layer');
-      await expect(overlays.nth(1).locator('input')).not.toBeChecked();
+      await expect(trackers).toBeChecked();
+      await expect(hidden).not.toBeChecked();
       await expect(page.locator(`${WIDGET} .leaflet-control-layers-base label`)).toContainText(
         'OpenStreetMap'
       );
@@ -312,13 +318,13 @@ test.describe('Layered Map Widget', () => {
       // switching the active layer off removes its markers
       // native click on the (collapsed) control: a pointer click emits mouseover first, which runs
       // leaflet's expand guard (`_preventClick`) and swallows the click
-      await overlays.nth(0).locator('input').dispatchEvent('click');
-      await expect(overlays.nth(0).locator('input')).not.toBeChecked();
+      await trackers.dispatchEvent('click');
+      await expect(trackers).not.toBeChecked();
       await expect(markers(page)).toHaveCount(0);
 
       // the inactive layer is loaded when switched on
-      await overlays.nth(1).locator('input').dispatchEvent('click');
-      await expect(page.locator(`${MARKER} i.dlt-c8y-icon-star`)).toHaveCount(3);
+      await hidden.dispatchEvent('click');
+      await expect(page.locator(`${MARKER}[data-icon="star"]`)).toHaveCount(3);
     });
 
     test('opens a popup with device link, last update, alarms and latest values', async ({
@@ -328,12 +334,12 @@ test.describe('Layered Map Widget', () => {
     }) => {
       await visitDashboard(visitApp, await createDashboard(api, widgetConfig()));
       await expect(markers(page)).toHaveCount(3);
-      await markers(page).nth(0).dispatchEvent('click');
+      await markerOf(page, devices[1]).dispatchEvent('click');
       const link = page.locator('[data-cy="layered-map-popup--link"]');
 
       await expect(link).toBeVisible();
-      await expect(link).toHaveText(/LM tracker \d/);
-      await expect(link).toHaveAttribute('href', /^#\/device\/\d+$/);
+      await expect(link).toHaveText(devices[1].name);
+      await expect(link).toHaveAttribute('href', `#/device/${devices[1].id}`);
       await expect(page.locator('[data-cy="layered-map-popup--date"]')).toContainText(
         'Last update'
       );
@@ -372,13 +378,13 @@ test.describe('Layered Map Widget', () => {
       );
       // only the alarm source gets a marker, flagged with the alarm severity
       await expect(markers(page)).toHaveCount(1);
-      await expect(markers(page).locator('.status.critical')).toBeAttached();
-      await markers(page).dispatchEvent('click');
+      await expect(markerOf(page, devices[0])).toHaveAttribute('data-status', 'critical');
+      await markerOf(page, devices[0]).dispatchEvent('click');
       await expect(page.locator('[data-cy="layered-map-popup--link"]')).toContainText(
         'LM tracker 1'
       );
       await expect(
-        page.locator('[data-cy="layered-map-popup--alarms"] .status.critical')
+        page.locator('[data-cy="layered-map-popup--alarm-count"][data-severity="critical"]')
       ).toContainText('1');
       const values = page.locator('[data-cy="layered-map-popup--latest-values"]');
 
@@ -398,7 +404,7 @@ test.describe('Layered Map Widget', () => {
         )
       );
       await expect(markers(page)).toHaveCount(1);
-      await markers(page).dispatchEvent('click');
+      await markerOf(page, devices[1]).dispatchEvent('click');
       await expect(page.locator('[data-cy="layered-map-popup--link"]')).toContainText(
         'LM tracker 2'
       );
@@ -507,10 +513,7 @@ test.describe('Layered Map Widget', () => {
       await page
         .locator('[data-cy="layered-map-layer--polling"]')
         .selectOption({ label: 'No automatic polling' });
-      const ok = page
-        .locator(`c8y-modal ${selectors.modal.confirm}, c8y-modal button.btn-primary`)
-        .filter({ visible: true })
-        .last();
+      const ok = modalPrimary(page);
 
       await expect(ok).toContainText('Create');
       await ok.click();
@@ -619,12 +622,17 @@ test.describe('Layered Map Widget', () => {
       await visitDashboard(visitApp, dashboardId);
       await shell(page).dashboard.editWidget(0);
       await layerAction(page, 'Trackers', 'popover');
-      const checkboxes = page.locator('c8y-modal formly-form input[type="checkbox"]');
+      const form = page.locator('c8y-modal formly-form');
+      const showDate = form.getByLabel('Show last update date', { exact: true });
 
-      expect(await checkboxes.count()).toBeGreaterThanOrEqual(3);
+      await expect(showDate).toBeChecked();
+      await expect(form.getByLabel('Show alarm icons', { exact: true })).toBeChecked();
+      await expect(
+        form.getByLabel('Show latest measurement values', { exact: true })
+      ).toBeAttached();
       await reviewScreenshot('layered-map-widget/layer-popover-settings');
       await expectAccessible(page, 'c8y-modal');
-      await checkboxes.first().uncheck({ force: true });
+      await showDate.uncheck({ force: true });
       await modalPrimary(page).click();
 
       const saved = page.waitForRequest(
@@ -638,12 +646,9 @@ test.describe('Layered Map Widget', () => {
         .poll(async () => {
           const popover = ((await readWidgetConfig(api, dashboardId))['layers'] as Layer[])[0]
             .config['popoverConfig'] as Record<string, boolean>;
-          return {
-            off: Object.values(popover).filter((v) => v === false).length >= 1,
-            alarmsOrDate: popover['showAlarms'] === false || popover['showDate'] === false,
-          };
+          return { showDate: popover['showDate'], showAlarms: popover['showAlarms'] };
         })
-        .toEqual({ off: true, alarmsOrDate: true });
+        .toEqual({ showDate: false, showAlarms: true });
     });
 
     test('saves map provider, manual center and position polling', async ({
@@ -719,9 +724,9 @@ test.describe('Layered Map Widget', () => {
       const ok = modalPrimary(page, 'ps-custom-base-layer-modal');
 
       await expect(ok).toBeDisabled();
-      await page.locator('ps-custom-base-layer-modal input[type="text"]').first().fill('My tiles');
+      await page.locator('[data-cy="layered-map-base-layer--name"]').fill('My tiles');
       await page
-        .locator('ps-custom-base-layer-modal input[type="url"]')
+        .locator('[data-cy="layered-map-base-layer--url"]')
         .fill('https://tiles.e2e.example/{z}/{x}/{y}.png');
       await expect(ok).toBeEnabled();
       const created = page.waitForRequest(isCreate);
@@ -739,10 +744,7 @@ test.describe('Layered Map Widget', () => {
       ).toContainText('My tiles');
 
       await page.locator('[data-cy="layered-map-config--custom-base-layer-edit"]').click();
-      await page
-        .locator('ps-custom-base-layer-modal input[type="text"]')
-        .first()
-        .fill('Renamed tiles');
+      await page.locator('[data-cy="layered-map-base-layer--name"]').fill('Renamed tiles');
       const updated = page.waitForRequest(isUpdate);
 
       await modalPrimary(page, 'ps-custom-base-layer-modal').click();

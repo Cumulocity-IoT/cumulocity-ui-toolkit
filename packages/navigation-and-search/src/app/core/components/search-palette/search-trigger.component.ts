@@ -40,13 +40,19 @@ import { SearchPaletteStateService } from './search-palette-state.service';
       [attr.aria-label]="tooltip()"
       [attr.aria-expanded]="open()"
       (click)="toggle()"
+      data-cy="asset-search--trigger"
       type="button"
     >
       <i class="icon-2x" c8yIcon="search" aria-hidden="true"></i>
     </button>
 
     @if (open()) {
-      <div class="ps-search-backdrop" (click)="close()" aria-hidden="true"></div>
+      <div
+        class="ps-search-backdrop"
+        (click)="close()"
+        data-cy="asset-search--backdrop"
+        aria-hidden="true"
+      ></div>
       <div class="ps-search-overlay" [attr.aria-label]="label | translate" role="dialog">
         <ps-search-palette [initialTerm]="requestedTerm()" (dismissed)="close()" />
       </div>

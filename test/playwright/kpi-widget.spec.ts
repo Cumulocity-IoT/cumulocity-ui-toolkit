@@ -13,6 +13,11 @@ const WIDGET_ID = 'kpi-aggregator.widget';
 const WIDGET = 'c8y-kpi-aggregator-widget';
 const CONFIG = 'c8y-kpi-aggregator-widget-config';
 const sel = (id: string) => `${WIDGET} [data-cy="kpi-aggregator--${id}"]`;
+/** The bar of one group, by the group's label. */
+const bar = (label: string) => `${WIDGET} [data-cy="kpi-aggregator--bar"][data-label="${label}"]`;
+const barValue = (label: string) => `${bar(label)} [data-cy="kpi-aggregator--bar-value"]`;
+/** The table row of one asset, by the asset's name. */
+const row = (name: string) => `${WIDGET} [data-cy="kpi-aggregator--row"][data-name="${name}"]`;
 
 /** Unique marker for the assets of this spec run, so queries only match our own data. */
 const RUN = `kpi${Date.now()}`;
@@ -229,10 +234,12 @@ test.describe('KPI Aggregator Widget', () => {
     expect((await query).url()).toContain('pageSize=100');
     await expect(page.locator(sel('bar'))).toHaveCount(3);
     expect(await texts(page.locator(sel('bar-label')))).toEqual(['Alpha', 'Beta', 'Gamma']);
-    await expect(page.locator(sel('bar-value')).nth(0)).toContainText('15');
-    await expect(page.locator(sel('bar-value')).nth(0)).toContainText('65.2%');
-    await expect(page.locator(sel('bar-value')).nth(1)).toContainText('7');
-    await expect(page.locator(sel('bar-value')).nth(2)).toContainText('1');
+    await expect(page.locator(barValue('Alpha'))).toContainText('15');
+    await expect(
+      page.locator(`${bar('Alpha')} [data-cy="kpi-aggregator--bar-percent"]`)
+    ).toHaveText('65.2%');
+    await expect(page.locator(barValue('Beta'))).toContainText('7');
+    await expect(page.locator(barValue('Gamma'))).toContainText('1');
     // meta info
     await expect(page.locator(sel('results'))).toContainText('5 Results');
     await expect(page.locator(sel('duration'))).toContainText('Query duration');
@@ -252,8 +259,8 @@ test.describe('KPI Aggregator Widget', () => {
 
     await expect(page.locator(sel('bar'))).toHaveCount(4);
     expect(await texts(page.locator(sel('bar-label')))).toEqual(['Alpha', 'Beta', 'D', 'Gamma']);
-    await expect(page.locator(sel('bar-value')).nth(0)).toContainText('2');
-    await expect(page.locator(sel('bar-value')).first().locator('.percent')).toHaveCount(0);
+    await expect(page.locator(barValue('Alpha'))).toContainText('2');
+    await expect(page.locator(sel('bar-percent'))).toHaveCount(0);
     await expect(page.locator(sel('results'))).toHaveCount(0);
     await expect(page.locator(sel('duration'))).toHaveCount(0);
   });
@@ -267,20 +274,17 @@ test.describe('KPI Aggregator Widget', () => {
     // the table shows the assets of the first group, so do not group here
     await visitWithConfig(api, visitApp, { display: 'list', groupBy: '', order: 'asc' });
 
-    const rows = page.locator(`${sel('table')} tbody tr`);
-
-    await expect(rows).toHaveCount(5);
-    expect(await texts(page.locator(`${sel('table')} tbody tr td:first-child`))).toEqual([
+    await expect(page.locator(sel('row'))).toHaveCount(5);
+    expect(await texts(page.locator(sel('asset-link')))).toEqual([
       'Alpha-1',
       'Alpha-2',
       'Beta-1',
       'Delta-1',
       'Gamma-1',
     ]);
-    await expect(page.locator(`${sel('table')} tbody tr a`).first()).toHaveAttribute(
-      'href',
-      /\/device\//
-    );
+    await expect(
+      page.locator(`${row('Alpha-1')} [data-cy="kpi-aggregator--asset-link"]`)
+    ).toHaveAttribute('href', /\/device\//);
     await reviewScreenshot('kpi-widget/list', { mask: [page.locator(sel('duration'))] });
     await expectAccessible(page, WIDGET);
   });

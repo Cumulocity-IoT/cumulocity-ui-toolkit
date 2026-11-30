@@ -180,6 +180,10 @@ jobs:
       - name: Generated selectors are current
         run: pnpm -C test exec c8y-ui selectors --check
 
+      # The e2e runner's own logic (which specs belong to a plugin, is a port free): node:test, no browser, no mock.
+      - name: Test the e2e scripts
+        run: pnpm -C test run test:scripts
+
       # Lint for the reviewer: fails on what `pnpm lint` fails on, and lists the warnings on the lines the change adds
       # (not the older ones in the same files) and the suppressions it adds, on the summary page and as annotations.
       - name: Lint (new findings and warnings of the change)

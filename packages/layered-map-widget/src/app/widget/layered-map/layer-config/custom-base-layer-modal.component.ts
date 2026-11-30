@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { CoreModule, type ModalLabels } from '@c8y/ngx-components';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { Subject } from 'rxjs';
-import { type CustomBaseTileLayerEntry } from '../base-tile-layers';
+import type { CustomBaseTileLayerEntry } from '../base-tile-layers';
 
 @Component({
   selector: 'ps-custom-base-layer-modal',
@@ -24,6 +24,7 @@ import { type CustomBaseTileLayerEntry } from '../base-tile-layers';
             class="form-control"
             [(ngModel)]="entry.label"
             [placeholder]="'e.g. Company WMS' | translate"
+            data-cy="layered-map-base-layer--name"
             type="text"
           />
         </div>
@@ -33,6 +34,7 @@ import { type CustomBaseTileLayerEntry } from '../base-tile-layers';
           <input
             class="form-control"
             [(ngModel)]="entry.url"
+            data-cy="layered-map-base-layer--url"
             type="url"
             placeholder="https://example.com/tiles/{z}/{x}/{y}.png"
           />

@@ -6,10 +6,10 @@
 }
 <ng-template #operationModal>
   <div class="modal-header">
-    <h4 class="modal-title">{{ 'Configure Operation' | translate }}</h4>
+    <h4 class="modal-title" data-cy="operations-widget--operation-title">{{ 'Configure Operation' | translate }}</h4>
   </div>
   <div class="modal-body">
-    <form [formGroup]="form">
+    <form [formGroup]="form" data-cy="operations-widget--operation-form">
       <formly-form 
         [form]="form" 
         [fields]="formlyFields" 
@@ -21,12 +21,17 @@
     <div class="mt-16">
         <label>{{ 'Preview Payload' | translate }}</label>
        
-        <pre class="inner-scroll p-8 m-b-0 small"><code>{{ previewPayload }}</code></pre>
+        <pre class="inner-scroll p-8 m-b-0 small"><code data-cy="operations-widget--operation-preview">{{ previewPayload }}</code></pre>
     </div>
   </div>
   <div class="modal-footer">
-    <button class="btn btn-default" (click)="cancelOperation()">{{ 'Cancel' | translate }}</button>
-    <button class="btn btn-primary" (click)="sendOperation()" [disabled]="!form.valid">
+    <button class="btn btn-default" (click)="cancelOperation()" data-cy="operations-widget--operation-cancel">{{ 'Cancel' | translate }}</button>
+    <button
+      class="btn btn-primary"
+      (click)="sendOperation()"
+      [disabled]="!form.valid"
+      data-cy="operations-widget--operation-send"
+    >
       {{ 'Send' | translate }}
     </button>
   </div>

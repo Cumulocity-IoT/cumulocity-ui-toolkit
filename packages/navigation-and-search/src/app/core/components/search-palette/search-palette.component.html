@@ -99,6 +99,7 @@
             [class.ps-search-severity--on]="alarmSeverities().includes(severity)"
             [attr.aria-pressed]="alarmSeverities().includes(severity)"
             (click)="toggleSeverity(severity)" data-cy="asset-search--severity"
+            [attr.data-severity]="severity"
           >
             <!-- The dot, not a bell: the chip names the severity the result rows colour, so it
                  should use the same mark rather than a second symbol for the same idea. -->
@@ -249,7 +250,7 @@
                 </span>
               }
 
-              <span class="ps-search-result__name">
+              <span class="ps-search-result__name" data-cy="asset-search--result-name">
                 <c8y-highlight [text]="entry.label" [pattern]="freeText()" />
               </span>
 
@@ -269,7 +270,7 @@
               }
 
               @if (entry.result) {
-                <span class="label label-info ps-search-result__type">{{ entry.result.type }}</span>
+                <span class="label label-info ps-search-result__type" data-cy="asset-search--result-type">{{ entry.result.type }}</span>
               }
             }
           </button>

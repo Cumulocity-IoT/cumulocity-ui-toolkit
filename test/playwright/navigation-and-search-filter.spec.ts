@@ -30,7 +30,7 @@ import { makeUnavailable, restoreWorld } from './support/availability';
  * Names, types and values are read from the inventory at runtime — the world is re-pulled in CI.
  */
 
-const TAB = '[data-cy="navigation-and-search--settings-tab-filter"]';
+const TAB_COUNT = '[data-cy="navigation-and-search--settings-tab-filter-count"]';
 const BAR = '[data-cy="navigation-and-search--filter-active"]';
 const CONDITION = '[data-cy="navigation-and-search--treefilter-condition"]';
 const RESULT = '[data-cy="navigation-and-search--treefilter-result"]';
@@ -273,7 +273,7 @@ test.describe('Navigation and search — tree filter', () => {
       value,
     });
     expect(await hiddenCount(page)).toBeGreaterThanOrEqual(mismatches);
-    await expect(page.locator(`${TAB} .badge`)).toHaveText('1');
+    await expect(page.locator(TAB_COUNT)).toHaveText('1');
     await reviewScreenshot('navigation-and-search/filter-editor');
     await expectAccessible(page, 'ps-tree-filter-editor');
     await closeSettings(page);
@@ -288,9 +288,7 @@ test.describe('Navigation and search — tree filter', () => {
     await page.locator(TRIGGER).click();
     await page.locator('[data-cy="asset-search--input"]').fill(hidden.name);
     await expect(
-      page.locator('[data-cy="asset-search--result"] .ps-search-result__name', {
-        hasText: hidden.name,
-      })
+      page.locator('[data-cy="asset-search--result-name"]', { hasText: hidden.name })
     ).toBeVisible({ timeout: 30_000 });
     await page.locator('[data-cy="asset-search--input"]').press('Escape');
     await page.locator('[data-cy="asset-search--input"]').press('Escape');
@@ -301,7 +299,7 @@ test.describe('Navigation and search — tree filter', () => {
     await page.locator(tf('remove')).click();
     expect((await writes.next()).conditions).toEqual([]);
     await expect(page.locator(RESULT)).toContainText('The tree shows all');
-    await expect(page.locator(`${TAB} .badge`)).toHaveCount(0);
+    await expect(page.locator(TAB_COUNT)).toHaveCount(0);
     await closeSettings(page);
     await expect(page.locator(BAR)).toHaveCount(0);
     await searchTree(page, hidden.name);
@@ -321,9 +319,10 @@ test.describe('Navigation and search — tree filter', () => {
     for (const [i, type] of world.childTypes.entries()) {
       await page.locator(tf('add')).click();
       await expect(page.locator(CONDITION)).toHaveCount(i + 1);
-      const condition = page.locator(CONDITION).nth(i);
+      // the new condition is the one still on the default test (alarms); then it is the one of its level
+      await page.locator(`${CONDITION}[data-kind="alarms"] ${tf('level')}`).selectOption(type);
+      const condition = page.locator(`${CONDITION}[data-level="${type}"]`);
 
-      await condition.locator(tf('level')).selectOption(type);
       await condition.locator(tf('kind')).selectOption('property');
       await expect(condition.locator(tf('op'))).toHaveValue('equals');
       await condition.locator(tf('value')).fill('no such value');
@@ -353,7 +352,7 @@ test.describe('Navigation and search — tree filter', () => {
     await expect(page.locator(tf('enabled'))).toBeChecked();
     await page.locator(tf('enabled')).dispatchEvent('click');
     await writes.last((filter) => expect(filter.enabled).toBe(false));
-    await expect(page.locator('.ps-treefilter__list')).toHaveClass(/ps-treefilter__list--off/);
+    await expect(page.locator(tf('list'))).toHaveAttribute('data-state', 'off');
     await expect(page.locator(RESULT)).toContainText('The tree shows all');
     await closeSettings(page);
     await expect(page.locator(BAR)).toHaveCount(0);

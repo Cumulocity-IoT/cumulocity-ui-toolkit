@@ -1,6 +1,6 @@
 import { inject, type AfterViewInit, Component } from '@angular/core';
 import { Subject } from 'rxjs';
-import { type IManagedObject } from '@c8y/client';
+import type { IManagedObject } from '@c8y/client';
 import { CoreModule, type ModalLabels } from '@c8y/ngx-components';
 import {
   latLng,
@@ -16,7 +16,7 @@ import { TimepickerModule } from 'ngx-bootstrap/timepicker';
 import { LayeredMapWidgetService } from '../service/layered-map-widget.service';
 import { isEmpty } from 'lodash';
 import { BsModalRef } from 'ngx-bootstrap/modal';
-import { type ITrack } from '../layered-map-widget.model';
+import type { ITrack } from '../layered-map-widget.model';
 import { OSM_TILE_OPTIONS, OSM_TILE_URL } from '../base-tile-layers';
 
 type IEventsForm = {

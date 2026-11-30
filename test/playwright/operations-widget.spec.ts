@@ -9,7 +9,9 @@ import { expectAccessible } from './support/a11y';
  */
 const WIDGET_ID = 'c8y.operations-widget.plugin';
 const WIDGET = 'c8y-operations-widget';
-const BUTTON = `${WIDGET} button-instance button`;
+const cy = (name: string) => `[data-cy="operations-widget--${name}"]`;
+const BUTTON = `${WIDGET} ${cy('button')}`;
+/** ngx-bootstrap's container of the open modal: the plugin's modal templates have no root element of their own. */
 const MODAL = '.modal-content';
 
 interface MO {
@@ -118,7 +120,7 @@ async function visitDevice(
   await expect(page.locator(selector)).toBeVisible();
 }
 
-const button = (page: Page, label: string) => page.locator(BUTTON).filter({ hasText: label });
+const button = (page: Page, label: string) => page.locator(`${BUTTON}[data-label="${label}"]`);
 
 test.describe('Operations Widget', () => {
   let device: MO;
@@ -159,18 +161,18 @@ test.describe('Operations Widget', () => {
     });
     await visitDevice(page, visitApp, device);
 
-    await expect(page.locator(`${WIDGET} button-instance`)).toHaveCount(2);
-    const first = page.locator(BUTTON).first();
+    await expect(page.locator(BUTTON)).toHaveCount(2);
+    const first = button(page, 'Restart');
 
     await expect(first).toContainText('Restart');
-    await expect(first).toHaveClass(/btn-primary/);
+    await expect(first).toHaveAttribute('data-variant', 'btn-primary');
     await expect(first).toHaveAttribute('title', 'Restart the device');
-    await expect(first.locator('i')).toHaveCount(1);
-    const second = page.locator(BUTTON).nth(1);
+    await expect(first.locator(cy('button-icon'))).toHaveCount(1);
+    const second = button(page, 'Second');
 
     await expect(second).toContainText('Second');
-    await expect(second).toHaveClass(/btn-danger/);
-    await expect(second.locator('i')).toHaveCount(0);
+    await expect(second).toHaveAttribute('data-variant', 'btn-danger');
+    await expect(second.locator(cy('button-icon'))).toHaveCount(0);
     await reviewScreenshot('operations-widget/buttons');
     await expectAccessible(page, WIDGET);
   });
@@ -246,17 +248,16 @@ test.describe('Operations Widget', () => {
 
     // cancel: no request
     await button(page, 'Restart').click();
-    // the confirm modal nests a second .modal-content: assert on the outermost
-    await expect(page.locator(MODAL).first()).toContainText('Really restart?');
-    await page.locator(`${MODAL} button[title="Cancel"]`).first().click();
-    await expect(page.locator(MODAL)).toHaveCount(0);
+    await expect(page.locator(cy('confirm-text'))).toHaveText('Really restart?');
+    await page.locator(cy('confirm-cancel')).click();
+    await expect(page.locator(cy('confirm'))).toHaveCount(0);
     expect(posts).toHaveLength(0);
 
     // confirm: request sent
     const create = page.waitForRequest(isOperationPost);
 
     await button(page, 'Restart').click();
-    await page.locator(`${MODAL} button[title="Confirm"]`).click();
+    await page.locator(cy('confirm-ok')).click();
     expect((await create).postDataJSON().c8y_Restart).toEqual({});
     await expect(shell(page).alerts.severity('success')).toBeVisible();
   });
@@ -303,16 +304,18 @@ test.describe('Operations Widget', () => {
     await visitDevice(page, visitApp, device);
 
     await button(page, 'Command').click();
-    await expect(page.locator(MODAL)).toContainText('Configure Operation');
-    expect(await page.locator(`${MODAL} formly-form input`).count()).toBeGreaterThanOrEqual(1);
-    const send = page.locator(`${MODAL} button.btn-primary`).filter({ hasText: 'Send' });
+    await expect(page.locator(cy('operation-title'))).toHaveText('Configure Operation');
+    // the Formly fields are located by their label
+    const form = page.locator(cy('operation-form'));
+    const send = page.locator(cy('operation-send'));
 
+    await expect(form.getByLabel('Command text', { exact: true })).toBeVisible();
     await expect(send).toBeDisabled();
 
-    await page.locator(`${MODAL} formly-form input[type="text"]`).first().fill('reboot now');
-    await page.locator(`${MODAL} formly-form select`).selectOption({ label: 'Slow' });
-    await expect(page.locator(`${MODAL} pre code`)).toContainText('reboot now');
-    await expect(page.locator(`${MODAL} pre code`)).toContainText('slow');
+    await form.getByLabel('Command text', { exact: true }).fill('reboot now');
+    await form.getByLabel('Mode', { exact: true }).selectOption({ label: 'Slow' });
+    await expect(page.locator(cy('operation-preview'))).toContainText('reboot now');
+    await expect(page.locator(cy('operation-preview'))).toContainText('slow');
     await reviewScreenshot('operations-widget/command-modal');
     await expectAccessible(page, MODAL);
 
@@ -353,7 +356,8 @@ test.describe('Operations Widget', () => {
     const config = page.locator('app-operations-widget-config');
     const hook = (name: string) => `[data-cy="operations-config--${name}"]`;
     const cfg = (name: string) => config.locator(hook(name));
-    const button = (index: number) => cfg('button').and(page.locator(`[data-index="${index}"]`));
+    const configButton = (label: string) =>
+      cfg('button').and(page.locator(`[data-label="${label}"]`));
 
     await cfg('add-first').click();
     // supported operations come from the device and are offered in a select
@@ -362,7 +366,7 @@ test.describe('Operations Widget', () => {
     await cfg('label').fill('Reboot');
     await cfg('description').fill('Reboot it');
     await cfg('color').click();
-    await cfg('color-option').filter({ hasText: 'btn-success' }).click();
+    await cfg('color-option').and(page.locator('[data-value="btn-success"]')).click();
     await expect(cfg('color')).toContainText('btn-success');
     // the operation body editor seeds an `{{test}}` placeholder, which becomes a form field
     await expect(cfg('editor')).toBeAttached();
@@ -372,7 +376,8 @@ test.describe('Operations Widget', () => {
     await expect(cfg('confirmation')).toHaveCount(0);
     await cfg('add').click();
     await expect(cfg('button')).toHaveCount(2);
-    await button(1).locator(hook('delete')).click();
+    // the button just added carries the default label
+    await configButton('Your Button Label').locator(hook('delete')).click();
     await expect(cfg('button')).toHaveCount(1);
     await reviewScreenshot('operations-widget/config');
     await expectAccessible(page, 'app-operations-widget-config');
@@ -402,7 +407,9 @@ test.describe('Operations Widget', () => {
       { key: 'test', path: 'c8y_Restart.example', label: 'Test value', type: 'input', options: [] },
     ]);
     expect(JSON.parse(saved.buttons[0].operationValue)).toHaveProperty('deviceId', device.id);
-    // the dashboard renders the widget twice while leaving edit mode
-    await expect(page.locator(BUTTON).first()).toContainText('Reboot');
+    // the configuration's preview copy of the widget lingers while the modal closes: the one on the dashboard
+    await expect(
+      page.locator(`c8y-widgets-dashboard ${BUTTON}[data-label="Reboot"]`)
+    ).toContainText('Reboot');
   });
 });

@@ -1,16 +1,13 @@
 import { inject, Injectable } from '@angular/core';
 import { type IManagedObject, InventoryService } from '@c8y/client';
-import { type MyLayer } from '../layered-map-widget.model';
+import type { MyLayer, PollingDelta } from '../layered-map-widget.model';
 import { EMPTY, from, type Observable, timer } from 'rxjs';
 import { catchError, exhaustMap, filter } from 'rxjs/operators';
 import { normalizeQueryFilter } from '~components/_formly-fields/query-forms/formly-query-blocks';
 
 const FETCH_INTERVAL = 5000;
 
-export type InventoryDelta = {
-  add: IManagedObject[];
-  remove: string[];
-};
+export type InventoryDelta = PollingDelta;
 @Injectable()
 export class InventoryPollingService {
   private inventory = inject(InventoryService);
@@ -26,15 +23,12 @@ export class InventoryPollingService {
       exhaustMap(() =>
         from(this.checkForUpdates(layerFilter, layer)).pipe(catchError(() => EMPTY))
       ),
-      filter((delta) => delta.add.length > 0 || delta.remove.length > 0)
+      filter((delta) => delta.add.length > 0 || delta.remove.length > 0 || delta.renamed.length > 0)
     );
   }
 
-  toDelta(mos: Array<IManagedObject>, layer: MyLayer) {
-    const delta = {
-      add: new Array<IManagedObject>(),
-      remove: new Array<string>(),
-    };
+  toDelta(mos: Array<IManagedObject>, layer: MyLayer): InventoryDelta {
+    const delta: InventoryDelta = { add: [], remove: [], renamed: [] };
 
     for (const mo of mos) {
       if (!layer.devices.includes(mo.id)) {
@@ -45,6 +39,16 @@ export class InventoryPollingService {
     const toRemoveIds = layer.devices.filter((id) => mos.find((m) => m.id === id) === undefined);
 
     toRemoveIds.forEach((id) => delta.remove.push(id));
+
+    for (const mo of mos) {
+      if (
+        typeof mo.name === 'string' &&
+        layer.devices.includes(mo.id) &&
+        layer.names.get(mo.id) !== mo.name
+      ) {
+        delta.renamed.push({ id: mo.id, name: mo.name });
+      }
+    }
 
     return delta;
   }

@@ -10,6 +10,8 @@
   <br />
   @if (mo()?.c8y_ActiveAlarmsStatus?.critical) {
     <small
+      data-cy="layered-map-popup--alarm-count"
+      data-severity="critical"
       class="status critical text-nowrap"
       title="{{ 'Critical alarms' | translate }}"
       >
@@ -18,6 +20,8 @@
   }
   @if (mo()?.c8y_ActiveAlarmsStatus?.major) {
     <small
+      data-cy="layered-map-popup--alarm-count"
+      data-severity="major"
       class="status major text-nowrap"
       title="{{ 'Major alarms' | translate }}"
       >
@@ -26,6 +30,8 @@
   }
   @if (mo()?.c8y_ActiveAlarmsStatus?.minor) {
     <small
+      data-cy="layered-map-popup--alarm-count"
+      data-severity="minor"
       class="status minor text-nowrap"
       title="{{ 'Minor alarms' | translate }}"
       >
@@ -34,6 +40,8 @@
   }
   @if (mo()?.c8y_ActiveAlarmsStatus?.warning) {
     <small
+      data-cy="layered-map-popup--alarm-count"
+      data-severity="warning"
       class="status warning text-nowrap"
       title="{{ 'Warning alarms' | translate }}"
       >

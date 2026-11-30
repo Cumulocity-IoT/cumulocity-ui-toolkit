@@ -302,7 +302,7 @@ test.describe('Navigation and search — tree drawer', () => {
     await expect(path).toContainText(world.site.name);
     await expect(path).toContainText(world.subsystem.name);
     await expect(path).toContainText(world.leaf.name);
-    await expect(path.locator('.ps-drawer__path-last')).toContainText(world.leaf.name);
+    await expect(path.locator(cy('path-last'))).toContainText(world.leaf.name);
   });
 
   test('opens the detail panel from the info button and opens the asset from there', async ({
@@ -410,7 +410,7 @@ test.describe('Navigation and search — tree drawer', () => {
     await page.locator(cy('detail-pin')).click();
     await expect(page.locator(cy('detail-pin'))).toContainText('Unpin');
 
-    await expect(rowNamed(page, world.leaf.name).locator('.ps-tree-row__pin')).toHaveCount(1);
+    await expect(rowNamed(page, world.leaf.name).locator(cy('row-pinned'))).toHaveCount(1);
     await expect(counts).toHaveText(/^\s*1\+\d+\s*$/);
 
     // the detail panel's Alarms action routes to the asset's alarm tab

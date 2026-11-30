@@ -95,13 +95,18 @@
           </p>
         }
         @for (column of columns; track $index) {
-          <div class="input-group m-b-8" data-cy="smart-views--config-column">
+          <div
+            class="input-group m-b-8"
+            [attr.data-name]="column.name"
+            data-cy="smart-views--config-column"
+          >
             <input
               class="form-control"
               [(ngModel)]="column.name"
               [placeholder]="labels.columnName"
               [name]="'columnName' + $index"
               [attr.aria-label]="labels.columnName"
+              data-cy="smart-views--config-column-name"
               type="text"
             />
             <input
@@ -110,6 +115,7 @@
               [placeholder]="labels.columnPath"
               [name]="'columnPath' + $index"
               [attr.aria-label]="labels.columnPath"
+              data-cy="smart-views--config-column-path"
               type="text"
             />
             <input
@@ -118,6 +124,7 @@
               [placeholder]="labels.columnHeader"
               [name]="'columnHeader' + $index"
               [attr.aria-label]="labels.columnHeader"
+              data-cy="smart-views--config-column-header"
               type="text"
             />
             <span class="input-group-btn">

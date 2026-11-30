@@ -148,7 +148,8 @@ jobs:
         continue-on-error: true
         timeout-minutes: 30
         run: |
-          grep -qs reviewScreenshot test/playwright/"$PLUGIN".spec.ts test/playwright/"$PLUGIN"-*.spec.ts || { echo "no reviewScreenshot() in the specs"; exit 0; }
+          mapfile -t specs < <(node test/scripts/plugin-specs.mts "$PLUGIN")
+          { [ "${#specs[@]}" -gt 0 ] && grep -qs reviewScreenshot "${specs[@]}"; } || { echo "no reviewScreenshot() in the specs"; exit 0; }
           rm -rf test/review-screenshots
           pnpm run e2e:mock ${{ matrix.component }} --frozen || true
           git worktree add --detach "$RUNNER_TEMP/base" origin/main

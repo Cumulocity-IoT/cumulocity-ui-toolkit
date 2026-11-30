@@ -14,7 +14,7 @@ import {
 import { isEmpty } from 'lodash';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { LocationGeocoderService } from '~services/location-geocoder.service';
-import { type ITrack } from '../layered-map-widget.model';
+import type { ITrack } from '../layered-map-widget.model';
 import { OSM_TILE_OPTIONS, OSM_TILE_URL } from '../base-tile-layers';
 
 @Component({

@@ -221,8 +221,9 @@ test.describe('Navigation and search — counts, availability and detail fields'
       `1 of ${world.deviceCount} devices are unavailable`
     );
     await page.locator(FILTER).fill(world.leaf.name);
-    await expect(rowNamed(page, world.leaf.name).locator(cy('row-status'))).toHaveClass(
-      /ps-status-dot--unavailable/
+    await expect(rowNamed(page, world.leaf.name).locator(cy('row-status'))).toHaveAttribute(
+      'data-unavailable',
+      'true'
     );
 
     await hover(page, world.site.name);
@@ -369,11 +370,12 @@ test.describe('Navigation and search — counts, availability and detail fields'
 
     await page.locator(cy('rollupcfg-new')).click();
     await page.locator(cy('rollupcfg-what')).selectOption('property');
-    // whichever number property the world's assets carry first
-    const path = (await page
-      .locator(`${cy('rollupcfg-path')} option`)
-      .nth(1)
-      .getAttribute('value'))!;
+    // any number property the world's assets carry (the option without a value is the placeholder)
+    const [path] = await page
+      .locator(`${cy('rollupcfg-path')} option:not([value=""])`)
+      .evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value));
+
+    expect(path).toBeTruthy();
 
     await page.locator(cy('rollupcfg-path')).selectOption(path);
     await page.locator(cy('rollupcfg-label')).fill('Rolled up');
@@ -403,10 +405,9 @@ test.describe('Navigation and search — counts, availability and detail fields'
     await openLevel(page, world.site.type);
     // the root's type is on the first level, the leaf's further down
     await expect(
-      page
-        .locator(`${cy('settings-levels')} .ps-settings__row`)
-        .first()
-        .locator(`[data-type="${world.site.type}"]`)
+      page.locator(
+        `${cy('settings-level-row')}[data-depth="0"] ${cy('settings-level')}[data-type="${world.site.type}"]`
+      )
     ).toHaveAttribute('aria-selected', 'true');
     await expect(levelChip(page, world.leaf.type)).toHaveCount(1);
 

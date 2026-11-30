@@ -26,6 +26,10 @@ test/
 ├── mock/windy-dev.json           # The world (git-ignored, pulled at runtime)
 ├── scripts/
 │   ├── e2e-mock.mts              # Starts the mock and the dev server, runs Playwright, collects screenshots and gaps
+│   ├── ports.mts                 # Is a port free on both loopback addresses (a run right after another)
+│   ├── specs.mts                 # Which specs belong to which plugin (playwright.config.ts and plugin-specs.mts)
+│   ├── plugin-specs.mts          # For CI: the plugins with specs (JSON), or one plugin's spec files
+│   ├── *.test.mts                # node:test for the two above: `pnpm -C test run test:scripts`
 │   └── pull-world.mts            # Pulls the world from windy-dev (go-c8y-cli)
 └── playwright/
     ├── selectors.ts              # Generated: the data-cy selectors of the installed Web SDK (pnpm run e2e:selectors)
@@ -72,7 +76,7 @@ the plugin's specs. After a Web SDK bump it downloads the new cockpit on the nex
 | Re-pull the world from windy-dev | `pnpm run e2e:world:pull` (`e2e:mock` does it when the file is missing) |
 | Another cockpit release | `E2E_SHELL_VERSION=1024.22.1 pnpm run e2e:mock <name>` (what `shell-compat.yml` does daily; `E2E_MOCK_GAPS=<file>` lists the requests the mock does not emulate). Rewrites `c8y-ui.json` → `version` and adds checksums; do not commit that |
 | Parallel runs, taken ports | `E2E_MOCK_PORT=8211 E2E_DEV_PORT=9101 pnpm run e2e:mock <name>` (defaults 8111 / 9001 from `c8y-ui.json`) |
-| Review screenshots, reproducible | `pnpm run e2e:mock <name> --frozen`: the mock's clock stays at the world's `now`, the browser's `Date` a minute after it, so two runs render the same to the pixel. The specs' `reviewScreenshot` files land in `review-screenshots/<name>/` (a full run replaces the folder, `--spec` adds to it) |
+| Review screenshots, reproducible | `pnpm run e2e:mock <name> --frozen`: the mock's clock stays at the world's `now`, the browser's `Date` a minute after it, so two runs render the same to the pixel. The specs' `reviewScreenshot` files land in `review-screenshots/<name>/` (a full run replaces the folder; `--spec`, `--open` or arguments passed on to Playwright such as `-g` add to it) |
 | Compare two sets of screenshots | `pnpm exec c8y-ui review screenshots <base folder> test/review-screenshots --ignore 120 --out <report folder>` (what `e2e-test.yml` does against `main`; two frozen runs of the same code still differ by up to about 100 px of glyph antialiasing, a changed word is more) |
 | Validate the world | `pnpm -C test exec c8y-ui world check` (the mock refuses data a tenant refuses; CI runs it after the pull) |
 | Regenerate the Web SDK selectors | `pnpm run e2e:selectors` after a Web SDK bump, then `pnpm -C test exec tsc -p tsconfig.json`: a spec that used a removed selector fails to compile. `pnpm -C test exec c8y-ui migrate report --to <version>` lists those lines before the bump. CI fails when the file is stale |
@@ -147,7 +151,7 @@ differs between two runs).
 
 | Helper | Purpose |
 |---|---|
-| `expectAccessible(page, tag)` (`a11y.ts`) | axe-core scan for WCAG 2.1 AA (`@axe-core/playwright`), limited to the plugin's component: call it right after every `reviewScreenshot`, with the tag of what the picture shows (a modal or the widget configuration by its own tag while it is open). A failure lists rule, element and what axe measured (the contrast ratio). Contrast failures in the shell's theme colors and findings inside Web SDK components (`PLATFORM_COLORS`, `PLATFORM_FINDINGS`) are `a11y-platform` annotations, not failures; what axe cannot decide is an `a11y-incomplete` annotation. Fix a finding in the plugin, do not disable the rule |
+| `expectAccessible(page, tag)` (`a11y.ts`) | axe-core scan for WCAG 2.1 AA (`@axe-core/playwright`), limited to the plugin's component: call it right after every `reviewScreenshot`, with the tag of what the picture shows (a modal or the widget configuration by its own tag while it is open). A failure lists rule, element and what axe measured (the contrast ratio). Contrast failures of the platform's classes in the shell's theme colors (`PLATFORM_COLORS` on `PLATFORM_TEXT` / `PLATFORM_BACKGROUND`: the element or an ancestor carries the class) and findings inside Web SDK components (`PLATFORM_FINDINGS`) are `a11y-platform` annotations, not failures; a theme color on the plugin's own class fails; what axe cannot decide is an `a11y-incomplete` annotation. Fix a finding in the plugin, do not disable the rule |
 | `pluginRemotes(plugin)` (`remotes.ts`) | The `?remotes=` value from a plugin's `cumulocity.config.ts`; used by the config |
 | `makeUnavailable(api, mock, ...ids)` / `restoreWorld(mock)` (`availability.ts`) | Makes devices unavailable the way a tenant does: loads the world again with their last message hours back (the mock derives `c8y_Availability`; a PUT of it does not stick). Call `restoreWorld` in `afterEach` |
 | `shell(page)`, `DASHBOARD_READY` (`dashboard.ts`) | `shell(page)` is `drivers(page, selectors)` of the ui-sdk: `dashboard` (`edit()`, `addWidget(name)`, `editWidget(title \| n)`, `removeWidget`, `save()`, `widget(title \| n)`), `widgetConfig` (`section(title)`, `save()`, `cancel()`, both wait until the configuration is gone), `dataGrid(scope?)` (`rows`, `row(text \| n)`, `cell(row, header)`, `rowAction`, `reload()`), `confirmModal` (`confirm()`, `cancel()`), `alerts` (`messages`, `severity('danger' \| 'success' \| 'warning' \| 'info')`, `closeAll()`). `DASHBOARD_READY` is the `waitFor` for a dashboard view |

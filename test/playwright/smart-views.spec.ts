@@ -31,12 +31,16 @@ const NAME_INPUT = '[data-cy="smart-views--config-name"]';
 const DEFINITION_SELECT = '[data-cy="smart-views--config-asset-definition"]';
 const PRIORITY_INPUT = '[data-cy="smart-views--config-priority"]';
 const COLUMN = '[data-cy="smart-views--config-column"]';
+/** A column row of the modal by the column's name (`data-name`; a column just added has none yet). */
+const columnNamed = (page: Page, name: string) => page.locator(`${COLUMN}[data-name="${name}"]`);
+const COLUMN_HEADER = '[data-cy="smart-views--config-column-header"]';
 const ADD_COLUMN = '[data-cy="smart-views--config-add-column"]';
 const REMOVE_COLUMN = '[data-cy="smart-views--config-remove-column"]';
 const FROM_DEFINITION = '[data-cy="smart-views--config-columns-from-definition"]';
 const SAVE = '[data-cy="smart-views--config-save"]';
 const CANCEL = '[data-cy="smart-views--config-cancel"]';
 const VIEW_GRID = '[data-cy="smart-views--view-grid"]';
+const ASSET_LINK = '[data-cy="smart-views--view-asset-link"]';
 const VIEW_ERROR = '[data-cy="smart-views--view-error"]';
 const EXPORT_BUTTON = '[data-cy="smart-views--export"]';
 const EXPORT_COUNT = '[data-cy="smart-views--export-count"]';
@@ -158,7 +162,8 @@ async function visitSmartView(visitApp: VisitApp, id: string): Promise<void> {
 
 const configGrid = (page: Page) => shell(page).dataGrid(page.locator(CONFIG_GRID));
 const gridRow = (page: Page, text: string) => configGrid(page).row(text);
-const viewRows = (page: Page) => shell(page).dataGrid(page.locator(VIEW_GRID)).rows;
+const viewGrid = (page: Page) => shell(page).dataGrid(page.locator(VIEW_GRID));
+const viewRows = (page: Page) => viewGrid(page).rows;
 
 /** The edit / remove buttons of a grid row show on hover. */
 async function rowAction(page: Page, name: string, action: 'edit' | 'remove'): Promise<void> {
@@ -257,7 +262,9 @@ test.describe('Smart Views', () => {
       await expect(page.locator(FROM_DEFINITION)).toBeVisible();
       // id + description defaults stay, `name` is replaced by the DTM column, plus c8y_Hardware.
       await expect(page.locator(COLUMN)).toHaveCount(4);
-      await expect(page.locator(COLUMN).nth(3).locator('input').nth(2)).toHaveValue('Hardware');
+      await expect(columnNamed(page, 'c8y_Hardware').locator(COLUMN_HEADER)).toHaveValue(
+        'Hardware'
+      );
 
       await page.locator(PRIORITY_INPUT).fill('900');
       const create = page.waitForRequest(isInventoryPost);
@@ -308,7 +315,7 @@ test.describe('Smart Views', () => {
 
       await page.locator(ADD_COLUMN).click();
       await expect(page.locator(COLUMN)).toHaveCount(DEFAULT_COLUMNS.length + 1);
-      await page.locator(COLUMN).last().locator(REMOVE_COLUMN).click();
+      await columnNamed(page, '').locator(REMOVE_COLUMN).click();
       await expect(page.locator(COLUMN)).toHaveCount(DEFAULT_COLUMNS.length);
 
       // No name yet → not savable; cancel closes without a request.
@@ -434,7 +441,10 @@ test.describe('Smart Views', () => {
 
       await expect(viewRows(page)).toHaveCount(TURBINE_COUNT);
       await expect(page.locator(`${VIEW_GRID} thead`)).toContainText('Serial');
-      await expect(viewRows(page).first().locator('a[href*="/group/"]')).toBeAttached();
+      await expect(viewGrid(page).row('CUWTG05').locator(ASSET_LINK)).toHaveAttribute(
+        'href',
+        /\/group\/\d+$/
+      );
       await reviewScreenshot('smart-views/smart-view');
       await expectAccessible(page, 'app-smart-view');
     });
@@ -453,7 +463,7 @@ test.describe('Smart Views', () => {
           r.url().includes('CUWTG05')
       );
 
-      await page.locator(`${VIEW_GRID} input[type="search"]`).first().fill('CUWTG05');
+      await page.locator(VIEW_GRID).getByRole('searchbox').fill('CUWTG05');
       const decoded = decodeURIComponent((await search).url()).replace(/\+/g, ' ');
 
       expect(decoded).toContain(`type eq '${ASSET_TYPE}'`);
@@ -465,7 +475,7 @@ test.describe('Smart Views', () => {
     test('opens the asset from the ID cell', async ({ page, visitApp }) => {
       await visitSmartView(visitApp, config.id);
 
-      await viewRows(page).first().locator('a[href*="/group/"]').click();
+      await viewGrid(page).row('CUWTG05').locator(ASSET_LINK).click();
       await expect(page).toHaveURL(/#\/group\/\d+/);
     });
 

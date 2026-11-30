@@ -30,7 +30,7 @@ import { AlarmPollingService } from './service/alarm-polling.service';
 import { PositionPollingService } from './service/position-polling.service';
 import { EventPollingService } from './service/event-polling.service';
 import { escapeHtml, safeCssColor, safeIconName } from './utils/sanitize';
-import { type IManagedObject } from '@c8y/client';
+import type { IManagedObject } from '@c8y/client';
 import { CoreModule } from '@c8y/ngx-components';
 
 @Component({

@@ -1,5 +1,16 @@
 # UI Toolkit Changelog
 
+## 2026.11.30 — e2e runner and CI fixes from the review
+
+- **`shell-compat.yml` tested nothing**: the step that collects the plugins passed both spec name forms to one `ls`, which fails when either is missing, so the matrix was empty and the report took that for a pass. The list now comes from `node test/scripts/plugin-specs.mts`, and an empty list fails the run.
+- **One rule for which specs belong to a plugin** (`test/scripts/specs.mts`, used by `playwright.config.ts` and both workflows): a spec whose name matches two packages (`kpi`, `kpi-widget`) belongs to the longer name.
+- **`e2e:mock` back to back**: the port check covers `::1` as well as `127.0.0.1`, the dev server is stopped with its whole process group (also when its `pnpm` wrapper is gone already), and a dev server that exits before it answers fails the run. Before, the base branch's review screenshots could be taken from the change's dev server.
+- **`e2e:mock` interrupted**: Ctrl+C or a SIGTERM ends the run through its clean-up: the mock is closed, the gaps file written and the review screenshots taken so far kept (`--open` is ended this way). A second Ctrl+C exits at once.
+- **Review screenshots**: a run filtered through Playwright arguments (`-g`, a file filter) no longer replaces the plugin's complete set.
+- **Accessibility scans**: a contrast failure in a shell theme color counts as the platform's only on the platform's own classes (links, `btn-*`, `text-primary`, `text-success`). A plugin's own class in such a color now fails. An element that re-rendered since the scan no longer stalls the test until its timeout.
+- **Specs** select the plugins' elements through `data-cy` hooks and data attributes where they used positions or internal CSS classes.
+- The e2e scripts have unit tests (`pnpm -C test run test:scripts`, in the pull request's review job).
+
 ## 2026.11.27 — ui-sdk 5.0.1: frozen clock without help, alerts by severity
 
 **`@cumulocity-iot/ui-sdk` 4.0.0 → 5.0.1** (root and `test/`). In a frozen run (`--frozen`) a timer's callback now runs at the time it was set for, so debounces and `setTimeout` continue on a standing `Date`. The repository's `settleClock` helper, the `visitApp` wrapper that called it, and its 31 call sites are gone; `advanceClock` remains for code that compares two readings of `Date`. Shell alerts are asserted with the new `alerts.severity('danger' | 'success' | 'warning')` driver instead of `.alert-*` classes. The mock now writes and answers the current user's `customProperties` only with the user media type, as the platform does: the favorites-manager spec seeds and reads its favorites with it (before, the seeded favorites were silently dropped), and the navigation-and-search settings spec reads with it, so its check no longer passes on an empty answer.

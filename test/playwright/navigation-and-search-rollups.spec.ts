@@ -157,7 +157,7 @@ async function savedRollups(write: Promise<Request>) {
 }
 
 const rollupValue = (page: Page, id: string) =>
-  page.locator(`${ROLLUP}[data-rollup-id="${id}"] .ps-rollupcfg__value`);
+  page.locator(`${ROLLUP}[data-rollup-id="${id}"] ${cfg('value')}`);
 
 test.describe('Navigation and search — rollups', () => {
   let world: World;
@@ -268,9 +268,10 @@ test.describe('Navigation and search — rollups', () => {
 
     // drag the first rollup below the second, as a mouse does it: CDK takes mouse events with a
     // pressed button only, and starts dragging after a few pixels
-    const items = page.locator(ROLLUP);
-    const grip = (await items.nth(0).locator('.ps-rollupcfg__grip').boundingBox())!;
-    const target = (await items.nth(1).boundingBox())!;
+    const [firstId, secondId] = await rollupIds(page);
+    const rollup = (id: string | null) => page.locator(`${ROLLUP}[data-rollup-id="${id}"]`);
+    const grip = (await rollup(firstId).locator(cfg('grip')).boundingBox())!;
+    const target = (await rollup(secondId).boundingBox())!;
     const x = grip.x + 4;
 
     write = nextSettingsWrite(page);
@@ -400,7 +401,7 @@ test.describe('Navigation and search — rollups', () => {
     await page.locator(cfg('new')).click();
     await page.locator(cfg('what')).selectOption('measurement');
     await expect(
-      page.locator(`#psRollupSeriesList option[value="${fragment}.${name}"]`)
+      page.locator(`${cfg('series-list')} option[value="${fragment}.${name}"]`)
     ).toHaveCount(1);
     await page.locator(cfg('cancel')).click();
 

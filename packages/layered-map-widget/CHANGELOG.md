@@ -5,6 +5,7 @@
 ### Bug Fixes
 
 - Map markers are named after their device, and the icon-only center picker in the configuration has a name, so screen readers no longer announce unnamed buttons (WCAG 4.1.2).
+- A marker takes over its device's new name when the device is renamed: with the next position update, polling tick (alarm, event and inventory layers) or when its layer is shown again. Before, its tooltip and accessible name kept the old one until the widget was reloaded. Each layer keeps only its own devices' names, so closing one widget no longer drops names another widget still shows.
 
 ## 8.0.0
 

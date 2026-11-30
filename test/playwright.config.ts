@@ -1,5 +1,6 @@
 import { defineConfig } from '@playwright/test';
 import { pluginRemotes } from './playwright/support/remotes';
+import { pluginSpecs, readLayout } from './scripts/specs.mts';
 
 // Playwright suite on the tenant mock: `pnpm run e2e:mock <plugin>` (scripts/e2e-mock.mts) starts the mock and the
 // plugin's dev server and passes E2E_PLUGIN, C8Y_BASEURL and the mock's login in the environment. The plugin's
@@ -12,9 +13,11 @@ if (plugin && !process.env.C8Y_REMOTES) {
 
 export default defineConfig({
   testDir: './playwright',
-  // `<plugin>.spec.ts` and `<plugin>-<area>.spec.ts`, not `<plugin>*`: a package whose name is a prefix of another's
-  // (kpi, kpi-widget) must not run the other's specs against its own remotes.
-  testMatch: plugin ? [`${plugin}.spec.ts`, `${plugin}-*.spec.ts`] : '*.spec.ts',
+  // `<plugin>.spec.ts` and `<plugin>-<area>.spec.ts`; a spec that matches two packages (kpi, kpi-widget) belongs to
+  // the longer name, so a package never runs another's specs against its own remotes (scripts/specs.mts).
+  testMatch: plugin
+    ? pluginSpecs(plugin, readLayout(__dirname)).map((spec) => `**/${spec}`)
+    : '*.spec.ts',
   // One mock, shared state: tests that write to it must not run side by side.
   workers: 1,
   fullyParallel: false,

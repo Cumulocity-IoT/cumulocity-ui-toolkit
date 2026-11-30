@@ -1,4 +1,4 @@
-import { type IAlarm, type IEvent, type IManagedObject, type IOperation } from '@c8y/client';
+import type { IAlarm, IEvent, IManagedObject, IOperation } from '@c8y/client';
 import { FeatureGroup, type LatLng, type Marker } from 'leaflet';
 import { has } from 'lodash';
 
@@ -74,6 +74,8 @@ export class MyLayer implements LayerAttributes {
   devices: string[] = [];
   coordinates = new Map<string, LatLng>();
   markerCache = new Map<string, Marker>();
+  /** Device names by id, for the markers' accessible names (`createLayerGroup` recreates markers from ids). */
+  names = new Map<string, string>();
   group = new FeatureGroup();
   initialLoad?: Promise<void>;
   active = true;
@@ -82,6 +84,8 @@ export class MyLayer implements LayerAttributes {
 export type PollingDelta = {
   add: IManagedObject[];
   remove: string[];
+  /** Members the layer already shows whose device name changed (the markers' accessible names follow it). */
+  renamed: Array<{ id: string; name: string }>;
 };
 
 export interface ILayeredMapWidgetConfig {

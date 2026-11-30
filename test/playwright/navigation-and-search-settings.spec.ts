@@ -29,6 +29,7 @@ const CLOSE = '[data-cy="navigation-and-search--close"]';
 const QUICK = '[data-cy="navigation-and-search--quick-access"]';
 const COUNTS = '[data-cy="navigation-and-search--quick-access-counts"]';
 const SHORTCUT = '[data-cy="navigation-and-search--setting-shortcut"]';
+const STATUS = '[data-cy="navigation-and-search--row-status"]';
 const FACET = '[data-cy="asset-search--facet"]';
 
 const setting = (name: string) => `[data-cy="navigation-and-search--setting-${name}"]`;
@@ -59,10 +60,18 @@ async function setChecked(page: Page, selector: string, checked: boolean) {
   await expect(box).toBeChecked({ checked });
 }
 
-/** Open the first `n` hierarchy rows' assets, so they become recent entries. */
+/** Open `n` of the hierarchy rows' assets (by their id), so they become recent entries. */
 async function visitAssets(page: Page, n: number) {
-  for (let i = 0; i < n; i++) {
-    await page.locator(ROW).nth(i).locator('[data-cy="navigation-and-search--row-name"]').click();
+  const ids = await page
+    .locator(ROW)
+    .evaluateAll((rows) => rows.map((row) => row.getAttribute('data-asset-id')));
+
+  expect(ids.length).toBeGreaterThanOrEqual(n);
+
+  for (const id of ids.slice(0, n)) {
+    await page
+      .locator(`${ROW}[data-asset-id="${id}"] [data-cy="navigation-and-search--row-name"]`)
+      .click();
     await expect(page).toHaveURL(/#\/group\//);
   }
 }
@@ -89,8 +98,10 @@ test.describe('Navigation and search — settings drawer', () => {
       'Navigation and search settings'
     );
     await openSettings(page);
-    await expect(page.locator('#drawerTitle')).toHaveText('Navigation and search settings');
-    await expect(page.locator(SETTINGS_OPEN)).toHaveClass(/active/);
+    await expect(page.locator('[data-cy="navigation-and-search--settings-title"]')).toHaveText(
+      'Navigation and search settings'
+    );
+    await expect(page.locator(SETTINGS_OPEN)).toHaveAttribute('data-state', 'open');
     // a second click does not stack a second drawer (the settings drawer may cover the cog)
     await page.locator(SETTINGS_OPEN).dispatchEvent('click');
     await expect(page.locator(SETTINGS)).toHaveCount(1);
@@ -98,7 +109,7 @@ test.describe('Navigation and search — settings drawer', () => {
     await page.locator(SETTINGS_DONE).click();
     await expect(page.locator(SETTINGS)).toHaveCount(0);
     await expect(page.locator(DRAWER)).toBeVisible();
-    await expect(page.locator(SETTINGS_OPEN)).not.toHaveClass(/active/);
+    await expect(page.locator(SETTINGS_OPEN)).toHaveAttribute('data-state', 'closed');
 
     await openSettings(page);
     await page.keyboard.press('Escape');
@@ -372,7 +383,9 @@ test.describe('Navigation and search — settings drawer', () => {
     expect(conditions).toHaveLength(1);
     expect(conditions[0].test).toEqual({ kind: 'alarms', atLeast: 'critical' });
     await expect(result).toHaveText(/Hides [1-9]\d* of \d+ assets/);
-    await expect(tab.locator('.badge')).toHaveText('1');
+    await expect(
+      tab.locator('[data-cy="navigation-and-search--settings-tab-filter-count"]')
+    ).toHaveText('1');
 
     await page.locator(SETTINGS_DONE).click();
     // gone, not just closing: the next drawer must not meet the old one's closing animation
@@ -412,7 +425,9 @@ test.describe('Navigation and search — settings drawer', () => {
     expect((await savedSettings(write)).rollups.dotSeverities).toEqual(['critical', 'major']);
     await page.locator(SETTINGS_DONE).click();
     await expect(
-      page.locator(`${ROW} .ps-status-dot--minor, ${ROW} .ps-status-dot--warning`)
+      page.locator(
+        `${ROW} ${STATUS}[data-severity="minor"], ${ROW} ${STATUS}[data-severity="warning"]`
+      )
     ).toHaveCount(0);
   });
 });

@@ -8,7 +8,8 @@
 // --frozen: the mock's clock stays at the world's `now` and the browser's Date a minute after it, so two runs render
 // the same to the pixel (review screenshots, CI compares the base branch with the change). The specs' reviewScreenshot()
 // files (named <plugin>/<view>) are collected in a temporary folder and copied to review-screenshots/ when the run ends
-// (a full run of the plugin replaces review-screenshots/<plugin>/, one with --spec or --open adds to it).
+// (a full run of the plugin replaces review-screenshots/<plugin>/; one with --spec, --open or arguments passed on to
+// Playwright adds to it).
 // E2E_MOCK_PORT / E2E_DEV_PORT override the ports from c8y-ui.json (parallel runs).
 // E2E_SHELL_VERSION runs the plugin in another cockpit release (shell-compat.yml: the latest CD release),
 // E2E_MOCK_GAPS=<file> lists the requests the mock does not emulate (endpoints or parameters it lacks).
@@ -20,10 +21,10 @@
 // back) and keeps the review screenshots per plugin. When `c8y-ui e2e` covers those, this script goes.
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { readConfig, startProjectMock, writeConfig } from '@cumulocity-iot/ui-sdk';
+import { waitForPortFree } from './ports.mts';
 
 const testDir = resolve(import.meta.dirname, '..');
 const rootDir = resolve(testDir, '..');
@@ -64,30 +65,15 @@ async function waitFor(url: string, timeoutMs: number): Promise<void> {
   throw new Error(`${url} did not come up within ${timeoutMs / 1000}s`);
 }
 
-// A run right after another on the same ports (CI takes the review screenshots of the change and of the base branch
-// back to back) finds the previous mock still closing: wait for the port instead of failing on EADDRINUSE.
-async function waitForPortFree(port: number, timeoutMs: number): Promise<void> {
-  const free = () =>
-    new Promise<boolean>((done) => {
-      const probe = createServer();
-
-      probe.once('error', () => done(false));
-      probe.listen(port, '127.0.0.1', () => probe.close(() => done(true)));
-    });
-  const end = Date.now() + timeoutMs;
-
-  while (!(await free())) {
-    if (Date.now() > end) throw new Error(`port ${port} is still taken after ${timeoutMs / 1000}s`);
-    await new Promise((r) => setTimeout(r, 1000));
-  }
-}
-
 if (!existsSync(resolve(testDir, config.world))) {
   console.log(`${config.world} missing, pulling it from windy-dev …`);
   const pull = spawnSync(process.execPath, [resolve(import.meta.dirname, 'pull-world.mts')], { stdio: 'inherit' });
   if (pull.status !== 0) process.exit(pull.status ?? 1);
 }
 
+// A run right after another on the same ports (CI takes the review screenshots of the change and of the base branch
+// back to back) finds the previous mock and dev server still closing: wait for the ports instead of failing on
+// EADDRINUSE, or worse, testing against the previous run's dev server.
 await waitForPortFree(mockPort, 30_000);
 await waitForPortFree(devPort, 30_000);
 const gaps = new Set<string>();
@@ -109,16 +95,57 @@ const shots = mkdtempSync(join(tmpdir(), 'c8y-ui-e2e-'));
 const reviewDir = resolve(testDir, 'review-screenshots');
 console.log(`mock ${mock.url} (cockpit ${version}, world ${config.world}${frozen ? `, frozen at ${world.now}` : ''})`);
 
-const serve = run(
+// Its own process group: `pnpm exec` starts `ng serve` as a child, and a signal to pnpm alone leaves the dev server
+// holding the port. The group is not the terminal's any more, so Ctrl+C has to be passed on (below).
+const serve = spawn(
   'pnpm',
   ['exec', 'ng', 'serve', `plugin.${plugin}`, '--port', String(devPort), '--public-host', `localhost:${devPort}`, '-u', mock.url.replace('127.0.0.1', 'localhost')],
-  rootDir
+  { cwd: rootDir, stdio: 'inherit', detached: process.platform !== 'win32' }
 );
+const serveExit = new Promise<number>((done) => serve.once('exit', (c) => done(c ?? 1)));
+let serveStopped = false;
+const stopServe = (): void => {
+  if (serveStopped || serve.pid === undefined) return;
+  serveStopped = true;
+  try {
+    // The whole group, even when the pnpm wrapper has exited already: `ng serve` may still be running in it.
+    if (process.platform === 'win32') serve.kill();
+    else process.kill(-serve.pid, 'SIGTERM');
+  } catch {
+    // ESRCH: nothing left in the group
+  }
+};
+
+// Ctrl+C or a SIGTERM (CI cancelling the job) ends the run through the `finally` below, which closes the mock,
+// writes the gaps file and keeps the review screenshots taken so far: the handler stops the dev server and ends the
+// waiting, it does not exit. A second Ctrl+C exits at once (`once`: the default handler is back).
+let interrupted: 'SIGINT' | 'SIGTERM' | undefined;
+let playwright: ChildProcess | undefined;
+let interrupt: () => void = () => undefined;
+const interruption = new Promise<never>((_, reject) => {
+  interrupt = () => reject(new Error(`interrupted (${interrupted})`));
+});
+interruption.catch(() => undefined);
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.once(signal, () => {
+    interrupted = signal;
+    stopServe();
+    // Ctrl+C reaches Playwright from the terminal itself (same process group); a SIGTERM to this process does not
+    if (signal === 'SIGTERM') playwright?.kill('SIGTERM');
+    interrupt();
+  });
+}
 
 let code = 1;
 try {
-  await waitFor(`${devUrl}/apps/cockpit/index.html`, 300_000);
-  const playwright = run(
+  // A dev server that exits before it answers (a build error, a port it could not bind) fails the run here: waiting
+  // on would only succeed against somebody else's server on that port.
+  await Promise.race([
+    waitFor(`${devUrl}/apps/cockpit/index.html`, 300_000),
+    serveExit.then((c) => Promise.reject(new Error(`the dev server exited (code ${c}) before it came up`))),
+    interruption,
+  ]);
+  playwright = run(
     resolve(testDir, 'node_modules/.bin/playwright'),
     ['test', ...(open ? ['--ui'] : []), ...(headed ? ['--headed'] : []), ...(spec ? [spec] : []), ...passThrough],
     testDir,
@@ -136,14 +163,20 @@ try {
       ...(frozen ? { C8Y_FROZEN_NOW: world.now } : {}),
     }
   );
-  code = await new Promise<number>((done) => playwright.on('exit', (c) => done(c ?? 1)));
+  const tests = playwright;
+  code = await new Promise<number>((done) => tests.on('exit', (c) => done(c ?? 1)));
+} catch (e) {
+  // an interruption before Playwright started is not an error of the run
+  if (!interrupted) throw e;
 } finally {
-  serve.kill();
+  stopServe();
   await project.close();
   if (process.env.E2E_MOCK_GAPS) writeFileSync(process.env.E2E_MOCK_GAPS, [...gaps].map((g) => `${g}\n`).join(''));
-  // A full run that passed replaces the plugin's folder; a failed one keeps the last complete set and adds what it took.
-  if (!open && !spec && code === 0) rmSync(join(reviewDir, plugin), { recursive: true, force: true });
+  // A full run that passed replaces the plugin's folder; a failed one keeps the last complete set and adds what it
+  // took. So does a partial one: --spec, --open, or any argument passed on to Playwright (-g, a file filter, …).
+  const partial = open || spec !== undefined || passThrough.length > 0;
+  if (!partial && code === 0) rmSync(join(reviewDir, plugin), { recursive: true, force: true });
   if (existsSync(shots)) cpSync(shots, reviewDir, { recursive: true });
   rmSync(shots, { recursive: true, force: true });
 }
-process.exit(code);
+process.exit(interrupted ? (interrupted === 'SIGINT' ? 130 : 143) : code);

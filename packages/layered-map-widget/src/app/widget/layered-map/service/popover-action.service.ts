@@ -10,11 +10,11 @@ import {
   OperationService,
 } from '@c8y/client';
 import { AlertService } from '@c8y/ngx-components';
-import {
-  type AlarmAction,
-  type EventAction,
-  type OperationAction,
-  type PopoverAction,
+import type {
+  AlarmAction,
+  EventAction,
+  OperationAction,
+  PopoverAction,
 } from '../layered-map-widget.model';
 
 @Injectable()

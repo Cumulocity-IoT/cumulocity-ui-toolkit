@@ -9,7 +9,8 @@
     "e2e": "playwright test",
     "e2e:ui": "playwright test --ui",
     "e2e:install": "playwright install chromium",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "test:scripts": "node --test \"scripts/*.test.mts\""
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",

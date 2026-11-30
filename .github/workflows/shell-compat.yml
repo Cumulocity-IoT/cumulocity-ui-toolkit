@@ -96,12 +96,22 @@ jobs:
           fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
 
+      # runs the TypeScript script below as it is (type stripping)
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+
       - name: Collect plugins with a Playwright spec
         id: plugins
         run: |
-          # a plugin's specs are test/playwright/<plugin>.spec.ts and <plugin>-<area>.spec.ts (what playwright.config.ts runs for E2E_PLUGIN)
-          plugins=$(for dir in packages/*/; do p=$(basename "$dir"); ls test/playwright/"$p".spec.ts test/playwright/"$p"-*.spec.ts >/dev/null 2>&1 && echo "$p"; done \
-            | jq -R -s -c 'split("\n") | map(select(. != ""))')
+          # the rule playwright.config.ts runs E2E_PLUGIN by (test/scripts/specs.mts): <plugin>.spec.ts and <plugin>-<area>.spec.ts
+          plugins=$(node test/scripts/plugin-specs.mts)
+          # an empty matrix runs nothing, and the report job would take that for a pass
+          if [ "$(jq length <<< "$plugins")" -eq 0 ]; then
+            echo "::error::no plugin with a Playwright spec found"
+            exit 1
+          fi
           echo "plugins=$plugins" >> "$GITHUB_OUTPUT"
 
   e2e:

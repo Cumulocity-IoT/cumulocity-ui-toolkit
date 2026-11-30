@@ -82,30 +82,28 @@ const adminItem = (page: Page, version: string) =>
   page.locator(`${ADMIN_ITEM}[data-version="${version}"]`);
 const status = (page: Page, version: string) =>
   adminItem(page, version).locator(dc('release-notes-admin--status'));
-const modalVersion = (page: Page) => page.locator(`${MODAL} input[type="text"]`).first();
-const modalBody = (page: Page) => page.locator(`${MODAL} textarea`);
+// The modal's Formly fields, by their label.
+const modalField = (page: Page, label: string) =>
+  page.locator(MODAL).getByLabel(label, { exact: true });
+const modalVersion = (page: Page) => modalField(page, 'Version');
+const modalBody = (page: Page) => modalField(page, 'Body');
+const displayItem = (page: Page, version: string) =>
+  page.locator(`${DISPLAY_ITEM}[data-version="${version}"]`);
 // One locator per alert shown: filter by text, several can be up at once.
 const alerts = (page: Page) => shell(page).alerts.messages;
 
-/** c8y-li-actions live in a dropdown — open it and click the action. */
+/** c8y-li-actions live in a dropdown (rendered at body level) — open the item's and click its action. */
 async function clickItemAction(
   page: Page,
   version: string,
   action: 'edit' | 'publish' | 'delete'
 ): Promise<void> {
-  await adminItem(page, version)
-    .locator(`.dropdown-toggle, ${selectors.listItem.actionsBtn}`)
-    .first()
-    .click();
-  await page
-    .locator(dc(`release-notes-admin--${action}`))
-    .filter({ visible: true })
-    .first()
-    .click();
+  await adminItem(page, version).locator(selectors.listItem.actionsBtn).click();
+  await page.locator(`${dc(`release-notes-admin--${action}`)}[data-version="${version}"]`).click();
 }
 
 async function openDisplayModal(page: Page): Promise<void> {
-  await page.locator(DRAWER_TOGGLE).first().click();
+  await page.locator(DRAWER_TOGGLE).click();
   await page.locator(dc('release-notes-menu-item')).click();
 }
 
@@ -190,7 +188,8 @@ test.describe('Release notes', () => {
 
       await modalVersion(page).fill('3.0.0');
       // styled checkbox whose input has no box: toggle with a click event
-      await page.locator(`${MODAL} input[type="checkbox"]`).dispatchEvent('click');
+      await modalField(page, 'Published').dispatchEvent('click');
+      await expect(modalField(page, 'Published')).toBeChecked();
       await modalBody(page).fill('# Headline\n\nSome **bold** text');
 
       await page.locator(dc('release-notes-modal--preview-toggle')).click();
@@ -345,11 +344,13 @@ test.describe('Release notes', () => {
       await openDisplayModal(page);
 
       await expect(page.locator(DISPLAY_MODAL)).toBeVisible();
-      const items = page.locator(DISPLAY_ITEM);
+      const item = displayItem(page, '7.0.0');
 
-      await expect(items).toHaveCount(1);
-      await expect(items.first()).toContainText('7.0.0');
-      await expect(items.first().locator('.release-body strong')).toContainText('notes');
+      await expect(page.locator(DISPLAY_ITEM)).toHaveCount(1);
+      await expect(item.locator(dc('release-notes-display--version'))).toHaveText('7.0.0');
+      await expect(item.locator(dc('release-notes-display--body')).locator('strong')).toContainText(
+        'notes'
+      );
       await reviewScreenshot('release-notes/display-modal');
       await expectAccessible(page, DISPLAY_MODAL);
 
@@ -388,9 +389,11 @@ test.describe('Release notes', () => {
       // same URL → a visit would only change the hash; reload to restart the app
       await page.reload();
       await expect(page.locator(DISPLAY_MODAL).first()).toBeVisible({ timeout: 60_000 });
-      await expect(page.locator(DISPLAY_ITEM).first()).toContainText('8.0.0');
       // NOTE: both exports (Admin + Display) register the startup check, so with both
-      // plugins installed the popup opens twice — close every instance.
+      // plugins installed the popup opens twice: at least one lists the release, and every
+      // instance is closed, the topmost (last in the DOM) first — two copies of one modal have
+      // nothing else to tell them apart.
+      await expect(displayItem(page, '8.0.0').first()).toBeVisible();
       await page.locator(DISPLAY_CLOSE).last().click();
       await expect(page.locator(DISPLAY_CLOSE))
         .toHaveCount(0, { timeout: 15_000 })
