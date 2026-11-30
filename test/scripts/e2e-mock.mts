@@ -66,15 +66,28 @@ const world = mock.world();
 const devUrl = `http://localhost:${devPort}`;
 console.log(`mock ${mock.url} (cockpit ${version}, world ${config.world})`);
 
-const serve = run(
+// The readiness check below cannot tell another server on the port from ours.
+if (await fetch(devUrl).then(() => true, () => false)) {
+  await project.close();
+  console.error(`${devUrl} is already taken (a dev server left from an earlier run?); set E2E_DEV_PORT or stop it.`);
+  process.exit(1);
+}
+
+// Its own process group: `pnpm exec` does not pass a signal on to `ng serve`, which otherwise
+// keeps the port after the run and serves the next run's tests with a stale build.
+const serve = spawn(
   'pnpm',
   ['exec', 'ng', 'serve', `plugin.${plugin}`, '--port', String(devPort), '--public-host', `localhost:${devPort}`, '-u', mock.url.replace('127.0.0.1', 'localhost')],
-  rootDir
+  { cwd: rootDir, stdio: 'inherit', env: process.env, detached: true }
+);
+const serveExited = new Promise<never>((_, fail) =>
+  serve.once('exit', (c) => fail(new Error(`ng serve exited (${c}) before ${devUrl} was up: is port ${devPort} taken?`)))
 );
 
 let code = 1;
 try {
-  await waitFor(`${devUrl}/apps/cockpit/index.html`, 300_000);
+  // A server that already holds the port would answer too: stop when ours exits instead.
+  await Promise.race([waitFor(`${devUrl}/apps/cockpit/index.html`, 300_000), serveExited]);
   const cypress = run(
     'pnpm',
     ['-C', 'test', 'exec', '--', 'cypress', open ? 'open' : 'run', ...(open ? [] : ['--browser', browser]), '--config-file', `config/${plugin}.config.ts`, ...(spec ? ['--spec', spec] : [])],
@@ -91,7 +104,11 @@ try {
   );
   code = await new Promise<number>((done) => cypress.on('exit', (c) => done(c ?? 1)));
 } finally {
-  serve.kill();
+  try {
+    process.kill(-serve.pid!, 'SIGTERM');
+  } catch {
+    // already gone
+  }
   await project.close();
   if (process.env.E2E_MOCK_GAPS) writeFileSync(process.env.E2E_MOCK_GAPS, [...gaps].map((g) => `${g}\n`).join(''));
 }
