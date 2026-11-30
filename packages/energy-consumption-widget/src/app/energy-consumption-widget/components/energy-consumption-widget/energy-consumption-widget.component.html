@@ -13,7 +13,12 @@
     </header>
   }
 
-  <div class="chart-wrap">
+  <div
+    class="chart-wrap"
+    data-cy="energy-consumption-widget--chart"
+    [attr.data-state]="renderedBars === undefined ? 'pending' : 'rendered'"
+    [attr.data-bars]="renderedBars"
+  >
     <canvas #barCanvas> </canvas>
   </div>
 }

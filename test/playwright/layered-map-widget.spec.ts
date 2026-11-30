@@ -379,6 +379,20 @@ test.describe('Layered Map Widget', () => {
       // only the alarm source gets a marker, flagged with the alarm severity
       await expect(markers(page)).toHaveCount(1);
       await expect(markerOf(page, devices[0])).toHaveAttribute('data-status', 'critical');
+      // and colored by it (README: the highest alarm's color): the platform's `.status.critical` color, which neither an
+      // inline color nor `text-primary` may override
+      const criticalColor = await page.evaluate(() => {
+        const probe = document.body.appendChild(document.createElement('span'));
+
+        probe.className = 'status critical';
+        const color = getComputedStyle(probe).color;
+
+        probe.remove();
+
+        return color;
+      });
+
+      await expect(markerOf(page, devices[0])).toHaveCSS('color', criticalColor);
       await markerOf(page, devices[0]).dispatchEvent('click');
       await expect(page.locator('[data-cy="layered-map-popup--link"]')).toContainText(
         'LM tracker 1'

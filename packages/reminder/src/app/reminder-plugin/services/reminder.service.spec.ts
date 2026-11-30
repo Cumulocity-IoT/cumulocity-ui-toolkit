@@ -1,5 +1,5 @@
 import { type ComponentRef, signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { discardPeriodicTasks, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { EventService, type IFetchResponse, type IResult, TenantOptionsService } from '@c8y/client';
 import { AlertService, EventRealtimeService, type RealtimeMessage } from '@c8y/ngx-components';
 import { TranslateService } from '@ngx-translate/core';
@@ -546,6 +546,52 @@ describe('ReminderService', () => {
       expect(createDrawerSpy.calls.count()).toBe(0);
       expect(tenantOptionsService.detail.calls.count()).toBe(0);
     });
+  });
+
+  describe('due timer', () => {
+    let alertService: jasmine.SpyObj<AlertService>;
+    const setReminders = (reminders: Reminder[]) =>
+      (service as unknown as { setReminders: (r: Reminder[]) => void }).setReminders(reminders);
+    const inTenSeconds = () => new Date(Date.now() + 10_000).toISOString();
+
+    beforeEach(() => {
+      alertService = TestBed.inject(AlertService) as jasmine.SpyObj<AlertService>;
+      activeTabService.isActive.and.returnValue(true);
+      service.config.set({ toast: true });
+    });
+
+    it('shows the toast when a reminder becomes due', fakeAsync(() => {
+      setReminders([makeReminder({ time: inTenSeconds() })]);
+      tick(300 + 10_001);
+
+      expect(alertService.add).toHaveBeenCalledTimes(1);
+      expect(alertService.add.calls.mostRecent().args[0].type).toBe('warning');
+      discardPeriodicTasks();
+    }));
+
+    it('does not fire for a reminder list emptied before the reminder is due', fakeAsync(() => {
+      setReminders([makeReminder({ time: inTenSeconds() })]);
+      tick(300); // the timer for the reminder is set
+
+      service.clear();
+      tick(300 + 10_001);
+
+      expect(alertService.add).not.toHaveBeenCalled();
+      discardPeriodicTasks();
+    }));
+
+    it('does not fire for a reminder cleared before it is due', fakeAsync(() => {
+      const reminder = makeReminder({ time: inTenSeconds() });
+
+      setReminders([reminder]);
+      tick(300);
+
+      setReminders([{ ...reminder, status: ReminderStatus.cleared }]);
+      tick(300 + 10_001);
+
+      expect(alertService.add).not.toHaveBeenCalled();
+      discardPeriodicTasks();
+    }));
   });
 
   describe('realtime update handling through setupReminderSubscription()', () => {

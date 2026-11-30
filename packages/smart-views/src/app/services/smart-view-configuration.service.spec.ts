@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { InventoryService } from '@c8y/client';
 import { provideMock } from '~helpers/auto-mock.helper';
 import {
@@ -82,6 +82,32 @@ describe('SmartViewConfigurationService', () => {
     expect(inventory.delete).toHaveBeenCalledWith('7');
     expect(changed).toHaveBeenCalled();
   });
+  it('notifies only once the DELETE has finished, so the grid does not reload the deleted view', fakeAsync(() => {
+    let finishDelete!: () => void;
+
+    inventory.delete.and.returnValue(
+      new Promise((resolve) => (finishDelete = () => resolve({}))) as never
+    );
+    const changed = jasmine.createSpy('changed');
+
+    service.configurationsChanged$.subscribe(changed);
+
+    let done = false;
+
+    void service.delete('7').then(() => (done = true));
+    tick();
+
+    expect(inventory.delete).toHaveBeenCalledWith('7');
+    expect(changed).not.toHaveBeenCalled();
+    expect(done).toBeFalse();
+
+    finishDelete();
+    tick();
+
+    expect(changed).toHaveBeenCalledTimes(1);
+    expect(done).toBeTrue();
+  }));
+
   it('keeps a stored query on update instead of regenerating it', async () => {
     inventory.update.and.resolveTo({ data: { id: '7' } } as never);
 

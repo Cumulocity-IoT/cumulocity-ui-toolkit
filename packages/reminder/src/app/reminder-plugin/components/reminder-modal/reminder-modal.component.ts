@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, type OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, type OnInit, signal } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { CoreModule } from '@c8y/ngx-components';
 import { FormlyModule } from '@ngx-formly/core';
@@ -39,7 +39,7 @@ export class ReminderModalComponent implements OnInit {
 
   asset!: Partial<IManagedObject>;
   typeOptions!: FormlySelectOption[];
-  isLoading = false;
+  readonly isLoading = signal(false);
   form = new FormGroup({});
 
   reminder: Partial<Reminder> = {
@@ -117,10 +117,10 @@ export class ReminderModalComponent implements OnInit {
    * @returns {Promise<void>} A promise that resolves when the submission process is complete.
    */
   async submit(): Promise<void> {
-    this.isLoading = true;
+    this.isLoading.set(true);
 
     if (!this.reminder.source || !this.reminder.text) {
-      this.isLoading = false;
+      this.isLoading.set(false);
 
       return;
     }
@@ -156,7 +156,7 @@ export class ReminderModalComponent implements OnInit {
         error as string
       );
     } finally {
-      this.isLoading = false;
+      this.isLoading.set(false);
     }
   }
 

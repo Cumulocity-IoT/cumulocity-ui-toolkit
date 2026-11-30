@@ -74,6 +74,8 @@ export class EnergyConsumptionWidgetComponent implements OnInit, AfterViewInit, 
   barChartData?: ChartData<'bar'>;
   loading: boolean = true;
   dateRange!: string;
+  /** Bars of the chart drawn on the canvas; `undefined` until it is drawn (the template's `data-state` hook). */
+  renderedBars?: number;
 
   @ViewChild('barCanvas')
   private barCanvas?: ElementRef<HTMLCanvasElement>;
@@ -108,6 +110,7 @@ export class EnergyConsumptionWidgetComponent implements OnInit, AfterViewInit, 
 
   private async fetchData(dateRange = this.dateRange): Promise<void> {
     this.loading = true;
+    this.renderedBars = undefined;
     this.milestones = this.generateMilestones(dateRange);
 
     try {
@@ -141,6 +144,7 @@ export class EnergyConsumptionWidgetComponent implements OnInit, AfterViewInit, 
       data: this.barChartData,
       options: this.barChartOptions,
     });
+    this.renderedBars = this.barChartData.datasets[0]?.data.length ?? 0;
   }
 
   // add date param

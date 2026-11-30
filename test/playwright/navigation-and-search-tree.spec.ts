@@ -12,7 +12,7 @@ import {
   rowNamed,
   openDrawer,
 } from './support/navigation-and-search';
-import type { APIRequestContext, Locator, Page } from '@playwright/test';
+import type { APIRequestContext, ConsoleMessage, Locator, Page } from '@playwright/test';
 
 /**
  * Navigation and search — "Tree" navigator entry + explorer drawer.
@@ -350,6 +350,22 @@ test.describe('Navigation and search — tree drawer', () => {
     await tree.focus();
     await tree.press('ArrowDown');
     await expect(tree).toHaveAttribute('aria-activedescendant', siteRow);
+    // ↓ on the last row stays there, without an error (Angular reports a handler's throw on the console)
+    const errors: string[] = [];
+    const onConsole = (message: ConsoleMessage) => {
+      if (message.type() === 'error') errors.push(message.text());
+    };
+    const onPageError = (error: Error) => errors.push(error.message);
+
+    page.on('console', onConsole);
+    page.on('pageerror', onPageError);
+    await tree.press('ArrowDown');
+    await expect(tree).toHaveAttribute('aria-activedescendant', siteRow);
+    // soft: when the handler threw, the error list below is the clearer failure
+    await expect.soft(page.locator(cy('detail-title'))).toContainText(world.site.name);
+    page.off('console', onConsole);
+    page.off('pageerror', onPageError);
+    expect(errors.filter((text) => /TypeError/.test(text))).toEqual([]);
     await tree.press('ArrowRight');
     await expect(rowNamed(page, world.site.name)).toHaveAttribute('aria-expanded', 'true');
     await tree.press('ArrowRight');

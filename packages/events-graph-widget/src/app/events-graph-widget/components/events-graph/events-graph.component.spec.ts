@@ -83,6 +83,42 @@ describe('EventGraphComponent', () => {
     expect(component.series.map((series) => series.name)).toEqual(['new']);
   });
 
+  it('keeps the result of the newest load when an older one fails last', async () => {
+    const answers: { resolve(bars: EventBar[]): void; reject(error: Error): void }[] = [];
+
+    fetchAndPrepareEvents.and.callFake(
+      () => new Promise<EventBar[]>((resolve, reject) => answers.push({ resolve, reject }))
+    );
+
+    const older = component.loadChartData();
+    const newer = component.loadChartData();
+
+    answers[1].resolve([bar('new')]);
+    await newer;
+    answers[0].reject(new Error('503'));
+    await older;
+
+    expect(component.state).toBe('ready');
+    expect(component.series.map((series) => series.name)).toEqual(['new']);
+  });
+
+  it('shows the lanes top-down in the configured order, as the cursor readout lists them', async () => {
+    component.config = {
+      ...CONFIG,
+      types: [
+        { type: 'first', values: [] },
+        { type: 'second', values: [] },
+      ],
+    };
+
+    await component.loadChartData();
+
+    const yAxis = component.chartOptions.yAxis as { data: string[]; inverse: boolean };
+
+    expect(yAxis.inverse).toBeTrue();
+    expect(yAxis.data).toEqual(['first', 'second']);
+  });
+
   it('draws a time axis from the start to the end of the time box', async () => {
     await component.loadChartData();
 

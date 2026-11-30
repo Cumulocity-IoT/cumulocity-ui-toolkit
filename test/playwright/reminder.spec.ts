@@ -2,6 +2,7 @@ import { expect, test } from './support/fixtures';
 import type { APIRequestContext, Locator, Page, Request } from '@playwright/test';
 import { shell } from './support/dashboard';
 import { expectAccessible } from './support/a11y';
+import { failRequests } from './support/requests';
 
 /**
  * Reminder plugin — runs against the tenant mock (windy-dev world), reset before every test.
@@ -324,6 +325,42 @@ test.describe('Reminder', () => {
     // realtime CREATE notification adds it to the list
     await expandGroup(page, 'UPCOMING');
     await expect(group(page, 'UPCOMING').locator(ITEM)).toContainText('Check the pump');
+  });
+
+  test('keeps the create modal and the typed text open when saving fails', async ({
+    page,
+    visitApp,
+  }) => {
+    const failed = await failRequests(page, isEventPost, { status: 500, times: 1 });
+
+    await visit(visitApp, `device/${device.id}`);
+    await openDrawer(page);
+    await page.locator(dc('reminder--create')).click();
+    await expect(page.locator(MODAL)).toBeVisible();
+    const text = await reminderTextInput(page);
+
+    await text.fill('Check the pump');
+    const submit = page.locator(dc('reminder-modal--submit'));
+
+    await expect(submit).toBeEnabled({ timeout: 20_000 });
+    await submit.click();
+
+    await expect(shell(page).alerts.severity('danger')).toBeVisible();
+    expect(failed).toHaveLength(1);
+    // `show` goes the moment the modal is hidden; the element itself lingers for the fade-out
+    await expect(page.locator('modal-container').filter({ has: page.locator(MODAL) })).toHaveClass(
+      /\bshow\b/
+    );
+    await expect(page.locator(MODAL)).toBeVisible();
+    await expect(text).toHaveValue('Check the pump');
+    await expect(submit).toBeEnabled();
+
+    // the second attempt goes through to the mock and closes the modal
+    const create = page.waitForRequest(isEventPost);
+
+    await submit.click();
+    expect((await create).postDataJSON().text).toBe('Check the pump');
+    await expect(page.locator(MODAL)).toHaveCount(0);
   });
 
   test('cancels the create modal', async ({ page, visitApp }) => {

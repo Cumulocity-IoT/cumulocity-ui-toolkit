@@ -11,19 +11,20 @@ export class MarkerIconService {
   getIcon(
     icon = 'globe',
     classNames = 'text-primary',
-    color = '#ffffff',
+    /** `null`: no inline color, the classes color the marker (an alarm's `status <severity>`). */
+    color: string | null = '#ffffff',
     hook: { deviceId?: string; status?: string } = {}
   ): DivIcon {
     // `icon`, `classNames` and `color` come from persisted layer configuration,
     // which is untrusted input — see utils/sanitize.ts.
     const safeIcon = safeIconName(icon) ?? 'data-transfer';
-    const safeColor = safeCssColor(color) ?? '#ffffff';
-    const style = `style="color: ${safeColor};"`;
+    const safeColor = color === null ? null : (safeCssColor(color) ?? '#ffffff');
+    const style = safeColor ? `style="color: ${safeColor};"` : '';
     const data = [
       'data-cy="layered-map-widget--marker"',
       `data-device-id="${escapeHtml(hook.deviceId ?? '')}"`,
       `data-icon="${safeIcon}"`,
-      `data-color="${safeColor}"`,
+      ...(safeColor ? [`data-color="${safeColor}"`] : []),
       `data-status="${escapeHtml(hook.status ?? 'none')}"`,
     ].join(' ');
     const leafletMarkerIcon = divIcon({

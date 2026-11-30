@@ -29,6 +29,8 @@ interface SeedNote {
   published: boolean;
   body?: string;
   publicationTime?: string | null;
+  /** The event's time (default: the page's now). */
+  time?: string;
 }
 
 const path = (r: Request) => new URL(r.url()).pathname;
@@ -55,7 +57,7 @@ async function seedNote(api: APIRequestContext, note: SeedNote): Promise<void> {
     note.publicationTime !== undefined ? note.publicationTime : note.published ? pageNow() : null;
   const event: Record<string, unknown> = {
     type: EVENT_TYPE,
-    time: pageNow(),
+    time: note.time ?? pageNow(),
     text: `Release ${note.version}`,
     source: { id: sourceId },
     [EVENT_TYPE]: {
@@ -158,6 +160,32 @@ test.describe('Release notes', () => {
       await expect(status(page, '1.0.0')).not.toContainText('Not published');
       await reviewScreenshot('release-notes/admin-list');
       await expectAccessible(page, 'c8y-release-notes-admin-list');
+    });
+
+    test('lists the newest release note first', async ({ page, api, visitApp }) => {
+      const minutesAgo = (m: number) =>
+        new Date(new Date(pageNow()).getTime() - m * 60_000).toISOString();
+
+      // seeded out of order, so the order of creation cannot pass for the order of time
+      await seedNote(api, { version: '1.1.0', published: true, time: minutesAgo(20) });
+      await seedNote(api, { version: '2.0.0', published: true, time: minutesAgo(10) });
+      await seedNote(api, { version: '1.0.0', published: true, time: minutesAgo(30) });
+      await visitAdmin(visitApp);
+
+      await expect(page.locator(ADMIN_ITEM)).toHaveCount(3);
+      expect(
+        await page
+          .locator(ADMIN_ITEM)
+          .evaluateAll((els) => els.map((e) => e.getAttribute('data-version')))
+      ).toEqual(['2.0.0', '1.1.0', '1.0.0']);
+
+      await openDisplayModal(page);
+      await expect(page.locator(DISPLAY_ITEM)).toHaveCount(3);
+      expect(
+        await page
+          .locator(DISPLAY_ITEM)
+          .evaluateAll((els) => els.map((e) => e.getAttribute('data-version')))
+      ).toEqual(['2.0.0', '1.1.0', '1.0.0']);
     });
 
     test('reloads the list on demand', async ({ page, api, visitApp }) => {

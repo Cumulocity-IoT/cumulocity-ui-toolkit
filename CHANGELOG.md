@@ -1,5 +1,10 @@
 # UI Toolkit Changelog
 
+## 2026.11.30 — pending buttons
+
+- **Tests for races and failures**: mutation testing (bugs planted one at a time) found that most race and error-handling bugs passed every test. Each gap now has a test that fails with its bug: unit tests with hand-resolved promises and `fakeAsync`, and e2e tests with the new `test/playwright/support/requests.ts` (`holdRequests`, `orderRequests`, `failRequests`: requests held in flight, answered out of order, or failing). Real bugs they found are fixed in reminder and layered-map-widget (see their changelogs).
+- **`PendingActionDirective`** in the shared library (`button[psPendingAction]`): runs an async action and keeps the button disabled with `btn-pending` and `aria-busy="true"` until it settles, so a double click submits once. The operations widget uses it; the mutation testing found the same double-submit risk in other plugins' save buttons.
+
 ## 2026.11.30 — e2e runner and CI fixes from the review
 
 - **`shell-compat.yml` tested nothing**: the step that collects the plugins passed both spec name forms to one `ls`, which fails when either is missing, so the matrix was empty and the report took that for a pass. The list now comes from `node test/scripts/plugin-specs.mts`, and an empty list fails the run.

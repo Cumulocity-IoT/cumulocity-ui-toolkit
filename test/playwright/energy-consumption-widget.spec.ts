@@ -14,6 +14,8 @@ const WIDGET = 'c8y-energy-consumption-widget';
 /** The widget on the dashboard, not the preview of the config modal (which lingers while the modal closes). */
 const DASHBOARD_WIDGET = `c8y-widgets-dashboard ${WIDGET}`;
 const CONFIG = 'c8y-energy-consumption-widget-config';
+/** The chart wrapper: `data-state="rendered"` once Chart.js drew on the canvas, `data-bars` the bars it drew. */
+const CHART = `${WIDGET} [data-cy="energy-consumption-widget--chart"]`;
 const TYPE = 'e2e_EnergyMeter';
 /**
  * "Now" for the seeded data: the page's clock. In a frozen run (`--frozen`) the page's `Date` stands a minute after
@@ -222,7 +224,7 @@ test.describe('Energy Consumption Widget', () => {
   });
 
   // Bar values live in a Chart.js canvas whose instance is not reachable from the page,
-  // so the rendering tests assert the queries the chart is built from and the canvas itself.
+  // so the rendering tests assert the queries the chart is built from and the chart wrapper's hook (drawn, bar count).
   test('queries one reading per milestone of the default range and renders the bar chart', async ({
     page,
     api,
@@ -243,6 +245,9 @@ test.describe('Energy Consumption Widget', () => {
     }
     await expect(page.locator(`${WIDGET} canvas`)).toBeVisible();
     await expect(page.locator(`${WIDGET} c8y-loading`)).toHaveCount(0);
+    // drawn, one bar per day between the 8 readings
+    await expect(page.locator(CHART)).toHaveAttribute('data-state', 'rendered');
+    await expect(page.locator(CHART)).toHaveAttribute('data-bars', '7');
     await expect(page.locator(`${WIDGET} header select`)).toHaveCount(0);
     await reviewScreenshot('energy-consumption-widget/bar-chart');
     await expectAccessible(page, WIDGET);
@@ -271,6 +276,8 @@ test.describe('Energy Consumption Widget', () => {
     // 12 hours → now + 12 hour boundaries = 13 more requests
     await expect.poll(() => measurements.length).toBe(8 + 13);
     await expect(page.locator(`${WIDGET} canvas`)).toBeVisible();
+    await expect(page.locator(CHART)).toHaveAttribute('data-state', 'rendered');
+    await expect(page.locator(CHART)).toHaveAttribute('data-bars', '12');
 
     await select.selectOption({ label: 'Last 4 Weeks' });
     await expect.poll(() => measurements.length).toBe(8 + 13 + 5);

@@ -1,7 +1,7 @@
-import { TestBed } from '@angular/core/testing';
+import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { type IManagedObject, InventoryService } from '@c8y/client';
 import { MyLayer } from '../layered-map-widget.model';
-import { InventoryPollingService } from './inventory-polling.service';
+import { type InventoryDelta, InventoryPollingService } from './inventory-polling.service';
 
 function mo(id: string, name?: string): IManagedObject {
   return { id, ...(name === undefined ? {} : { name }) } as IManagedObject;
@@ -36,6 +36,30 @@ describe('InventoryPollingService', () => {
     expect(delta.remove).toEqual([]);
     expect(delta.renamed).toEqual([{ id: 'a', name: 'Pump A' }]);
   });
+
+  it('keeps polling after a failed request', fakeAsync(() => {
+    const list = jasmine
+      .createSpy('list')
+      .and.callFake(() =>
+        list.calls.count() === 1
+          ? Promise.reject(new Error('503'))
+          : Promise.resolve({ data: [mo('a'), mo('b'), mo('c', 'Pump 3')], paging: undefined })
+      );
+
+    (TestBed.inject(InventoryService) as unknown as { list: jasmine.Spy }).list = list;
+    const deltas: InventoryDelta[] = [];
+    const sub = service.createPolling$({}, layer, 1000).subscribe((d) => deltas.push(d));
+
+    tick(1000);
+    expect(deltas.length).toBe(0);
+
+    tick(1000);
+
+    expect(list).toHaveBeenCalledTimes(2);
+    expect(deltas.length).toBe(1);
+    expect(deltas[0].add.length).toBe(1);
+    sub.unsubscribe();
+  }));
 
   it('reports nothing for unchanged names or a managed object without a name', () => {
     const delta = service.toDelta([mo('a', 'Pump 1'), mo('b')], layer);

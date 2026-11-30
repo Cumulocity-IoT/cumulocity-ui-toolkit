@@ -5,6 +5,7 @@
 ### Bug Fixes
 
 - The action buttons of a reminder are no longer direct children of a list element, which screen readers announced as a broken list (WCAG 1.3.1).
+- When creating a reminder fails, the Create button is enabled again, so the typed reminder can be submitted once more instead of the modal staying stuck in the pending state.
 
 ## 2.0.0
 

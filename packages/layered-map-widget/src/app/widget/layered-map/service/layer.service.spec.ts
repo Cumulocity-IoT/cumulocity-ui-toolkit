@@ -22,6 +22,11 @@ describe('LayerService', () => {
   let inventoryResult: IManagedObject[];
 
   const marker = (id: string) => layer.markerCache.get(id) as Marker;
+  /** The plugin's marker icon element (`data-cy="layered-map-widget--marker"`) of a device. */
+  const icon = (id: string) =>
+    marker(id).getElement()?.querySelector('[data-cy="layered-map-widget--marker"]') as HTMLElement;
+  const alarmLayer = (color?: string) =>
+    (layer.config = { ...layer.config, type: 'Alarm', color } as unknown as QueryLayerConfig);
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -36,7 +41,10 @@ describe('LayerService', () => {
         },
         {
           provide: QueryLayerService,
-          useValue: { fetchByInventoryQuery: () => Promise.resolve(inventoryResult) },
+          useValue: {
+            fetchByInventoryQuery: () => Promise.resolve(inventoryResult),
+            fetchByAlarmQuery: () => Promise.resolve(inventoryResult),
+          },
         },
       ],
     });
@@ -161,6 +169,63 @@ describe('LayerService', () => {
       service.createLayerGroup(other);
 
       expect(other.markerCache.get('2')?.options.title).toBe('Pump 2');
+    });
+  });
+
+  describe('removed members', () => {
+    it('drops the marker of a device that polling removed, so auto-center does not frame it', () => {
+      service.updatePollingDelta({ add: [device('1', 'Pump 1')], remove: [], renamed: [] }, layer);
+      service.updatePollingDelta({ add: [], remove: ['1'], renamed: [] }, layer);
+
+      expect(layer.markerCache.has('1')).toBeFalse();
+      expect(service.extractMinMaxBounds([layer])).toBeUndefined();
+    });
+  });
+
+  describe('alarm layer markers', () => {
+    const withAlarms = (id: string, status: Record<string, number>) =>
+      ({ ...device(id), c8y_ActiveAlarmsStatus: status }) as IManagedObject;
+
+    it('colors a marker by its highest alarm: the status class, with no inline color or text-primary over it', async () => {
+      alarmLayer('#ff0000');
+      inventoryResult = [withAlarms('1', { minor: 2, major: 1 })];
+      service.load(layer);
+      await layer.initialLoad;
+
+      expect(icon('1').getAttribute('data-status')).toBe('major');
+      expect(icon('1').classList).toContain('status');
+      expect(icon('1').classList).toContain('major');
+      expect(icon('1').classList).not.toContain('text-primary');
+      expect(icon('1').style.color).toBe('');
+    });
+
+    it('keeps the layer color on a marker of an alarm layer whose device has no active alarm', async () => {
+      alarmLayer('#ff0000');
+      inventoryResult = [withAlarms('1', {})];
+      service.load(layer);
+      await layer.initialLoad;
+
+      expect(icon('1').getAttribute('data-status')).toBe('none');
+      expect(icon('1').getAttribute('data-color')).toBe('#ff0000');
+    });
+
+    it('keeps the text-primary fallback on a marker without an alarm of a layer without a color', async () => {
+      alarmLayer(undefined);
+      inventoryResult = [withAlarms('1', {})];
+      service.load(layer);
+      await layer.initialLoad;
+
+      expect(icon('1').classList).toContain('text-primary');
+      expect(icon('1').getAttribute('data-status')).toBe('none');
+    });
+
+    it('flags a device with its alarm severity when its first position arrives', () => {
+      alarmLayer('#ff0000');
+
+      service.updateManagedObjects([withAlarms('1', { critical: 1 })], layer);
+
+      expect(icon('1').getAttribute('data-status')).toBe('critical');
+      expect(icon('1').classList).toContain('critical');
     });
   });
 });

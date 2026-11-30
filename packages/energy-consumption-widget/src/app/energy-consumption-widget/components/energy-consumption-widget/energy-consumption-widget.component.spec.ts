@@ -206,4 +206,34 @@ describe('EnergyConsumptionWidgetComponent', () => {
       expect((component as any)['calcValue'](m1, 1)).toBe(1.2);
     });
   });
+  // ─── digestMeasurements() ───────────────────────────────────────────────────
+
+  describe('digestMeasurements()', () => {
+    /** Three cumulative readings, one per day boundary. */
+    const READINGS = [100, 110, 125].map((value, i) => ({
+      milestone: `2026-01-0${i + 2}T00:00:00.000Z`,
+      meter: { total: { value, unit: 'kWh' } },
+    }));
+
+    beforeEach(() => {
+      component.dateRange = '2 days';
+      component['measurements'] = READINGS as never;
+    });
+
+    it('draws one bar per interval between two readings in DELTA mode', () => {
+      component.config.displayMode = EnergyWidgetDateDisplayMode.DELTA;
+
+      const data = (component as any)['digestMeasurements']() as { value: number }[];
+
+      expect(data.map((d) => d.value)).toEqual([10, 15]);
+    });
+
+    it('draws the reading at the end of each interval in TOTAL mode', () => {
+      component.config.displayMode = EnergyWidgetDateDisplayMode.TOTAL;
+
+      const data = (component as any)['digestMeasurements']() as { value: number }[];
+
+      expect(data.map((d) => d.value)).toEqual([110, 125]);
+    });
+  });
 });

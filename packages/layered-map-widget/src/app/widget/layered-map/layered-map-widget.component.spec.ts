@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import type * as L from 'leaflet';
+import { MyLayer } from './layered-map-widget.model';
 import { LayeredMapWidgetComponent } from './layered-map-widget.component';
 import { AlarmPollingService } from './service/alarm-polling.service';
 import { CustomBaseTileLayerService } from './service/custom-base-tile-layer.service';
@@ -59,5 +61,45 @@ describe('LayeredMapWidgetComponent', () => {
       component.ngOnDestroy();
       container.remove();
     }
+  });
+
+  it('loads a layer again when it is shown again after it was hidden (devices added meanwhile)', async () => {
+    const load = jasmine
+      .createSpy('load')
+      .and.callFake((l: MyLayer) => (l.initialLoad = Promise.resolve()));
+
+    TestBed.configureTestingModule({
+      imports: [LayeredMapWidgetComponent],
+      providers: [
+        { provide: LayerService, useValue: { load, tearDown: () => undefined } },
+        { provide: CustomBaseTileLayerService, useValue: {} },
+      ],
+    }).overrideComponent(LayeredMapWidgetComponent, {
+      set: {
+        imports: [],
+        template: '',
+        providers: [
+          { provide: InventoryPollingService, useValue: {} },
+          { provide: AlarmPollingService, useValue: {} },
+          { provide: EventPollingService, useValue: {} },
+          { provide: PositionPollingService, useValue: {} },
+        ],
+      },
+    });
+
+    const component = TestBed.createComponent(LayeredMapWidgetComponent).componentInstance;
+    const layer = new MyLayer();
+    const event = { layer: layer.group } as unknown as L.LayersControlEvent;
+
+    layer.config = { type: 'Inventory', filter: {} } as MyLayer['config'];
+    component.allLayers = [layer];
+
+    component.onOverlayAdd(event);
+    await layer.initialLoad;
+    component.onOverlayRemove(event);
+    component.onOverlayAdd(event);
+    await layer.initialLoad;
+
+    expect(load).toHaveBeenCalledTimes(2);
   });
 });

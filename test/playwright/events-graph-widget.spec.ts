@@ -567,12 +567,21 @@ test.describe('Events Graph Widget', () => {
       api,
       visitApp,
     }) => {
-      // changed 5 h ago — before the 4 h window — and nothing since
+      // changed 5 h ago — before the 4 h window — and again 1 h ago, inside it: the state before the window is
+      // the last event before its start, not the newest event
       const stopped = await deviceWithEvent(api, 'Long stop', 5, 'STOPPED');
 
+      await createEvent(
+        api,
+        stopped,
+        TYPE,
+        'RUNNING',
+        new Date(NOW - 1 * 3600 * 1000).toISOString()
+      );
       await visitDevice(api, visitApp, stopped);
 
       await expect.poll(() => stateAt(page, 0.5)).toBe('Stopped');
+      await expect.poll(() => stateAt(page, 0.9)).toBe('Running');
     });
   });
 });

@@ -61,21 +61,30 @@ export class LayerService {
       return;
     }
 
-    const icon = this.markerIconService.getIcon(layer.config.icon, classNames, undefined, {
-      deviceId,
-      status: severity,
-    });
+    // A device with an active alarm takes the platform's color of its highest severity (`.status.<severity>`): no
+    // inline color and no `text-primary` (`!important`) over it. Without one, the marker looks like any other.
+    const look = this.markerLook(layer);
+    const icon = severity
+      ? this.markerIconService.getIcon(layer.config.icon, classNames, null, {
+          deviceId,
+          status: severity,
+        })
+      : this.markerIconService.getIcon(layer.config.icon, look.classNames, look.color, {
+          deviceId,
+        });
 
     marker.setIcon(icon);
   }
 
   updateManagedObjects(mos: IManagedObject[], layer: MyLayer): void {
     for (const mo of mos) {
+      this.rememberName(mo, layer);
+      const marker = this.updatePosition(layer, mo.id, mo['c8y_Position'] as Position | undefined);
+
+      // after the position: a device's first position creates its marker
       if (isQueryLayerConfig(layer.config) && layer.config.type === 'Alarm') {
         this.updateMarkerIcon(mo.id, layer, mo['c8y_ActiveAlarmsStatus'] as AlarmStatus);
       }
-      this.rememberName(mo, layer);
-      const marker = this.updatePosition(layer, mo.id, mo['c8y_Position'] as Position | undefined);
 
       if (marker) {
         this.popupService.getPopupComponent(marker)?.onUpdate(mo);
@@ -206,13 +215,20 @@ export class LayerService {
     }
   }
 
-  private createMarker(deviceId: string, coordinate: LatLng, layer: MyLayer) {
+  /** The layer's marker color, or the `text-primary` fallback when it has none configured. */
+  private markerLook(layer: MyLayer): { color: string; classNames: string } {
     const hasCustomColor = !!layer.config.color?.length;
-    const color = hasCustomColor ? layer.config.color : '#ffffff';
+
     // `.text-primary` sets its colour with `!important`, which overrides the inline
     // colour and would force every marker to the brand colour. Only use it as a
     // fallback when no custom colour is configured.
-    const classNames = hasCustomColor ? '' : 'text-primary';
+    return hasCustomColor
+      ? { color: layer.config.color, classNames: '' }
+      : { color: '#ffffff', classNames: 'text-primary' };
+  }
+
+  private createMarker(deviceId: string, coordinate: LatLng, layer: MyLayer) {
+    const { classNames, color } = this.markerLook(layer);
     const icon = this.markerIconService.getIcon(layer.config.icon, classNames, color, {
       deviceId,
     });
