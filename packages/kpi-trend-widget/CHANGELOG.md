@@ -1,5 +1,17 @@
 # KPI Trend Widget Changelog
 
+## 1.0.1
+
+### Bug Fixes
+
+- Accessibility (WCAG 2.1 AA), found by the new axe scans and a keyboard and zoom check:
+  - The trend label (for example "▲ 2.4%") and a stale value are readable for people with low vision. They
+    measured 3.1:1 and 2:1; they now use the platform's text-safe status and muted colors.
+  - In the configuration, Esc closes a help popover and no longer closes the whole configuration. The layout
+    cards show keyboard focus, and screen readers announce "Layout variant", "Icon" and "Trend direction" as
+    named groups. The accent color field is announced by its visible label, and the "Higher value is
+    better" checkbox has the platform's checkbox style.
+
 ## 1.0.0
 
 ### Features

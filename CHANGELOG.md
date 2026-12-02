@@ -1,5 +1,13 @@
 # UI Toolkit Changelog
 
+## 2026.11.30 — ui-sdk 5.0.1, accessibility scans
+
+**Test infrastructure**: `@cumulocity-iot/ui-sdk` 2.3.3 → 5.0.1 (root and `test/`). The majors in between change the mock's engine (fake-c8y: writes are validated, world ids must be numeric) and add Playwright and license tooling the toolkit does not use. The windy-dev world passes `c8y-ui world check`, and the SDK APIs the toolkit uses are unchanged.
+
+**Accessibility**: e2e specs can scan a plugin's components with axe-core against WCAG 2.1 AA (`cypress-axe`, `axe-core`; helper `checkA11y` in `test/cypress/support/a11y.ts`), following the ui-sdk's new `checking-accessibility` skill. The KPI trend widget is the first plugin with these scans. ESLint lints templates again, `.html` files and inline `template:` blocks, with angular-eslint's accessibility rules and `no-positive-tabindex` (from the ui-sdk lint template) as errors; `.html` files had been ignored entirely. 19 templates in 8 packages (shared included) with existing findings are on a baseline list in `eslint.config.mjs` that reports them as warnings until they are fixed. Prettier stays off for `.html` (56 files would need reformatting).
+
+**Bug fix**: `e2e:mock` left `ng serve` running after every run. The next run could not bind the port and tested against the old dev server's build. It now stops the dev server's process group and refuses to start when the port is taken.
+
 ## 2026.11.13 — kpi-trend-widget
 
 **New plugin**: `packages/kpi-trend-widget`, one measurement as a radial gauge or compact tile with its trend over a time window as a sparkline. Moved from the DER Add-on (c8y-windy-solution), where it was built on the same Web SDK line. The widget id stays `windy.kpi-trend`, so dashboards created there keep working. Registered in `angular.json` with build, serve and test targets, covered by unit tests (gauge geometry) and an e2e suite on the tenant mock. See `packages/kpi-trend-widget/CHANGELOG.md`.

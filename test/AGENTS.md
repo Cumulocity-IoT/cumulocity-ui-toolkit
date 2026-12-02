@@ -39,6 +39,7 @@ test/
     ├── support/
     │   ├── e2e.ts                # Global setup: cumulocity-cypress, ui-sdk commands, logs, failed-DOM dump
     │   ├── commands.ts           # cy.createDevice
+    │   ├── a11y.ts               # checkA11y(selector): axe-core scan, WCAG 2.1 AA
     │   └── intercepts/           # asset-navigator.intercepts.ts (tenant-mock query shim)
     └── logs/                     # Failed-DOM dumps (auto-written on test failure)
 ```
@@ -103,6 +104,9 @@ downloads the new cockpit on the next run and records its checksum in `c8y-ui.js
   go-c8y-cli: locally with your session (`C8Y_SESSION=~/.cumulocity/windy-dev…json`), in CI
   with `C8Y_HOST` / `C8Y_USER` / `C8Y_PASSWORD` from the `e2e` environment (`WINDY_C8Y_*`).
   Writes from tests stay in the mock until it stops; every run starts from the file.
+- `e2e:mock` stops at once when something already answers on the dev server's port (9001, or
+  `E2E_DEV_PORT`), and stops its `ng serve` when the run ends. Before, a dev server left from an
+  aborted run kept the port, and later runs tested against its stale build.
 - Microservices, smart rules and Notifications 2.0 are not emulated — see the ui-sdk's
   `docs/mock.md` for what the mock answers.
 - Installing needs read access to GitHub Packages for `@cumulocity-iot` (see the root
@@ -200,6 +204,20 @@ stubs, e.g. `cy.intercept('GET', '**/inventory/managedObjects?*', mockListRespon
 |---|---|
 | `cy.createDevice(options)` | Creates a device (`c8y_IsDevice`) via `cy.c8yclient`, yields the managed object |
 | `interceptAssetNavigatorInventoryQueries()` | Rewrites `_id` → `id` in inventory queries (tenant-mock gap) |
+| `checkA11y(selector)` (`support/a11y.ts`) | axe-core scan (`cypress-axe`) of one component against WCAG 2.1 A/AA; fails with one line per violation (rule, element, measured value) |
+
+### Accessibility scans
+
+Every new or changed widget, widget configuration, view or form gets an axe test in its plugin's spec, as the
+ui-sdk skill `checking-accessibility` asks
+(`node_modules/@cumulocity-iot/ui-sdk/dist/skills/checking-accessibility/SKILL.md`; it also covers the lint and
+keyboard/zoom checks). Example: `kpi-trend-widget.cy.ts` → *Accessibility (WCAG 2.1 AA)*.
+
+- Scan only the plugin's own tag (`checkA11y('ps-my-widget')`): the shell around it is the platform's.
+  A configuration section, modal or popover renders outside the widget's tag: scan it by its own tag or class
+  while it is open.
+- Scan after the data has rendered, once per state the plugin draws (layouts, thresholds, empty state).
+- Fix the plugin, not the scan: no `exclude` or disabled rules without a comment the reviewer accepts.
 
 Commands provided **natively by `cumulocity-cypress` 1.x** (do not redefine):
 `cy.getAuth`, `cy.login`, `cy.createUser`, `cy.deleteUser`, `cy.createGlobalRole`,

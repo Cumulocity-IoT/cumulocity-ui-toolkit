@@ -215,8 +215,10 @@ export interface GaugeArcTick {
      *
      * (No backticks in this block: these styles are a template literal, so one would close it.)
      */
+    /* Stale: muted, not faded. The muted color keeps 4.5:1 (WCAG 1.4.3); half opacity on top of it
+       measured 2:1. The widget's Stale badge says it in words. */
     .kt-gauge-arc--stale .kt-gauge-arc__readout {
-      opacity: 0.5;
+      color: var(--c8y-text-muted, #657381);
     }
 
     /*
