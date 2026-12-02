@@ -1,5 +1,9 @@
 # UI Toolkit Changelog
 
+## 2026.12.02 — security overrides
+
+**Dependencies**: the dependency audit failed every PR on 3 critical and 30 high advisories published since 2026-11-12, all in build, dev-server and test tooling (none is bundled into a plugin). `pnpm.overrides` force the first patched releases: `cross-spawn` 6.0.7 / 7.1.0, `engine.io` 6.6.12, `http-proxy-middleware` ≥ 2.0.12 / ≥ 3.0.11, `tar` 8.0.2 (a major bump under `node-gyp` and `pacote`; tar 7 has no fix), `websocket-driver` 0.8.1 and `ws` 8.23.0. Releases younger than two weeks are pinned exactly; `AGENTS.md` lists when each goes back to a `^` range.
+
 ## 2026.11.30 — ui-sdk 5.0.1, accessibility scans
 
 **Test infrastructure**: `@cumulocity-iot/ui-sdk` 2.3.3 → 5.0.1 (root and `test/`). The majors in between change the mock's engine (fake-c8y: writes are validated, world ids must be numeric) and add Playwright and license tooling the toolkit does not use. The windy-dev world passes `c8y-ui world check`, and the SDK APIs the toolkit uses are unchanged.

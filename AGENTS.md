@@ -218,6 +218,11 @@ Security overrides pinned to an exact version instead of `^`, so a freshly publi
 |---|---|---|
 | `"systeminformation@5": "5.33.16"` | GHSA-3f7j-7jwc-fxfj (high, via Cypress). `^5.33.16` resolved to 5.33.19, published 2026-10-30, the day of the fix; 5.33.16 is the first patched release. | 2026-11-13 → `"^5.33.16"` |
 | `"joi@18": "18.3.1"` | GHSA-4528-x5fx-h6hg (high, via `wait-on`). `^18.3.1` resolved to 18.3.2, published 2026-11-04; 18.3.1 is the first patched release. | 2026-11-18 → `"^18.3.1"` |
+| `"cross-spawn@6": "6.0.7"`, `"cross-spawn@7": "7.1.0"` | GHSA-ghv9-86vm-4v8m (critical, via ESLint, `npm-run-all`, `from-env`). First patched releases, published 2026-11-28; the ranges would resolve to 6.0.10 / 7.1.2 of 2026-11-29. | 2026-12-13 → `"^6.0.7"`, `"^7.1.0"` |
+| `"engine.io@6": "6.6.12"` | GHSA-v775-f652-7rv6 (high, via `socket.io` in Karma). First patched release; `^6.6.12` would resolve to 6.6.13 of 2026-11-23. | 2026-12-07 → `"^6.6.12"` |
+| `"tar@7": "8.0.2"` | 16 high advisories (e.g. GHSA-7c32-79xj-j3jp, GHSA-72fp-85cc-g945), fixed only in tar 8. A major bump under `node-gyp` and `pacote` (npm / Angular CLI tooling, not bundled); install, lint, unit tests, build and e2e pass with it. 8.0.2 fixes all of them; `^8.0.2` would resolve to 8.0.5 of 2026-12-02. | 2026-12-16 → `"^8.0.2"` |
+| `"websocket-driver@0": "0.8.1"` | GHSA-v36f-rjg3-3v46 (critical) and four high advisories, via `sockjs` / `faye-websocket` in the dev server. First release fixing all five (0.x: a breaking range); `^0.8.1` would resolve to 0.8.3 of 2026-12-01. | 2026-12-15 → `"^0.8.1"` |
+| `"ws@8": "8.23.0"` | GHSA-37g9-w4hg-h9qr (high, via the dev server, module federation, `cumulocity-cypress`). First patched release; `^8.23.0` resolved to 8.23.1 of 2026-11-27. | 2026-12-11 → `"^8.23.0"` |
 
 Peer ranges relaxed in `pnpm.peerDependencyRules.allowedVersions` (`strict-peer-dependencies=true` fails any non-frozen install otherwise):
 
