@@ -1,5 +1,15 @@
 # KPI Trend Widget Changelog
 
+## 1.0.2
+
+### Bug Fixes
+
+- The current value appears as soon as it is read, without waiting for the trend history, which could take
+  more than 10 seconds for long trend windows. Until the history arrives, the sparkline area shows a
+  dashed "Loading trend…" placeholder.
+- Devices without a latest value on the managed object show the newest stored measurement instead of no
+  value until the next measurement arrives.
+
 ## 1.0.1
 
 ### Bug Fixes

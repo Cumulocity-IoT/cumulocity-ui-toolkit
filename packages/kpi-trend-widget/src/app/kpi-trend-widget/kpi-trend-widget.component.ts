@@ -248,6 +248,8 @@ export class KpiTrendWidgetComponent {
   // ── Live state ─────────────────────────────────────────────────────────────
 
   protected readonly loading = signal(true);
+  /** The history has not arrived yet: the sparkline area shows a placeholder. */
+  protected readonly historyLoading = signal(true);
   /** Read by `isStale`; a timer moves it when the newest measurement turns stale. */
   private readonly now = signal(Date.now());
   protected readonly currentValue = signal<number | undefined>(undefined);
@@ -457,9 +459,10 @@ export class KpiTrendWidgetComponent {
 
   constructor() {
     // React to datapoint + device config changes — restart all subscriptions.
-    // On each (re)start:
-    //   1. Fetch MO with withLatestValues:true → current value shown immediately.
-    //   2. Fetch history in parallel → sparkline seeded.
+    // On each (re)start (details in `KpiTrendHistoryService`):
+    //   1. Current value from the MO's latest values, else the measurement API, else the first
+    //      realtime tick → shown as soon as it is known; the loading state ends here.
+    //   2. History in parallel → sparkline added when it arrives, without holding back the value.
     //   3. Realtime ticks → both current value and sparkline kept live.
     toObservable(this.dataParams)
       .pipe(
@@ -470,10 +473,12 @@ export class KpiTrendWidgetComponent {
 
           if (!params) {
             this.loading.set(false);
+            this.historyLoading.set(false);
 
             return EMPTY;
           }
           this.loading.set(true);
+          this.historyLoading.set(true);
 
           // In the config preview, typing "365" into the window field passes through "3" and "36";
           // wait for the typing to settle instead of reading each window.
@@ -488,6 +493,7 @@ export class KpiTrendWidgetComponent {
         this.currentValue.set(state.currentValue);
         this.lastMeasurementTime.set(state.currentTime);
         this.sparkline.set(state.sparkline);
+        this.historyLoading.set(state.historyLoading);
       });
 
     // Moves `now` once, when the newest measurement turns stale; a new measurement replaces the
