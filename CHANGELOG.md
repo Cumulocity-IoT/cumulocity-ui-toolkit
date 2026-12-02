@@ -1,5 +1,9 @@
 # UI Toolkit Changelog
 
+## 2026.12.02 — agentic issue loop removed
+
+**CI**: the agentic issue loop (`.github/workflows/agentic-issue-loop.yml`, `.github/agents/issue-loop.yaml`) is removed. The [C8Y UI Agent](https://github.com/Cumulocity-IoT/c8y-ui-agent) GitHub App replaces it; both start on the label `agent:fix`, so keeping the loop would start two agents on one issue. The loop's secrets `AGENT_GITHUB_PAT` and `C8Y_KNOWLEDGE_NPM_TOKEN` are no longer used.
+
 ## 2026.12.02 — security overrides
 
 **Dependencies**: the dependency audit failed every PR on 3 critical and 30 high advisories published since 2026-11-12, all in build, dev-server and test tooling (none is bundled into a plugin). `pnpm.overrides` force the first patched releases: `cross-spawn` 6.0.7 / 7.1.0, `engine.io` 6.6.12, `http-proxy-middleware` ≥ 2.0.12 / ≥ 3.0.11, `tar` 8.0.2 (a major bump under `node-gyp` and `pacote`; tar 7 has no fix), `websocket-driver` 0.8.1 and `ws` 8.23.0. Releases younger than two weeks are pinned exactly; `AGENTS.md` lists when each goes back to a `^` range.
