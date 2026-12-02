@@ -155,6 +155,18 @@ cy.visitApp('<feature/route>', { language: 'en', waitFor: '<plugin-component-sel
    ```
 9. **`disableGainsight()` shadowing**: cumulocity-cypress disables Gainsight via its own intercept on `/tenant/currentTenant*`. Cypress matches the most recently registered intercept first, so any spec intercept on that route **shadows it** — the test then fails with `Intercepted Gainsight API key call, but Gainsight should have been disabled`. Whenever you intercept `currentTenant`, re-set `customProperties.gainsightEnabled = false` in your handler (as above).
 
+10. **Assert a loading state by holding the request**, not by `setDelay` or `cy.wait(N)`: the handler returns a promise the test resolves when it is done with the state in between. Deterministic, and the request still reaches the backend afterwards:
+   ```typescript
+   let release!: () => void;
+   const released = new Promise<void>((r) => (release = r));
+   cy.intercept({ method: 'GET', pathname: '/measurement/measurements/series' }, (req) =>
+     released.then(() => req.continue())
+   ).as('history');
+   // visit, assert the placeholder …
+   cy.then(() => release());
+   cy.wait('@history');
+   ```
+
 ### Selector priority
 
 1. `data-cy` attributes (add them to the component under test if missing — that is part of the task).

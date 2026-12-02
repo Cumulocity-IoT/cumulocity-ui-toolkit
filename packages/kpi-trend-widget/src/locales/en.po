@@ -114,6 +114,9 @@ msgstr "Upper end of the gauge's fill range. Leave blank to use the data point's
 msgid "kpi-trend.config.direction-help"
 msgstr "Uncheck for KPIs where a lower value is better, for example temperature or vibration."
 
+msgid "kpi-trend.loading-trend"
+msgstr "Loading trend…"
+
 msgid "kpi-trend.steady"
 msgstr "steady"
 

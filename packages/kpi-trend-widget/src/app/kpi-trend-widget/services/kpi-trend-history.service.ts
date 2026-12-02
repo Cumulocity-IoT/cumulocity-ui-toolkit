@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { type ISeriesFilter, InventoryService, MeasurementService } from '@c8y/client';
 import { MeasurementRealtimeService } from '@c8y/ngx-components';
-import { type Observable, combineLatest, filter, from, map, merge, scan } from 'rxjs';
+import { type Observable, filter, from, map, merge, scan } from 'rxjs';
 import {
   DEFAULT_TREND_POINT_COUNT,
   DEFAULT_TREND_WINDOW,
@@ -49,11 +49,18 @@ interface Bucket {
   n: number;
 }
 
-interface Acc {
+interface History {
   buckets: Bucket[];
   /** The window ends here: the fetch time, then the newest tick. */
   end: number;
-  current: SparklinePoint | null;
+}
+
+/** The newer of two points; `a` on a tie. */
+function newer(a: SparklinePoint | null, b: SparklinePoint | null): SparklinePoint | null {
+  if (!a) return b;
+  if (!b) return a;
+
+  return new Date(b.time).getTime() > new Date(a.time).getTime() ? b : a;
 }
 
 /**
@@ -101,12 +108,17 @@ function intervalMeans(
  * interval), the window's end moves to it if it is the newest, and buckets that left the window are
  * dropped. A late measurement lands in its own bucket, wherever that is.
  */
-function applyTick(acc: Acc, tick: SparklinePoint, spanMs: number, bucketMs: number): Acc {
+function applyTick(
+  history: History,
+  tick: SparklinePoint,
+  spanMs: number,
+  bucketMs: number
+): History {
   const t = new Date(tick.time).getTime();
-  const end = Math.max(acc.end, t);
+  const end = Math.max(history.end, t);
   const start = Math.floor(t / bucketMs) * bucketMs;
-  const firstKept = acc.buckets.findIndex((b) => b.start + bucketMs > end - spanMs);
-  const buckets = firstKept < 0 ? [] : acc.buckets.slice(firstKept);
+  const firstKept = history.buckets.findIndex((b) => b.start + bucketMs > end - spanMs);
+  const buckets = firstKept < 0 ? [] : history.buckets.slice(firstKept);
   let i = buckets.length - 1;
 
   while (i >= 0 && buckets[i].start > start) i--;
@@ -118,26 +130,30 @@ function applyTick(acc: Acc, tick: SparklinePoint, spanMs: number, bucketMs: num
   } else {
     buckets.splice(i + 1, 0, { start, tSum: t, sum: tick.value, n: 1 });
   }
-  const isNewest = !acc.current || t >= new Date(acc.current.time).getTime();
-  return { buckets, end, current: isNewest ? tick : acc.current };
+
+  return { buckets, end };
 }
 
 /**
  * Data service for the KPI Trend widget.
  *
- * Loading strategy:
- * 1. **Current value** — `InventoryService.detail(deviceId, { withLatestValues: true })` reads
- *    `c8y_LatestMeasurements[fragment][series]`, available without waiting for a realtime tick.
+ * Loading strategy — the current value and the sparkline load independently, so a slow history
+ * read never holds back the value:
+ * 1. **Current value** — first `c8y_LatestMeasurements[fragment][series]` of the managed object
+ *    (`InventoryService.detail(deviceId, { withLatestValues: true })`). Without one, the newest
+ *    measurement of the series (`MeasurementService.list`, `revert`, `pageSize: 1`). Without that
+ *    either, the widget waits for the first realtime tick.
  * 2. **Sparkline history** — one `/measurement/measurements/series` read of the trend window with
  *    `avg` and `count` per bucket, at the smallest round interval that keeps the window within
  *    `MAX_BUCKETS`. The platform aggregates, so a long window costs one request instead of one
  *    page per 2,000 measurements. The sparkline is the mean of each of `trendPointCount` equal
- *    intervals of the window, weighted by the buckets' counts.
- * 3. **Realtime** — `MeasurementRealtimeService.onCreate$()` is subscribed together with the two
- *    reads, so no measurement created while they load is lost: ticks are held until the history
- *    arrives, and those newer than its end are then applied. Each tick updates the current value
- *    and is added to its bucket; the window then ends at the tick, older buckets drop out and the
- *    interval means are recomputed.
+ *    intervals of the window, weighted by the buckets' counts. Until it arrives, the sparkline is
+ *    empty.
+ * 3. **Realtime** — `MeasurementRealtimeService.onCreate$()` is subscribed together with the
+ *    reads, so no measurement created while they load is lost. Each tick updates the current value
+ *    unless a read returned a newer one. Ticks are held until the history arrives, and those newer
+ *    than its end are then added to their buckets; the window then ends at the newest tick, older
+ *    buckets drop out and the interval means are recomputed.
  *
  * Component-provided (no `providedIn: 'root'`), so it is destroyed with the widget instance.
  */
@@ -148,8 +164,9 @@ export class KpiTrendHistoryService {
   private readonly measurementRealtimeService = inject(MeasurementRealtimeService);
 
   /**
-   * Observable of the combined widget data state. Emits once both reads resolved, then on every
-   * realtime tick of the configured series. Ticks of the device's other series emit nothing.
+   * Observable of the combined widget data state. Emits once the current value is resolved (found
+   * or not) or the first tick arrives, then whenever the history arrives and on every realtime tick
+   * of the configured series. Ticks of the device's other series emit nothing.
    */
   data$(params: KpiTrendDataParams): Observable<KpiTrendDataState> {
     const maxPoints = Math.min(
@@ -162,47 +179,111 @@ export class KpiTrendHistoryService {
     const bucketS = BUCKET_LADDER_S.find((s) => spanMs / (s * 1000) <= MAX_BUCKETS) ?? 86400;
     const bucketMs = bucketS * 1000;
 
-    const initial$ = combineLatest([
-      from(this.fetchLatestValue(params.deviceId, params.fragment, params.series)),
-      from(this.fetchHistory(params, spanMs, bucketS)),
-    ]).pipe(map(([current, history]): Acc => ({ ...history, current })));
-
+    const current$ = from(this.fetchCurrent(params.deviceId, params.fragment, params.series));
+    const history$ = from(this.fetchHistory(params, spanMs, bucketS));
     const ticks$ = this.measurementRealtimeService.onCreate$(params.deviceId).pipe(
       map((measurement) => this.extractPoint(measurement, params.fragment, params.series)),
       filter((point): point is SparklinePoint => point !== null)
     );
 
-    // `acc` stays null until the reads resolve; ticks seen before that wait in `pending`.
-    type Step = { acc: Acc | null; pending: SparklinePoint[] };
-    type Event = { init: Acc } | { tick: SparklinePoint };
+    type Event =
+      | { current: SparklinePoint | null }
+      | { history: History }
+      | { tick: SparklinePoint };
+    interface Step {
+      current: SparklinePoint | null;
+      /** The current value read resolved, or a tick arrived: there is something to show. */
+      ready: boolean;
+      /** `null` until the history read resolves; ticks seen before that wait in `pending`. */
+      history: History | null;
+      pending: SparklinePoint[];
+    }
 
     return merge(
-      initial$.pipe(map((init): Event => ({ init }))),
+      current$.pipe(map((current): Event => ({ current }))),
+      history$.pipe(map((history): Event => ({ history }))),
       ticks$.pipe(map((tick): Event => ({ tick })))
     ).pipe(
       scan<Event, Step>(
         (step, event) => {
-          if ('init' in event) {
-            const fetchedUntil = event.init.end;
-            // Ticks up to the fetch's end are already in the history.
-            const acc = step.pending
-              .filter((tick) => new Date(tick.time).getTime() > fetchedUntil)
-              .reduce((a, tick) => applyTick(a, tick, spanMs, bucketMs), event.init);
-            return { acc, pending: [] };
+          if ('current' in event) {
+            return { ...step, ready: true, current: newer(step.current, event.current) };
           }
-          if (!step.acc) return { acc: null, pending: [...step.pending, event.tick] };
 
-          return { acc: applyTick(step.acc, event.tick, spanMs, bucketMs), pending: [] };
+          if ('history' in event) {
+            const fetchedUntil = event.history.end;
+            // Ticks up to the fetch's end are already in the history.
+            const history = step.pending
+              .filter((tick) => new Date(tick.time).getTime() > fetchedUntil)
+              .reduce((h, tick) => applyTick(h, tick, spanMs, bucketMs), event.history);
+            return { ...step, history, pending: [] };
+          }
+          const current = newer(step.current, event.tick);
+
+          if (!step.history) {
+            return { ...step, ready: true, current, pending: [...step.pending, event.tick] };
+          }
+
+          return {
+            ...step,
+            ready: true,
+            current,
+            history: applyTick(step.history, event.tick, spanMs, bucketMs),
+          };
         },
-        { acc: null, pending: [] }
+        { current: null, ready: false, history: null, pending: [] }
       ),
-      filter((step): step is { acc: Acc; pending: SparklinePoint[] } => step.acc !== null),
-      map(({ acc }) => ({
-        currentValue: acc.current?.value,
-        currentTime: acc.current?.time,
-        sparkline: intervalMeans(acc.buckets, acc.end - spanMs, acc.end, maxPoints),
+      filter((step) => step.ready),
+      map(({ current, history }) => ({
+        currentValue: current?.value,
+        currentTime: current?.time,
+        sparkline: history
+          ? intervalMeans(history.buckets, history.end - spanMs, history.end, maxPoints)
+          : [],
+        historyLoading: !history,
       }))
     );
+  }
+
+  /**
+   * The newest value of the series: from the managed object's `c8y_LatestMeasurements`, or else
+   * from the measurement API. `null` when neither has one.
+   */
+  private async fetchCurrent(
+    deviceId: string,
+    fragment: string,
+    series: string
+  ): Promise<SparklinePoint | null> {
+    return (
+      (await this.fetchLatestValue(deviceId, fragment, series)) ??
+      (await this.fetchLatestMeasurement(deviceId, fragment, series))
+    );
+  }
+
+  /**
+   * Reads the newest measurement of the series. `revert` needs a date range; it starts at the epoch
+   * and stays open-ended, so a measurement with a device clock ahead of the server's still counts.
+   */
+  private async fetchLatestMeasurement(
+    deviceId: string,
+    fragment: string,
+    series: string
+  ): Promise<SparklinePoint | null> {
+    try {
+      const { data } = await this.measurementService.list({
+        source: deviceId,
+        valueFragmentType: fragment,
+        valueFragmentSeries: series,
+        dateFrom: new Date(0).toISOString(),
+        revert: true,
+        pageSize: 1,
+      });
+      const measurement = data?.[0] as Record<string, unknown> | undefined;
+
+      return measurement ? this.extractPoint(measurement, fragment, series) : null;
+    } catch {
+      return null;
+    }
   }
 
   /** Reads `c8y_LatestMeasurements[fragment][series]` from the managed object. */

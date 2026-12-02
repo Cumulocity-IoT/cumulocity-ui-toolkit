@@ -60,6 +60,21 @@ function createDashboard(
     .then((res) => res.body as IManagedObject);
 }
 
+/**
+ * Holds the widget's history read (`/measurement/measurements/series`) until `release` is called,
+ * so the state before it arrives can be asserted. Register before the visit.
+ */
+function holdHistory(): { release: () => void } {
+  let release!: () => void;
+  const released = new Promise<void>((resolve) => (release = resolve));
+
+  cy.intercept({ method: 'GET', pathname: '/measurement/measurements/series' }, (req) =>
+    released.then(() => req.continue())
+  ).as('history');
+
+  return { release: () => release() };
+}
+
 describe('KPI Trend Widget', () => {
   let device: IManagedObject;
 
@@ -141,6 +156,55 @@ describe('KPI Trend Widget', () => {
 
     cy.get(`${WIDGET} ps-kpi-trend-gauge-arc`).should('not.exist');
     cy.get(`${WIDGET} .kpi-trend__value-large`).should('have.text', String(CURRENT));
+  });
+
+  it('shows the value before the history arrives, with a placeholder for the trend', () => {
+    const history = holdHistory();
+    visitWithConfig({ datapoints: [datapoint(device)], variant: 'radial' });
+
+    cy.get(`${WIDGET} .kt-gauge-arc__value`).should('contain.text', String(CURRENT));
+    cy.get(`${WIDGET} .kpi-trend__spark-placeholder`)
+      .should('be.visible')
+      .and('have.attr', 'role', 'status')
+      .and('contain.text', 'Loading trend…');
+    cy.get(`${WIDGET} .kpi-trend__spark-line`).should('not.exist');
+
+    cy.then(() => history.release());
+    cy.wait('@history');
+    cy.get(`${WIDGET} .kpi-trend__spark-placeholder`).should('not.exist');
+    cy.get(`${WIDGET} .kpi-trend__spark-line`).invoke('attr', 'd').should('match', /^M /);
+  });
+
+  it('reads the value from the measurement API when the device has no latest value', () => {
+    // The mock derives c8y_LatestMeasurements from the measurements; drop it to take the fallback.
+    cy.intercept(
+      {
+        method: 'GET',
+        pathname: `/inventory/managedObjects/${device.id}`,
+        query: { withLatestValues: 'true' },
+      },
+      (req) =>
+        req.continue((res) => {
+          delete (res.body as Record<string, unknown>)['c8y_LatestMeasurements'];
+          res.send();
+        })
+    ).as('latestValues');
+    cy.intercept({
+      method: 'GET',
+      pathname: '/measurement/measurements',
+      query: { revert: 'true', pageSize: '1' },
+    }).as('latestMeasurement');
+    visitWithConfig({ datapoints: [datapoint(device)], variant: 'compact' });
+
+    cy.wait('@latestValues');
+    cy.wait('@latestMeasurement')
+      .its('request.query')
+      .should('include', {
+        source: device.id,
+        valueFragmentType: FRAGMENT,
+        valueFragmentSeries: SERIES,
+      });
+    cy.get(`${WIDGET} .kpi-trend__compact-value`).should('have.text', String(CURRENT));
   });
 
   it('asks for a data point when none is configured', () => {
@@ -260,6 +324,26 @@ describe('KPI Trend Widget', () => {
       );
 
       checkA11y(WIDGET);
+    });
+
+    it('trend placeholder in the radial layout', () => {
+      const history = holdHistory();
+      visitWithConfig({ datapoints: [datapoint(device)], variant: 'radial' });
+      cy.get(`${WIDGET} .kt-gauge-arc__value`).should('contain.text', String(CURRENT));
+      cy.get(`${WIDGET} .kpi-trend__spark-placeholder`).should('be.visible');
+
+      checkA11y(WIDGET);
+      cy.then(() => history.release());
+    });
+
+    it('trend placeholder in the compact layout', () => {
+      const history = holdHistory();
+      visitWithConfig({ datapoints: [datapoint(device)], variant: 'compact' });
+      cy.get(`${WIDGET} .kpi-trend__compact-value`).should('have.text', String(CURRENT));
+      cy.get(`${WIDGET} .kpi-trend__spark-placeholder`).should('be.visible');
+
+      checkA11y(WIDGET);
+      cy.then(() => history.release());
     });
 
     it('empty state without a data point', () => {

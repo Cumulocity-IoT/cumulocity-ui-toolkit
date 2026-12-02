@@ -141,6 +141,31 @@
   50%       { opacity: 0.4; }
 }
 
+// Takes the sparkline's place until the history arrives (both layouts, combined with their area
+// class for the size). Dashed, grey and labeled, so it does not read as a flat trend. Only the
+// border pulses: the label keeps the muted color on the widget background (4.9:1, WCAG 1.4.3).
+.kpi-trend__spark-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  border: 1px dashed var(--kt-border);
+  border-radius: 4px;
+  color: var(--kt-muted);
+  font-size: 11px;
+  overflow: hidden;
+  white-space: nowrap;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: kpi-border-pulse 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes kpi-border-pulse {
+  0%, 100% { border-color: var(--kt-border); }
+  50%       { border-color: var(--kt-muted); }
+}
+
 // ═══════════════════════════════════════════════════════════════════════════
 // VARIANT A — Radial primary
 // ═══════════════════════════════════════════════════════════════════════════
