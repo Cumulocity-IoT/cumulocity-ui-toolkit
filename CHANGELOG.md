@@ -1,5 +1,11 @@
 # UI Toolkit Changelog
 
+## 2026.12.03 — C8Y UI Agent
+
+**CI**: the [C8Y UI Agent](https://github.com/Cumulocity-IoT/c8y-ui-agent) GitHub App runs on this repository (`.github/workflows/c8y-ui-agent.yml`, pinned to v0.9.1). The label `agent:<playbook>` (e.g. `agent:fix`), a comment `@c8y-ui-agent <playbook>`, or a manual run starts it on an issue. `.c8y-agent/config.yml` has it pull the e2e world with the credentials of the environment `c8y-ui-agent-world` (#145).
+
+**Security**: the e2e jobs of `e2e-test.yml` and `shell-compat.yml` no longer restore Actions caches (pnpm store, Cypress binary, shell builds). They hold the tenant password, and the agent's job on `main` can write cache entries that every branch reads. go-c8y-cli is installed from a pinned release checked against its checksum, instead of the latest release from a cache. The e2e jobs take longer, since they download everything on each run.
+
 ## 2026.12.03 — approval for agent e2e runs
 
 **CI**: e2e jobs on the C8Y UI Agent's branches (`agent/*`) take the tenant credentials from the environment `e2e-agent`, which requires an approval, instead of `e2e`. The agent may change specs and `package.json` scripts, so its e2e runs no longer get the password before someone has looked at the change (#139). Other branches are unchanged.
