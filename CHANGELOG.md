@@ -1,5 +1,9 @@
 # UI Toolkit Changelog
 
+## 2026.12.03 — C8Y UI Agent 0.9.2
+
+**CI**: the C8Y UI Agent is pinned to v0.9.2, and the caller passes the names of the world's credentials (`C8Y_UI_AGENT_HOST`, `_TENANT`, `_USER`, `_PASSWORD`, `_TOKEN`). In v0.9.1 the prepare job could not read the secrets of the environment `c8y-ui-agent-world`, so every run stopped before the agent started ([c8y-ui-agent#21](https://github.com/Cumulocity-IoT/c8y-ui-agent/issues/21)). The values still come from the environment only; the repository has no secrets of these names.
+
 ## 2026.12.03 — C8Y UI Agent
 
 **CI**: the [C8Y UI Agent](https://github.com/Cumulocity-IoT/c8y-ui-agent) GitHub App runs on this repository (`.github/workflows/c8y-ui-agent.yml`, pinned to v0.9.1). The label `agent:<playbook>` (e.g. `agent:fix`), a comment `@c8y-ui-agent <playbook>`, or a manual run starts it on an issue. `.c8y-agent/config.yml` has it pull the e2e world with the credentials of the environment `c8y-ui-agent-world` (#145).
