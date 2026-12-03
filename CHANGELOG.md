@@ -1,5 +1,9 @@
 # UI Toolkit Changelog
 
+## 2026.12.03 — one pnpm version
+
+**Test infrastructure**: `test/package.json` pins `pnpm@10.6.0`, like the root, instead of `pnpm@11.0.9`. pnpm started by corepack inside `test/` stopped on the mismatch, so the C8Y UI Agent's e2e `check` could not run in this repository (#147). CI already used 10.6.0.
+
 ## 2026.12.03 — C8Y UI Agent 0.9.2
 
 **CI**: the C8Y UI Agent is pinned to v0.9.2, and the caller passes the names of the world's credentials (`C8Y_UI_AGENT_HOST`, `_TENANT`, `_USER`, `_PASSWORD`, `_TOKEN`). In v0.9.1 the prepare job could not read the secrets of the environment `c8y-ui-agent-world`, so every run stopped before the agent started ([c8y-ui-agent#21](https://github.com/Cumulocity-IoT/c8y-ui-agent/issues/21)). The values still come from the environment only; the repository has no secrets of these names.
