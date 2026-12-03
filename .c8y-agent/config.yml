@@ -1,0 +1,13 @@
+# C8Y UI Agent settings (github.com/Cumulocity-IoT/c8y-ui-agent, docs/discovery.md and docs/workflow.md).
+# The agent cannot change .c8y-agent/: this file changes only through a reviewed pull request.
+world:
+  # The world is not committed: the agent workflow's prepare job runs this command on main with the
+  # tenant credentials of the environment c8y-ui-agent-world, and hands the agent only the world.
+  # The command's output is in the public job log: progress lines only, no tenant data.
+  pull:
+    command: pnpm run e2e:world:pull
+    environment: c8y-ui-agent-world
+e2e:
+  env:
+    # test/config/base.config.ts reads the app's URL from here; {devUrl} is the run's dev server.
+    C8Y_CYPRESS_URL: "{devUrl}"
