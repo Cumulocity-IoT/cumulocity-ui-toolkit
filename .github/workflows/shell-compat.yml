@@ -255,7 +255,7 @@ jobs:
               | "\n<details><summary>\(.plugin): requests the mock does not emulate</summary>\n\n```\n\(.gaps | join("\n"))\n```\n</details>"' results.json
             echo
             echo "A request the mock does not emulate may be what failed (a mock gap the new cockpit runs into, not a plugin bug) — check those before fixing the plugin."
-            echo "Add the \`agent:fix\` label to hand this issue to the agentic issue loop."
+            echo "Add the \`agent:fix\` label to hand this issue to the C8Y UI Agent."
           } > body.md
           cat body.md >> "$GITHUB_STEP_SUMMARY"
           echo "failed=$failed" >> "$GITHUB_OUTPUT"
