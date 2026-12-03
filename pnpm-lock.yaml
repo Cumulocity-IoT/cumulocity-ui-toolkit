@@ -25,7 +25,7 @@ overrides:
   cypress: '-'
   globals: 14.0.0
 
-pnpmfileChecksum: sha256-7wb5hIGF2IxY2fCcBiSczUzFL7YTp78jrFPBlQlLY7Q=
+pnpmfileChecksum: sha256-D1HAZeZ5dxgQBnd56RcNaLx+1gNoErBhy+Y7occzELE=
 
 importers:
 

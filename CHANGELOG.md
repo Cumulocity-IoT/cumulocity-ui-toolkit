@@ -5,6 +5,7 @@
 - **operations-widget**: a form or confirmation closed with Esc while sending no longer closes the next one, and its button stays pending, so no second send (e2e tests with held requests).
 - **energy-consumption-widget**: an older range's measurements that answer last are dropped (unit tests with overlapping fetches).
 - **layered-map-widget**: alarm and event polling no longer renames markers from the alarms' or events' source names, which may be the names stored when they were raised; names come from the inventory.
+- **SDK skills and `.pnpmfile.cjs`** (review comments): the copied `building-mock-worlds` and `developing-ui` skills use this repository's commands, Playwright and lazy widget registration instead of the SDK app template's; the pnpmfile no longer claims an after-install license check that does not run here. `AGENTS.md` lists the patches to keep after `c8y-ui skills .`.
 - **navigation-and-search e2e**: the permanent-filter test arranges its critical alarms itself. CI pulls the live world for each run, and with a critical alarm below every branch the filter hid nothing (`Hides 0 of 48 assets`).
 
 ## 2026.12.03 — Playwright branch merged with main

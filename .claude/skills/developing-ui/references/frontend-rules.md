@@ -73,10 +73,12 @@ Checked with the `checking-accessibility` skill (lint, axe on the mock, keyboard
 ## Security
 
 - Device and asset data is untrusted: render with `{{ }}`, never `[innerHTML]` with unsanitized values.
-- No internal hostnames or credentials in client code; tests use `Cypress.env()`.
+- No internal hostnames or credentials in client code; tests get them from the environment through the Playwright
+  fixtures (`test/playwright.config.ts`, `C8Y_*` set by `pnpm run e2e:mock`).
 
 ## Code hygiene
 
 - No `console.log` / `console.debug` left behind (`console.error` in caught exceptions is fine).
 - Methods over ~40 lines are split; no commented-out code.
-- New features get unit tests where logic is non-trivial, and a Cypress spec for the user flow.
+- New features get unit tests where logic is non-trivial, and a Playwright spec for the user flow
+  (`test/playwright/<plugin>[-<area>].spec.ts`, `write-e2e-cumulocity-playwright-test` skill).

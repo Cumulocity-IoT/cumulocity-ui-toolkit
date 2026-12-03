@@ -49,7 +49,7 @@ description and the list from step 1 — it writes and checks the file without f
 ## 3. Check
 
 ```sh
-pnpm world:check
+pnpm -C test exec c8y-ui world check   # this repository: the world and c8y-ui.json live in test/
 ```
 
 Fix every error. Warnings name real rendering problems (a widget without time range, a data point without data,
@@ -59,7 +59,7 @@ invalid email) is an error with the item's path, e.g. `alarms[1]`.
 
 ## 4. Look at it
 
-With `pnpm start` running, the mock reloads the world on save and publishes what changed to realtime subscribers
+With `pnpm run dev <plugin>` running, the mock reloads the world on save and publishes what changed to realtime subscribers
 (widgets that subscribe update; lists that poll catch up on their refresh, measurements after a page reload). Open the dashboard (group: `#/group/<id>`, device:
 `#/device/<id>`) and confirm every widget shows data — use the Playwright MCP to screenshot when available.
 `pnpm exec c8y-ui mock` alone serves the cockpit at `http://localhost:8111/apps/cockpit/` without the app.
@@ -80,8 +80,9 @@ sugar. Measurements are left out of the export unless `--measurements`; keep usi
 
 ## Rules
 
-- Data goes into the world, never into components, services or Cypress intercepts.
-- Run `pnpm world:check` after every change; zero errors before handing over.
+- Data goes into the world, never into components, services or `page.route` stubs.
+- Run `pnpm -C test exec c8y-ui world check` after every change; zero errors before handing over.
 - Do not invent widget config keys: use `references/widgets.md`, or export a widget configured in the UI.
-- Tests that need a special state load their own world (`cy.loadWorld('worlds/<name>.json')` from
-  `cypress/fixtures/`) instead of changing the shared one.
+- Tests that need a special state load their own world through the Playwright `mock` fixture
+  (`await mock.loadWorld(world)`) instead of changing the shared one, and load the original back afterwards
+  (`restoreWorld(mock)` in `afterEach`, as `test/playwright/support/availability.ts` does).

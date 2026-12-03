@@ -4,7 +4,7 @@ description: >-
   Step 3 (BUILD) of building a Cumulocity Web SDK app. Use for any UI work in a Web SDK app or plugin — planning or
   implementing a widget, view, tab, navigator entry, form, modal, data grid, service or hook: look the Web SDK up in
   the c8y-web-sdk-knowledge MCP first (Codex docs, @c8y/* types, tutorial samples, REST API), reuse platform
-  components, then build and verify the result on the mock with `pnpm start`.
+  components, then build and verify the result on the mock with `pnpm run dev <plugin>` and `pnpm run e2e:mock <plugin>`.
 ---
 
 # Developing UI with the Web SDK
@@ -35,10 +35,12 @@ Use a platform component whenever one exists (`c8y-data-grid`, `c8y-form-group`,
 A plugin contributes through hooks and providers in its module/`index.ts` (exported in `cumulocity.config.ts`):
 `hookNavigator`, `hookRoute`, `hookTab`, `hookAction`, `hookActionBar`, `hookWidget`, `hookComponent`,
 `hookBreadcrumb`, … — look the exact signature up (`resolve_symbol`). New exports go into
-`cumulocity.config.ts` → `runTime.exports`; the dev server picks them up after a restart of `pnpm start`.
+`cumulocity.config.ts` → `runTime.exports`; the dev server picks them up after a restart of `pnpm run dev <plugin>`.
 
 Widgets: a view component plus a config component, registered with `hookWidget` (id, label, description,
-`component`, `configComponent`, `data: { settings: { noDeviceTarget, … } }`). Add the widget's id to
+`loadComponent: () => import('./my-widget.component').then((m) => m.MyWidgetComponent)`, `loadConfigComponent` the
+same way, `data: { settings: { noDeviceTarget, … } }`): lazy, never the static `component` / `configComponent`
+(see `packages/operations-widget/src/app/index.ts`). Add the widget's id to
 `c8y-ui.json` → `widgets`, and put a dashboard using it into the world (`building-mock-worlds`).
 
 ## 3. Data comes from the platform API
@@ -57,14 +59,14 @@ user-visible string through `translate`, design tokens instead of colors, WCAG 2
 ## 5. Verify on the mock
 
 ```sh
-pnpm dev:vite                  # mock + Vite with hot reload (plugins): template/style edits update in place
-pnpm start                     # mock + the devkit dev server (what production builds use); check here before handing over
-pnpm exec ng build             # must compile without errors
-pnpm lint                      # no errors; fix warnings you introduced (pnpm lint:fix, pnpm format)
+pnpm run dev <plugin>          # mock + Vite with hot reload: template/style edits update in place
+pnpm run e2e:mock <plugin>     # mock + the devkit dev server (what production builds use) and the plugin's Playwright suite
+pnpm run build:<plugin>        # must compile without errors
+pnpm run lint                  # no errors; fix warnings you introduced (pnpm run lint:fix)
 ```
 
-Iterate on templates and styles with `pnpm dev:vite` (no `vite.config.ts`? `pnpm exec c8y-ui vite setup`). It compiles
-with OXC instead of the devkit's webpack, so confirm the finished feature once with `pnpm start` and `ng build`.
+Iterate on templates and styles with `pnpm run dev <plugin>`. It compiles with OXC instead of the devkit's webpack,
+so confirm the finished feature once with `pnpm run e2e:mock <plugin>` and `pnpm run build:<plugin>`.
 `NG0912` component-ID warnings in the console under Vite are expected (`node_modules/@cumulocity-iot/ui-sdk/docs/hot-reload.md`).
 
 Open the feature in the browser (Playwright MCP when available): it renders, uses world data, has no console errors
@@ -84,7 +86,7 @@ Then: `writing-e2e-tests` for the user flow, `checking-accessibility` for a new 
 ## Done when
 
 - [ ] Web SDK looked up first (step 1); platform components reused where one exists
-- [ ] `pnpm exec ng build` compiles and `pnpm lint` has no errors
+- [ ] `pnpm run build:<plugin>` compiles and `pnpm run lint` has no errors
 - [ ] Feature checked in the browser on the mock, in every state, without console errors or `mock 404/501`
 - [ ] Each new view, widget, widget configuration, modal or form, or one whose template or styles changed, has an axe test in the
       a11y spec that passes (`checking-accessibility`; without e2e tests: lint and the keyboard walk)
