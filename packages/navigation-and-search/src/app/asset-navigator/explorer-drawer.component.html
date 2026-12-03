@@ -109,13 +109,16 @@
         <span class="ps-drawer__path-sep">›</span>
         <span>{{ pathSegments()[pathSegments().length - 2] }}</span>
         <span class="ps-drawer__path-sep">›</span>
-        <span class="ps-drawer__path-last">{{ pathSegments()[pathSegments().length - 1] }}</span>
+        <span class="ps-drawer__path-last" data-cy="navigation-and-search--path-last">{{ pathSegments()[pathSegments().length - 1] }}</span>
       } @else {
         @for (segment of pathSegments(); track $index) {
           @if ($index > 0) {
             <span class="ps-drawer__path-sep">›</span>
           }
-          <span [class.ps-drawer__path-last]="$index === pathSegments().length - 1">{{ segment }}</span>
+          <span
+            [class.ps-drawer__path-last]="$index === pathSegments().length - 1"
+            [attr.data-cy]="$index === pathSegments().length - 1 ? 'navigation-and-search--path-last' : null"
+          >{{ segment }}</span>
         }
       }
     </nav>
@@ -139,6 +142,7 @@
         type="button"
         data-cy="navigation-and-search--settings-open"
         [class.active]="settingsOpen()"
+        [attr.data-state]="settingsOpen() ? 'open' : 'closed'"
         [attr.aria-haspopup]="'dialog'"
         [attr.aria-label]="'Navigation and search settings' | translate"
         [attr.title]="'Navigation and search settings' | translate"

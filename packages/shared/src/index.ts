@@ -4,6 +4,7 @@ export type * from './models/dtm.model';
 // Components
 export * from './components/alarm-icon/alarm-icon.component';
 export * from './components/auto-refresh/ps-auto-refresh.component';
+export * from './components/pending-action/pending-action.directive';
 export * from './components/domain-object-editor/domain-model-editor.component';
 export * from './components/query-display/ps-query-display.component';
 export * from './components/query-display/query-validator';

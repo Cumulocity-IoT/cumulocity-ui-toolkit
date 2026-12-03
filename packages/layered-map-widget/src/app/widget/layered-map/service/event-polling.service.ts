@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { EventService } from '@c8y/client';
-import { type Observable } from 'rxjs';
+import type { Observable } from 'rxjs';
 import { normalizeQueryFilter } from '~components/_formly-fields/query-forms/formly-query-blocks';
 import {
   isQueryLayerConfig,

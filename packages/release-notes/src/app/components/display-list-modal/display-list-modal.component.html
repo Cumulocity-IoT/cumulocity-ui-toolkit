@@ -8,13 +8,17 @@
 <div class="modal-body">
   <c8y-list-group>
     @for (release of releaseNotes; track release.id) {
-      <c8y-li data-cy="release-notes-display--item">
+      <c8y-li data-cy="release-notes-display--item" [attr.data-version]="release.version">
         <header>
-          <span>{{ release.version }}</span>
+          <span data-cy="release-notes-display--version">{{ release.version }}</span>
           <time>{{ release.publicationTime | c8yDate: 'shortDate' }}</time>
         </header>
 
-        <div class="release-body" [innerHtml]="release.body | markdownToHtml | async"></div>
+        <div
+          class="release-body"
+          [innerHtml]="release.body | markdownToHtml | async"
+          data-cy="release-notes-display--body"
+        ></div>
       </c8y-li>
     } @empty {
       <c8y-li>

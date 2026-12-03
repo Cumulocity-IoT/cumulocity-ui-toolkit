@@ -181,7 +181,7 @@
         </small>
       }
 
-      <ul class="actions">
+      <div class="actions">
         @if (reminder.status === reminderStatus.active) {
           <button
             class="btn btn-xs btn-hollow btn-success"
@@ -215,7 +215,7 @@
             <i [c8yIcon]="'bell'"></i>
           </button>
         }
-      </ul>
+      </div>
     </header>
 
     <p data-cy="reminder--text">

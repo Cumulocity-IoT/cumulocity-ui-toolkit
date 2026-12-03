@@ -36,12 +36,16 @@
         <!-- actions: edit -->
         <c8y-li-action (click)="edit(release)">
           <i [c8yIcon]="'pencil'"></i>
-          <span data-cy="release-notes-admin--edit" translate>Edit</span>
+          <span data-cy="release-notes-admin--edit" [attr.data-version]="release.version" translate>Edit</span>
         </c8y-li-action>
         <!-- actions: (un-)publish -->
         <c8y-li-action (click)="publish(release, !release.published)">
           <i [c8yIcon]="release.published ? 'times' : 'check'"></i>
-          <span data-cy="release-notes-admin--publish" translate>
+          <span
+            data-cy="release-notes-admin--publish"
+            [attr.data-version]="release.version"
+            translate
+          >
             @if (release.published) {
               Unpublish
             } @else {
@@ -52,7 +56,7 @@
         <!-- actions: delete -->
         <c8y-li-action (click)="delete(release)">
           <i [c8yIcon]="'trash'"></i>
-          <span data-cy="release-notes-admin--delete" translate>Delete</span>
+          <span data-cy="release-notes-admin--delete" [attr.data-version]="release.version" translate>Delete</span>
         </c8y-li-action>
       </c8y-li>
     } @empty {

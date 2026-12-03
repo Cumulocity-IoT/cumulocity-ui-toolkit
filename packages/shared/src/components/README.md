@@ -4,6 +4,37 @@
 
 TODO: Add image here
 
+## Pending Action
+
+A button that runs an async action and shows it (Codex: feedback patterns, button pending state). While the action's
+promise is pending, the button is disabled and carries `btn-pending` and `aria-busy="true"`, so a double click sends
+once. It is active again when the promise settles; a rejection goes to Angular's `ErrorHandler`, so catch it in the
+action to show an alert. The button's own `[disabled]` (an invalid form) still applies.
+
+```HTML
+<button
+  class="btn btn-primary"
+  [psPendingAction]="save"
+  [disabled]="form.invalid"
+  #saving="psPendingAction"
+>
+  {{ saving.pending() ? 'Saving…' : 'Save' }}
+</button>
+```
+
+```typescript
+imports: [PendingActionDirective], // from '~components/pending-action/pending-action.directive'
+
+// a function, not a call: an arrow function field keeps `this`
+readonly save = async (): Promise<void> => {
+  await this.inventory.update(this.model);
+  this.modalRef.hide(); // close a modal after the request, not before it
+};
+```
+
+Do not name the field like a template reference variable of the same template (`#confirm` and `confirm`): the
+template reference wins.
+
 ## Auto Refresh
 
 <img src="auto-refresh/example.png" width="630" />

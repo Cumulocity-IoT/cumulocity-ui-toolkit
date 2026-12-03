@@ -1,6 +1,6 @@
 <div class="card-header separator flex-no-shrink">
   <i class="m-r-8" c8yIcon="cog" aria-hidden="true"></i>
-  <span class="h4 card-title" id="drawerTitle">{{
+  <span class="h4 card-title" id="drawerTitle" data-cy="navigation-and-search--settings-title">{{
     'Navigation and search settings' | translate
   }}</span>
 </div>
@@ -41,7 +41,7 @@
       <i class="m-r-4" c8yIcon="filter" aria-hidden="true"></i>
       {{ 'Tree filter' | translate }}
       @if (filterActive()) {
-        <span class="badge badge-info m-l-4">{{ filterCount() }}</span>
+        <span class="badge badge-info m-l-4" data-cy="navigation-and-search--settings-tab-filter-count">{{ filterCount() }}</span>
       }
     </button>
   </li>
@@ -227,7 +227,12 @@
         role="tablist"
       >
         @for (row of rows(); track row.depth) {
-          <div class="ps-settings__row" role="presentation">
+          <div
+            class="ps-settings__row"
+            role="presentation"
+            data-cy="navigation-and-search--settings-level-row"
+            [attr.data-depth]="row.depth"
+          >
             <span class="ps-settings__depth text-muted">
               {{ 'Level {{ n }}' | translate: { n: row.depth + 1 } }}
             </span>
@@ -256,7 +261,12 @@
             </div>
           </div>
         }
-        <div class="ps-settings__row" role="presentation">
+        <div
+          class="ps-settings__row"
+          role="presentation"
+          data-cy="navigation-and-search--settings-level-row"
+          data-depth="other"
+        >
           <span class="ps-settings__depth text-muted">{{ 'Other' | translate }}</span>
           <div class="ps-settings__chips">
             @for (level of levels().elsewhere; track level.type) {

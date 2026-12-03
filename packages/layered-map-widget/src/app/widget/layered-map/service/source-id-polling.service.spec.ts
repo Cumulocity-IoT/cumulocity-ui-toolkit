@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { type IManagedObject, InventoryService } from '@c8y/client';
-import { type MyLayer, type QueryLayerConfig } from '../layered-map-widget.model';
+import { MyLayer, type QueryLayerConfig } from '../layered-map-widget.model';
 import { SourceIdPollingService } from './source-id-polling.service';
 
 /** Concrete subclass so the shared delta logic can be exercised directly. */
@@ -20,10 +20,12 @@ class TestPollingService extends SourceIdPollingService {
 }
 
 function makeLayer(deviceIds: string[]): MyLayer {
-  return {
-    devices: [...deviceIds],
-    config: { type: 'Alarm' } as QueryLayerConfig,
-  } as unknown as MyLayer;
+  const layer = new MyLayer();
+
+  layer.devices = [...deviceIds];
+  layer.config = { type: 'Alarm' } as QueryLayerConfig;
+
+  return layer;
 }
 
 function mo(id: string): IManagedObject {

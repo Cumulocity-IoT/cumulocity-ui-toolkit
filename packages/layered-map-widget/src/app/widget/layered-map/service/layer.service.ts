@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import { type IManagedObject } from '@c8y/client';
+import type { IManagedObject } from '@c8y/client';
 import { FeatureGroup, type LatLng, latLng, Marker } from 'leaflet';
 import { has, isEmpty, set } from 'lodash';
 import {
@@ -50,19 +50,10 @@ export class LayerService {
       warning?: number;
     }
   ) {
-    let classNames = '';
-
-    if (status.critical) {
-      classNames = `status critical`;
-    } else if (status.major) {
-      classNames = 'status major';
-    } else if (status.minor) {
-      classNames = 'status minor';
-    } else if (status.warning) {
-      classNames = 'status warning';
-    } else {
-      classNames = '';
-    }
+    const severity = (['critical', 'major', 'minor', 'warning'] as const).find(
+      (level) => status?.[level]
+    );
+    const classNames = severity ? `status ${severity}` : '';
 
     const marker = layer.markerCache.get(deviceId);
 
@@ -70,17 +61,30 @@ export class LayerService {
       return;
     }
 
-    const icon = this.markerIconService.getIcon(layer.config.icon, classNames);
+    // A device with an active alarm takes the platform's color of its highest severity (`.status.<severity>`): no
+    // inline color and no `text-primary` (`!important`) over it. Without one, the marker looks like any other.
+    const look = this.markerLook(layer);
+    const icon = severity
+      ? this.markerIconService.getIcon(layer.config.icon, classNames, null, {
+          deviceId,
+          status: severity,
+        })
+      : this.markerIconService.getIcon(layer.config.icon, look.classNames, look.color, {
+          deviceId,
+        });
 
     marker.setIcon(icon);
   }
 
   updateManagedObjects(mos: IManagedObject[], layer: MyLayer): void {
     for (const mo of mos) {
+      this.rememberName(mo, layer);
+      const marker = this.updatePosition(layer, mo.id, mo['c8y_Position'] as Position | undefined);
+
+      // after the position: a device's first position creates its marker
       if (isQueryLayerConfig(layer.config) && layer.config.type === 'Alarm') {
         this.updateMarkerIcon(mo.id, layer, mo['c8y_ActiveAlarmsStatus'] as AlarmStatus);
       }
-      const marker = this.updatePosition(layer, mo.id, mo['c8y_Position'] as Position | undefined);
 
       if (marker) {
         this.popupService.getPopupComponent(marker)?.onUpdate(mo);
@@ -91,6 +95,7 @@ export class LayerService {
   updatePollingDelta(delta: PollingDelta, layer: MyLayer): void {
     for (const d of delta.add) {
       layer.devices.push(d.id);
+      this.rememberName(d, layer);
 
       if (has(d, 'c8y_Position') && !isEmpty(d.c8y_Position)) {
         this.updatePosition(layer, d.id, d.c8y_Position as Position | undefined);
@@ -103,6 +108,7 @@ export class LayerService {
 
     for (const toDeleteId of delta.remove) {
       layer.devices = layer.devices.filter((id) => id !== toDeleteId);
+      layer.names.delete(toDeleteId);
 
       if (layer.coordinates.has(toDeleteId)) {
         layer.coordinates.delete(toDeleteId);
@@ -116,6 +122,10 @@ export class LayerService {
         layer.markerCache.delete(toDeleteId);
       }
     }
+
+    for (const { id, name } of delta.renamed) {
+      this.rememberName({ id, name }, layer);
+    }
   }
 
   /**
@@ -126,6 +136,7 @@ export class LayerService {
   tearDown(layers: MyLayer[]): void {
     for (const layer of layers) {
       layer.markerCache.forEach((marker) => this.popupService.destroyPopup(marker));
+      layer.names.clear();
       layer.group.clearLayers();
       layer.markerCache.clear();
       layer.coordinates.clear();
@@ -169,6 +180,8 @@ export class LayerService {
 
   private responseHandlerForType(type: string, devices: IManagedObject[], layer: MyLayer) {
     layer.devices = devices.map((d) => d.id);
+    // a layer shown again after it was hidden is loaded again while its markers are kept: rename them
+    devices.forEach((d) => this.rememberName(d, layer));
 
     if (type === 'Alarm') {
       devices.forEach((d) => {
@@ -183,18 +196,48 @@ export class LayerService {
     }
   }
 
-  private createMarker(deviceId: string, coordinate: LatLng, layer: MyLayer) {
+  /**
+   * Keeps the device's name with the layer and, when the layer already shows the device, renames its marker. Per
+   * layer, not in this root service: a device two widgets show keeps its name when one of them is closed.
+   */
+  private rememberName(mo: { id: string; name?: unknown }, layer: MyLayer): void {
+    if (typeof mo.name !== 'string') {
+      return;
+    }
+
+    layer.names.set(mo.id, mo.name);
+    const marker = layer.markerCache.get(mo.id);
+
+    if (marker && marker.options.title !== mo.name) {
+      // Leaflet reads `options.title` only when it creates the icon element: update both
+      marker.options.title = mo.name;
+      marker.getElement()?.setAttribute('title', mo.name);
+    }
+  }
+
+  /** The layer's marker color, or the `text-primary` fallback when it has none configured. */
+  private markerLook(layer: MyLayer): { color: string; classNames: string } {
     const hasCustomColor = !!layer.config.color?.length;
-    const color = hasCustomColor ? layer.config.color : '#ffffff';
+
     // `.text-primary` sets its colour with `!important`, which overrides the inline
     // colour and would force every marker to the brand colour. Only use it as a
     // fallback when no custom colour is configured.
-    const classNames = hasCustomColor ? '' : 'text-primary';
-    const icon = this.markerIconService.getIcon(layer.config.icon, classNames, color);
+    return hasCustomColor
+      ? { color: layer.config.color, classNames: '' }
+      : { color: '#ffffff', classNames: 'text-primary' };
+  }
+
+  private createMarker(deviceId: string, coordinate: LatLng, layer: MyLayer) {
+    const { classNames, color } = this.markerLook(layer);
+    const icon = this.markerIconService.getIcon(layer.config.icon, classNames, color, {
+      deviceId,
+    });
     const popup = this.popupService.getPopup({ deviceId, layer });
 
     const marker = new Marker(coordinate, {
       icon,
+      // the accessible name of the marker (Leaflet renders it as a button): WCAG 4.1.2
+      title: layer.names.get(deviceId) ?? deviceId,
     });
 
     marker.bindPopup(popup.html, {

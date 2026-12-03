@@ -5,7 +5,7 @@ import {
   type OnBeforeSave,
 } from '@c8y/ngx-components';
 import { gettext } from '@c8y/ngx-components/gettext';
-import { type IManagedObject } from '@c8y/client';
+import type { IManagedObject } from '@c8y/client';
 import { Component, inject, Input, type OnInit } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ApplicationAvailabilityService } from '~services/application-availability.service';

@@ -1,25 +1,27 @@
-import { Component, inject, Input, type TemplateRef } from '@angular/core';
-import { type IOperation } from '@c8y/client';
+import { Component, inject, Input, type TemplateRef, viewChild } from '@angular/core';
+import type { IOperation } from '@c8y/client';
 import { AlertService, CoreModule } from '@c8y/ngx-components';
-import {
-  type OperationButtonConfig,
-  type OperationParamConfig,
-  type OperationWidgetConfig,
+import type {
+  OperationButtonConfig,
+  OperationParamConfig,
+  OperationWidgetConfig,
 } from '../../models/operations-widget-config.model';
 import { type BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { FormGroup } from '@angular/forms';
-import { type FormlyFieldConfig } from '@ngx-formly/core';
+import type { FormlyFieldConfig } from '@ngx-formly/core';
 import { OperationsWidgetService } from '../../services/operations-widget.service';
 import { ButtonInstanceComponent } from '../button-instance/button-instance.component';
 import { isToCreateIOperation } from '~helpers/domain-model-type.helper';
 import { removePlaceholders } from '~helpers/extract-placeholders';
 import { cloneDeep } from 'lodash';
+import { PendingActionDirective } from '~components/pending-action/pending-action.directive';
+import { take } from 'rxjs';
 @Component({
   selector: 'c8y-operations-widget',
   templateUrl: './operations-widget.component.html',
   styleUrls: ['./operations-widget.component.scss'],
   standalone: true,
-  imports: [CoreModule, ButtonInstanceComponent],
+  imports: [CoreModule, ButtonInstanceComponent, PendingActionDirective],
   providers: [OperationsWidgetService],
 })
 export class OperationsWidgetComponent {
@@ -38,22 +40,38 @@ export class OperationsWidgetComponent {
   previewPayload: string = '';
   payloadData: Record<string, unknown> = {};
 
-  async sendOperation() {
-    this.modalRef.hide();
+  private readonly operationModal = viewChild.required<TemplateRef<unknown>>('operationModal');
 
+  /** The send the open form started, if any: its widget button stays pending until it is done. */
+  private formSend?: Promise<void>;
+
+  /** The form's Send: the modal stays open, with Send pending, until the operation is created. */
+  readonly sendOperation = async (): Promise<void> => {
+    // this form, not `modalRef` at the end: Esc may have closed it meanwhile and another button opened its own
+    const ref = this.modalRef;
     const button = this.selectedButton;
+    const payload = this.payloadData;
 
-    // The modal can only be opened from a button, so this is defensive only.
-    if (!button) {
-      return;
-    }
+    this.formSend = (async () => {
+      // The modal can only be opened from a button, so this is defensive only.
+      if (!button) return;
 
-    if (isToCreateIOperation(this.payloadData)) {
-      await this.operationsWidgetService.createOperation(button, this.payloadData);
-    } else {
-      this.alertService.danger('No valid Operation!', button.operationValue);
-    }
-  }
+      if (isToCreateIOperation(payload)) {
+        await this.operationsWidgetService.createOperation(button, payload);
+      } else {
+        this.alertService.danger('No valid Operation!', button.operationValue);
+      }
+    })();
+    await this.formSend;
+    ref.hide();
+  };
+
+  /**
+   * A widget button: pending while it creates the operation; with a form, until the form is closed and the send it
+   * started is done (Esc closes the form while the operation is being created; no second send from the button).
+   */
+  readonly send = (button: OperationButtonConfig): Promise<void> =>
+    this.onButtonClick(button, this.operationModal());
 
   cancelOperation() {
     this.model = {};
@@ -82,7 +100,18 @@ export class OperationsWidgetComponent {
 
     if (button.fields?.length) {
       this.generateFormlyFields(button);
-      this.modalRef = this.modalService.show(template);
+      this.formSend = undefined;
+      const ref = this.modalService.show(template);
+
+      this.modalRef = ref;
+
+      if (ref.onHidden) {
+        const hidden = ref.onHidden;
+
+        await new Promise<void>((done) =>
+          hidden.pipe(take(1)).subscribe(() => done(this.formSend))
+        );
+      }
     } else {
       if (isToCreateIOperation(this.operationValue)) {
         await this.operationsWidgetService.createOperation(button, this.operationValue);

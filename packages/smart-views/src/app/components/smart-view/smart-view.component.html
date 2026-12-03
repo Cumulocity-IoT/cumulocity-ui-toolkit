@@ -34,6 +34,8 @@
               class="label text-12 btn-default m-r-4 label-info no-link"
               [routerLink]="['/group', context.value]"
               [title]="context.item.name ?? context.value"
+              [attr.data-id]="context.value"
+              data-cy="smart-views--view-asset-link"
             >
               {{ context.item.name ?? context.value }}
             </a>

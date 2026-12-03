@@ -1,5 +1,12 @@
 # Navigation and Search Plugin Changelog
 
+## 1.3.1
+
+### Bug Fixes
+
+- The asset tree no longer points `aria-activedescendant` at a row the virtual scroll has not rendered (WCAG 4.1.2).
+- Search results: the group labels no longer break the listbox structure, and the active result's highlighted match and breadcrumb keep 4.5:1 contrast (WCAG 1.3.1, 1.4.3).
+
 ## 1.3.0
 
 ### Features

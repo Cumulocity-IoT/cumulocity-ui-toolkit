@@ -13,12 +13,12 @@
         data-cy="navigation-and-search--rollupcfg-field"
         [attr.data-rollup-id]="fieldId(field)"
       >
-        <i class="ps-rollupcfg__grip text-muted" cdkDragHandle c8yIcon="drag" aria-hidden="true"></i>
+        <i class="ps-rollupcfg__grip text-muted" data-cy="navigation-and-search--rollupcfg-grip" cdkDragHandle c8yIcon="drag" aria-hidden="true"></i>
         <span class="ps-rollupcfg__label text-truncate">{{ rollups.labelOf(field) | translate }}</span>
         @if (fieldId(field) === set().badge) {
           <span class="label label-info" [attr.title]="'Shown on the tree row' | translate">{{ 'Badge' | translate }}</span>
         }
-        <span class="ps-rollupcfg__value text-muted text-truncate">{{ valueOf(field) }}</span>
+        <span class="ps-rollupcfg__value text-muted text-truncate" data-cy="navigation-and-search--rollupcfg-value">{{ valueOf(field) }}</span>
         <button
           class="btn-clean text-muted"
           type="button"
@@ -146,7 +146,7 @@
                 [value]="series()"
                 (input)="series.set($any($event.target).value.trim())"
               />
-              <datalist id="psRollupSeriesList">
+              <datalist id="psRollupSeriesList" data-cy="navigation-and-search--rollupcfg-series-list">
                 @for (option of seriesOptions(); track option) {
                   <option [value]="option"></option>
                 }

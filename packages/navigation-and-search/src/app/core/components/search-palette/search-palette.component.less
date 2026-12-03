@@ -45,8 +45,6 @@
 
   &:focus-within {
     border-color: var(--c8y-brand-primary);
-    // Pre-`color-mix` browsers keep the plain ring; both themes read it as focus.
-    box-shadow: 0 0 0 2px rgba(23, 118, 191, 0.35);
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--c8y-brand-primary) 35%, transparent);
   }
 }
@@ -134,8 +132,7 @@
     --ps-sev: var(--c8y-palette-status-info, #056ad6);
   }
 
-  // Selected: a wash of the severity plus a full-strength ring. Pre-`color-mix` browsers fall
-  // back to the platform's own selected chip, which is why `tag--default` is no longer needed.
+  // Selected: a wash of the severity plus a full-strength ring.
   &--on {
     box-shadow: inset 0 0 0 2px var(--ps-sev);
     background-color: color-mix(in srgb, var(--ps-sev) 16%, transparent);
@@ -222,8 +219,12 @@
   // Hover moves the selection, so the active state is the only highlight needed; a separate
   // hover colour would let two rows look chosen at once.
   &--active {
-    background-color: rgba(23, 118, 191, 0.12);
-    background-color: color-mix(in srgb, var(--c8y-brand-primary) 12%, transparent);
+    // 8 %, not more: the highlighted match and the muted breadcrumb keep 4.5:1 on it (WCAG 1.4.3)
+    background-color: color-mix(in srgb, var(--c8y-brand-primary) 8%, transparent);
+
+    .text-muted {
+      color: inherit !important;
+    }
   }
 
   &:focus-visible {

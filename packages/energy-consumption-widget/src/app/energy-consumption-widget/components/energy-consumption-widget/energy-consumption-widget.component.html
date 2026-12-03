@@ -5,7 +5,7 @@
 } @else {
   @if (config.exposeRangeSelect) {
     <header>
-      <select [(ngModel)]="dateRange" (change)="reload()">
+      <select [(ngModel)]="dateRange" (change)="reload()" [attr.aria-label]="'Date range' | translate">
         @for (range of dateRangeSelect; track range.value) {
           <option [ngValue]="range.value">{{ range.label }}</option>
         }
@@ -13,7 +13,12 @@
     </header>
   }
 
-  <div class="chart-wrap">
+  <div
+    class="chart-wrap"
+    data-cy="energy-consumption-widget--chart"
+    [attr.data-state]="renderedBars === undefined ? 'pending' : 'rendered'"
+    [attr.data-bars]="renderedBars"
+  >
     <canvas #barCanvas> </canvas>
   </div>
 }

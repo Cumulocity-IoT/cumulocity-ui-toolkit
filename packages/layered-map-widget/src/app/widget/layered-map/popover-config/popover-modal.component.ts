@@ -3,12 +3,12 @@ import { AlertService, CommonModule, CoreModule, type ModalLabels } from '@c8y/n
 import { gettext } from '@c8y/ngx-components/gettext';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { Subject } from 'rxjs';
-import { type PopoverConfig } from '../layered-map-widget.model';
+import type { PopoverConfig } from '../layered-map-widget.model';
 import { FormGroup } from '@angular/forms';
-import { type FormlyFieldConfig } from '@ngx-formly/core';
+import type { FormlyFieldConfig } from '@ngx-formly/core';
 import { DomainModelEditorComponent } from '~components/domain-object-editor/domain-model-editor.component';
 import { type DtmAssetProperty, DtmService } from '~services/dtm.service';
-import { type ModalTab } from '~models/modal-tab.model';
+import type { ModalTab } from '~models/modal-tab.model';
 import { CollapseModule } from 'ngx-bootstrap/collapse';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 

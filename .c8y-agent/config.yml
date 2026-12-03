@@ -9,5 +9,5 @@ world:
     environment: c8y-ui-agent-world
 e2e:
   env:
-    # test/config/base.config.ts reads the app's URL from here; {devUrl} is the run's dev server.
-    C8Y_CYPRESS_URL: "{devUrl}"
+    # test/playwright.config.ts reads the app's URL from here; {devUrl} is the run's dev server.
+    C8Y_BASEURL: "{devUrl}"

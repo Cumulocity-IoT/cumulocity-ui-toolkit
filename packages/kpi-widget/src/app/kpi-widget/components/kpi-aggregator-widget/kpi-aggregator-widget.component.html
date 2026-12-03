@@ -7,16 +7,15 @@
       @if (paging.totalPages <= pageLimit) {
         <span
           class="text-muted"
-          data-cy="kpi-aggregator--paging"
           [tooltip]="'Current Page: ' + paging.currentPage + '\nTotal Pages: ' + paging.totalPages"
           [placement]="'bottom'"
+          data-cy="kpi-aggregator--paging"
         >
           ({{ paging.currentPage }}/{{ paging.totalPages }})
         </span>
       } @else {
         <span
           class="text-muted"
-          data-cy="kpi-aggregator--paging"
           [tooltip]="
             'Current Page: ' +
             paging.currentPage +
@@ -26,6 +25,7 @@
             paging.totalPages
           "
           [placement]="'bottom'"
+          data-cy="kpi-aggregator--paging"
         >
           ({{ paging.currentPage }}/{{ pageLimit }}|{{ paging.totalPages }})
         </span>
@@ -73,7 +73,12 @@
 <!-- manual load trigger -->
 @if (!config.runOnLoad && !timestampStart) {
   <div class="d-flex j-c-center p-16">
-    <button class="btn btn-primary" (click)="loadData()" type="button" data-cy="kpi-aggregator--load">
+    <button
+      class="btn btn-primary"
+      (click)="loadData()"
+      type="button"
+      data-cy="kpi-aggregator--load"
+    >
       {{ 'Load data' | translate }}
     </button>
   </div>
@@ -121,7 +126,9 @@
   }
   @if (config.showMeta && timestampEnd) {
     <div class="d-flex j-c-center m-t-16 p-b-8">
-      <small class="text-muted" data-cy="kpi-aggregator--duration">{{ 'Query duration' | translate }}: {{ duration }}</small>
+      <small class="text-muted" data-cy="kpi-aggregator--duration"
+        >{{ 'Query duration' | translate }}: {{ duration }}</small
+      >
     </div>
   }
 } @else {
@@ -136,7 +143,7 @@
   @if (assetGroups) {
     <ul class="bar-chart">
       @for (group of assetGroups; track group) {
-        <li data-cy="kpi-aggregator--bar">
+        <li [attr.data-label]="group.label" data-cy="kpi-aggregator--bar">
           <ng-template
             [ngTemplateOutlet]="barChartItemTemplateDefault"
             [ngTemplateOutletContext]="{ group: group }"
@@ -154,7 +161,9 @@
   <span data-cy="kpi-aggregator--bar-value">
     {{ group.value }}
     @if (config.percent) {
-      <span class="percent text-muted"> {{ (group.value / total) * 100 | number: '1.1-1' }}% </span>
+      <span class="percent" data-cy="kpi-aggregator--bar-percent">
+        {{ (group.value / total) * 100 | number: '1.1-1' }}%
+      </span>
     }
   </span>
   <div
@@ -179,12 +188,16 @@
     </thead>
     <tbody>
       @for (asset of assets; track asset.id) {
-        <tr>
+        <tr [attr.data-name]="asset.name" data-cy="kpi-aggregator--row">
           <td>
             @if (asset.c8y_IsDeviceGroup) {
-              <a [routerLink]="['/group', asset.id]">{{ asset.name }}</a>
+              <a [routerLink]="['/group', asset.id]" data-cy="kpi-aggregator--asset-link">{{
+                asset.name
+              }}</a>
             } @else {
-              <a [routerLink]="['/device', asset.id]">{{ asset.name }}</a>
+              <a [routerLink]="['/device', asset.id]" data-cy="kpi-aggregator--asset-link">{{
+                asset.name
+              }}</a>
             }
           </td>
           <td class="text-right">{{ asset.id }}</td>
@@ -204,4 +217,3 @@
     <canvas [data]="pieChartData" [type]="'pie'" [options]="pieChartOptions" baseChart> </canvas>
   </div>
 </ng-template>
-

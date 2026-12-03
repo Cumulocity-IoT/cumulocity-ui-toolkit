@@ -62,6 +62,35 @@ describe('SmartViewDatasourceService', () => {
     expect(pageCall.query).toContain('$orderby=name asc');
   });
 
+  it('counts the total without the column filters, so the footer shows "n of total"', async () => {
+    inventory.list.and.callFake((filter: Record<string, any>) =>
+      Promise.resolve({
+        data: [],
+        paging: { totalPages: filter.query.includes('Nordsee') ? 4 : 10 },
+      } as never)
+    );
+    const filtered: Column[] = [
+      { name: 'name', path: 'name', header: 'Name', filterable: true, filterPredicate: 'Nordsee' },
+    ];
+
+    const result = (await service.serverSideDataCallback({
+      columns: filtered,
+      searchText: '',
+      pagination: { pageSize: 30, currentPage: 1 },
+    } as DataSourceModifier)) as ServerSideDataResult;
+
+    const countQueries = inventory.list.calls
+      .allArgs()
+      .map(([f]) => f as Record<string, any>)
+      .filter((f) => f.pageSize === 1)
+      .map((f) => f.query as string);
+
+    expect(countQueries.length).toBe(2);
+    expect(countQueries.filter((q) => q.includes('Nordsee')).length).toBe(1);
+    expect(result.filteredSize).toBe(4);
+    expect(result.size).toBe(10);
+  });
+
   it('omits the search filter without search text', async () => {
     await service.serverSideDataCallback(modifier());
 

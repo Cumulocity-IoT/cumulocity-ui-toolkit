@@ -27,6 +27,9 @@ import type { DotSeverity } from './status-dot.model';
     class: 'ps-status-dot',
     '[class]': "'ps-status-dot ps-status-dot--' + severity()",
     '[class.ps-status-dot--unavailable]': 'unavailable()',
+    // For tests: the state the classes carry, as data attributes.
+    '[attr.data-severity]': 'severity()',
+    '[attr.data-unavailable]': 'unavailable()',
     '[attr.title]': 'description() || null',
     '[attr.aria-label]': 'description() || null',
     // With a description the dot carries meaning and is announced; without one it is decorative

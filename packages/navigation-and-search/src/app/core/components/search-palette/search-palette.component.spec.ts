@@ -16,6 +16,7 @@ import { SearchPaletteComponent } from './search-palette.component';
 interface PaletteInternals {
   term(): string;
   loading(): boolean;
+  candidates(): readonly { id: string }[];
   onTermInput(value: string): void;
   open(entry: { route: string[] }): void;
 }
@@ -91,6 +92,56 @@ describe('SearchPaletteComponent', () => {
     tick(SEARCH_DEBOUNCE_MS);
     flushMicrotasks();
 
+    expect(palette.loading()).toBeFalse();
+  }));
+
+  /** Makes `search` hand out one promise per call, resolved by the test; it ignores the abort signal like a slow network. */
+  function deferredSearches() {
+    const pending: ((results: { id: string }[]) => void)[] = [];
+
+    search.and.callFake(
+      () =>
+        new Promise((resolve) =>
+          pending.push((results) => resolve({ results, status: 'ok', truncated: false }))
+        )
+    );
+
+    return pending;
+  }
+
+  it('keeps the newer results when the older search answers last', fakeAsync(() => {
+    const answer = deferredSearches();
+    const palette = create();
+
+    palette.onTermInput('alpha');
+    tick(SEARCH_DEBOUNCE_MS);
+    palette.onTermInput('beta');
+    tick(SEARCH_DEBOUNCE_MS);
+    expect(answer.length).toBe(2);
+
+    answer[1]([{ id: 'b' }]);
+    flushMicrotasks();
+    answer[0]([{ id: 'a' }]);
+    flushMicrotasks();
+
+    expect(palette.candidates().map((result) => result.id)).toEqual(['b']);
+  }));
+
+  it('keeps the spinner on until the newest search answers, not a superseded one', fakeAsync(() => {
+    const answer = deferredSearches();
+    const palette = create();
+
+    palette.onTermInput('alpha');
+    tick(SEARCH_DEBOUNCE_MS);
+    palette.onTermInput('beta');
+    tick(SEARCH_DEBOUNCE_MS);
+
+    answer[0]([{ id: 'a' }]);
+    flushMicrotasks();
+    expect(palette.loading()).toBeTrue();
+
+    answer[1]([{ id: 'b' }]);
+    flushMicrotasks();
     expect(palette.loading()).toBeFalse();
   }));
 

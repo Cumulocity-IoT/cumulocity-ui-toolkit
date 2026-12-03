@@ -1,7 +1,7 @@
 # Code owners: GitHub requests their review on every pull request that changes
 # their files. The last matching line wins, so the catch-all comes first.
-# A plugin's owner also owns its e2e config (test/config/) and specs
-# (test/cypress/e2e/, as listed in that config). Packages without a clear owner
+# A plugin's owner also owns its Playwright specs: test/playwright/<plugin>.spec.ts
+# and <plugin>-<area>.spec.ts (test/scripts/specs.mts). Packages without a clear owner
 # (shared, smart-views, events-graph-widget) fall back to the UI Guild.
 #
 # Keep this file under .github/: the C8Y UI Agent cannot change anything here,
@@ -11,39 +11,39 @@
 
 # Dirk Peter
 /packages/energy-consumption-widget/                            @dirk-peter-c8y
-/test/config/energy-consumption-widget.config.ts                @dirk-peter-c8y
-/test/cypress/e2e/energy-consumption-widget.cy.ts               @dirk-peter-c8y
+/test/playwright/energy-consumption-widget.spec.ts              @dirk-peter-c8y
+/test/playwright/energy-consumption-widget-*.spec.ts            @dirk-peter-c8y
 /packages/kpi-widget/                                           @dirk-peter-c8y
-/test/config/kpi-widget.config.ts                               @dirk-peter-c8y
-/test/cypress/e2e/cumulocity-kpi-aggregator-widget-plugin*.cy.ts @dirk-peter-c8y
+/test/playwright/kpi-widget.spec.ts                             @dirk-peter-c8y
+/test/playwright/kpi-widget-*.spec.ts                           @dirk-peter-c8y
 /packages/operations-widget/                                    @dirk-peter-c8y
-/test/config/operations-widget.config.ts                        @dirk-peter-c8y
-/test/cypress/e2e/operations-widget-plugin.cy.ts                @dirk-peter-c8y
+/test/playwright/operations-widget.spec.ts                      @dirk-peter-c8y
+/test/playwright/operations-widget-*.spec.ts                    @dirk-peter-c8y
 /packages/release-notes/                                        @dirk-peter-c8y
-/test/config/release-notes.config.ts                            @dirk-peter-c8y
-/test/cypress/e2e/cumulocity-release-notes-plugin*.cy.ts        @dirk-peter-c8y
+/test/playwright/release-notes.spec.ts                          @dirk-peter-c8y
+/test/playwright/release-notes-*.spec.ts                        @dirk-peter-c8y
 /packages/reminder/                                             @dirk-peter-c8y
-/test/config/reminder.config.ts                                 @dirk-peter-c8y
-/test/cypress/e2e/cumulocity-reminder-plugin*.cy.ts             @dirk-peter-c8y
+/test/playwright/reminder.spec.ts                               @dirk-peter-c8y
+/test/playwright/reminder-*.spec.ts                             @dirk-peter-c8y
 
 # Christian Guether
 /packages/favorites-manager/                                    @CGuether
-/test/config/favorites-manager.config.ts                        @CGuether
-/test/cypress/e2e/favorites-manager-plugin.cy.ts                @CGuether
+/test/playwright/favorites-manager.spec.ts                      @CGuether
+/test/playwright/favorites-manager-*.spec.ts                    @CGuether
 /packages/kpi-trend-widget/                                     @CGuether
-/test/config/kpi-trend-widget.config.ts                         @CGuether
-/test/cypress/e2e/kpi-trend-widget.cy.ts                        @CGuether
+/test/playwright/kpi-trend-widget.spec.ts                       @CGuether
+/test/playwright/kpi-trend-widget-*.spec.ts                     @CGuether
 
 # Hendrik Näther
 /packages/index-db-cache/                                       @hnaether-c8y
-/test/config/index-db-cache.config.ts                           @hnaether-c8y
-/test/cypress/e2e/index-db-cache-plugin.cy.ts                   @hnaether-c8y
+/test/playwright/index-db-cache.spec.ts                         @hnaether-c8y
+/test/playwright/index-db-cache-*.spec.ts                       @hnaether-c8y
 /packages/layered-map-widget/                                   @hnaether-c8y
-/test/config/layered-map-widget.config.ts                       @hnaether-c8y
-/test/cypress/e2e/layered-map-widget-plugin.cy.ts               @hnaether-c8y
+/test/playwright/layered-map-widget.spec.ts                     @hnaether-c8y
+/test/playwright/layered-map-widget-*.spec.ts                   @hnaether-c8y
 /packages/navigation-and-search/                                @hnaether-c8y
-/test/config/navigation-and-search.config.ts                    @hnaether-c8y
-/test/cypress/e2e/navigation-and-search-*.cy.ts                 @hnaether-c8y
+/test/playwright/navigation-and-search.spec.ts                  @hnaether-c8y
+/test/playwright/navigation-and-search-*.spec.ts                @hnaether-c8y
 /packages/tenant-option-management/                             @hnaether-c8y
-/test/config/tenant-option-management.config.ts                 @hnaether-c8y
-/test/cypress/e2e/tenant-option-management-plugin.cy.ts         @hnaether-c8y
+/test/playwright/tenant-option-management.spec.ts               @hnaether-c8y
+/test/playwright/tenant-option-management-*.spec.ts             @hnaether-c8y

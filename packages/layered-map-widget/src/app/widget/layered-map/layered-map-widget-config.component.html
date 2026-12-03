@@ -74,7 +74,7 @@
           <input type="number" required placeholder="lat (required)" name="centerLat" data-cy="layered-map-config--center-lat" class="form-control" [(ngModel)]="config.manualCenter.lat" [disabled]="config.autoCenter" />
           <input type="number" required placeholder="lng (required)" name="centerLng" data-cy="layered-map-config--center-lng" class="form-control" [(ngModel)]="config.manualCenter.long" [disabled]="config.autoCenter" />
           <div class="input-group-btn">
-            <button container="body" placement="top" (click)="openCenterMapModal()" data-cy="layered-map-config--center-picker" class="btn btn-default" [disabled]="config.autoCenter">
+            <button container="body" placement="top" (click)="openCenterMapModal()" data-cy="layered-map-config--center-picker" class="btn btn-default" [disabled]="config.autoCenter" [attr.aria-label]="'Pick the center on a map' | translate" [title]="'Pick the center on a map' | translate">
               <i c8yIcon="target"></i>
             </button>
           </div>

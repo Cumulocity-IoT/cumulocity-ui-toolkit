@@ -16,9 +16,19 @@
     </label>
   </div>
 
-  <ul class="ps-treefilter__list" [class.ps-treefilter__list--off]="!config().enabled">
+  <ul
+    class="ps-treefilter__list"
+    data-cy="navigation-and-search--treefilter-list"
+    [class.ps-treefilter__list--off]="!config().enabled"
+    [attr.data-state]="config().enabled ? 'on' : 'off'"
+  >
     @for (condition of config().conditions; track $index; let i = $index) {
-      <li class="ps-treefilter__condition" data-cy="navigation-and-search--treefilter-condition">
+      <li
+        class="ps-treefilter__condition"
+        data-cy="navigation-and-search--treefilter-condition"
+        [attr.data-level]="condition.type"
+        [attr.data-kind]="condition.test.kind"
+      >
         <span class="ps-treefilter__joiner text-muted">{{ (i === 0 ? 'Show' : 'and') | translate }}</span>
 
         <div class="c8y-select-wrapper">

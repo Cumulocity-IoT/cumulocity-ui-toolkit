@@ -55,6 +55,7 @@
             type="checkbox"
             [checked]="cachingActive()"
             (change)="onActiveToggle($event)"
+            [attr.aria-label]="'Caching active' | translate"
             data-cy="index-db-cache--active-toggle"
           />
           <span></span>
@@ -76,6 +77,7 @@
             type="checkbox"
             [checked]="abortOnNavigation()"
             (change)="onAbortToggle($event)"
+            [attr.aria-label]="'Cancel requests on navigation' | translate"
             data-cy="index-db-cache--abort-toggle"
           />
           <span></span>
@@ -159,6 +161,10 @@
           <div
             class="progress-bar progress-bar-success"
             role="progressbar"
+            [attr.aria-label]="'Saved by the cache' | translate"
+            [attr.aria-valuenow]="savedPercent()"
+            aria-valuemin="0"
+            aria-valuemax="100"
             [style.width.%]="savedPercent()"
           ></div>
         </div>
@@ -178,6 +184,7 @@
           <button
             class="btn btn-xs btn-clean"
             tooltip="{{ 'Clear log' | translate }}"
+            [attr.aria-label]="'Clear log' | translate"
             (click)="clearLog()"
             data-cy="index-db-cache--clear-log"
             type="button"

@@ -3,11 +3,7 @@ import { type IManagedObject, InventoryService } from '@c8y/client';
 import { isEmpty } from 'lodash';
 import { EMPTY, from, type Observable, timer } from 'rxjs';
 import { catchError, exhaustMap, filter } from 'rxjs/operators';
-import {
-  type MyLayer,
-  type PollingDelta,
-  type QueryLayerConfig,
-} from '../layered-map-widget.model';
+import type { MyLayer, PollingDelta, QueryLayerConfig } from '../layered-map-widget.model';
 
 /** Inventory page size used when resolving source ids to managed objects. */
 const PAGE_SIZE = 100;
@@ -28,22 +24,19 @@ export abstract class SourceIdPollingService {
    */
   protected abstract fetchMatchingSourceIds(config: QueryLayerConfig): Promise<Set<string>>;
 
-  /** Emits only when the layer membership actually changed. */
+  /** Emits only when the layer membership changed. */
   protected createPollingFor(layer: MyLayer, interval: number): Observable<PollingDelta> {
     return timer(interval, interval).pipe(
       // Catching inside the projection keeps the outer timer alive: a failed
       // request skips this tick instead of terminating the polling for good.
       exhaustMap(() => from(this.checkForUpdates(layer)).pipe(catchError(() => EMPTY))),
-      filter((delta) => delta.add.length > 0 || delta.remove.length > 0)
+      filter((delta) => delta.add.length > 0 || delta.remove.length > 0 || delta.renamed.length > 0)
     );
   }
 
   /** Diffs the freshly matched source ids against the layer's current members. */
   protected async toPollingDelta(sources: Set<string>, layer: MyLayer): Promise<PollingDelta> {
-    const delta = {
-      add: new Array<IManagedObject>(),
-      remove: new Array<string>(),
-    };
+    const delta: PollingDelta = { add: [], remove: [], renamed: [] };
 
     const idsToAdd = [...sources].filter((source) => !layer.devices.includes(source));
 
@@ -53,6 +46,9 @@ export abstract class SourceIdPollingService {
 
     layer.devices.filter((id) => !sources.has(id)).forEach((id) => delta.remove.push(id));
 
+    // No renames from here: an alarm's or event's `source.name` may be the name stored with it, not the device's
+    // current one, and a renamed device would flip between both. Names come from the inventory (load, position
+    // updates, inventory polling).
     return delta;
   }
 
