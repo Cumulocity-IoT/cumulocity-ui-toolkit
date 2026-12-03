@@ -1,5 +1,9 @@
 # UI Toolkit Changelog
 
+## 2026.12.03 — code owners
+
+**Process**: `.github/CODEOWNERS` names an owner per plugin (its package, e2e config and specs), with the UI Guild as the catch-all for `shared`, `smart-views`, `events-graph-widget` and everything outside the packages. GitHub requests the owners' review on every pull request that changes their files (#138).
+
 ## 2026.12.02 — agentic issue loop removed
 
 **CI**: the agentic issue loop (`.github/workflows/agentic-issue-loop.yml`, `.github/agents/issue-loop.yaml`) is removed. The [C8Y UI Agent](https://github.com/Cumulocity-IoT/c8y-ui-agent) GitHub App replaces it; both start on the label `agent:fix`, so keeping the loop would start two agents on one issue. The loop's secrets `AGENT_GITHUB_PAT` and `C8Y_KNOWLEDGE_NPM_TOKEN` are no longer used.
