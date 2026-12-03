@@ -9,6 +9,7 @@ The Playwright e2e suite meets main's changes since 2026.11.30:
 - `test/package.json` has no `packageManager` of its own again: `test/` is a member of the root workspace and installs with the root's pnpm.
 - main's template linting (`.html` and inline templates, angular-eslint's accessibility rules) applies to this branch's templates as well.
 - `websocket-driver` is pinned to 0.8.2: GHSA-j7r2-xppq-m353 (high) was published against main's pin 0.8.1. The Cypress-only pins `systeminformation` and `joi` are dropped.
+- `security.yml` (zizmor) on main's `c8y-ui-agent.yml`: the reusable workflow is pinned to the commit of v0.9.2, and its `issue_comment` trigger is accepted on its line (only owners, members and collaborators start a run by comment; c8y-ui-agent docs/workflow.md).
 - `e2e:mock` treats a dev port that another program holds on all addresses (`*:9001`) as taken. Before, the run started anyway, and the browser's `localhost` could reach the other program (logins failed with 401).
 
 ## 2026.12.03 — one pnpm version
