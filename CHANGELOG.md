@@ -1,5 +1,9 @@
 # UI Toolkit Changelog
 
+## 2026.12.03 — approval for agent e2e runs
+
+**CI**: e2e jobs on the C8Y UI Agent's branches (`agent/*`) take the tenant credentials from the environment `e2e-agent`, which requires an approval, instead of `e2e`. The agent may change specs and `package.json` scripts, so its e2e runs no longer get the password before someone has looked at the change (#139). Other branches are unchanged.
+
 ## 2026.12.03 — code owners
 
 **Process**: `.github/CODEOWNERS` names an owner per plugin (its package, e2e config and specs), with the UI Guild as the catch-all for `shared`, `smart-views`, `events-graph-widget` and everything outside the packages. GitHub requests the owners' review on every pull request that changes their files (#138).

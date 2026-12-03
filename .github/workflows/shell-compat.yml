@@ -6,7 +6,8 @@
 # Each cockpit version is tested once per commit of main: a passing run leaves a cache marker, so later runs
 # skip until a newer release appears or main changes. Failing runs leave no marker and are retried daily.
 #
-# Uses the 'e2e' environment (windy-dev credentials for pulling the mock's world), like e2e-test.yml.
+# Uses the 'e2e' environment (windy-dev credentials for pulling the mock's world), like e2e-test.yml;
+# a manual run on an agent/* branch uses 'e2e-agent', which requires an approval.
 name: Shell compatibility
 
 on:
@@ -107,8 +108,9 @@ jobs:
     needs: detect
     if: needs.detect.outputs.run == 'true'
     runs-on: ubuntu-latest
-    # windy-dev credentials for pulling the mock's world
-    environment: e2e
+    # windy-dev credentials for pulling the mock's world. The C8Y UI Agent's branches (agent/*) get them
+    # from 'e2e-agent', which requires an approval first (#139); the agent cannot change .github/.
+    environment: ${{ startsWith(github.head_ref || github.ref_name, 'agent/') && 'e2e-agent' || 'e2e' }}
     strategy:
       fail-fast: false
       # every job pulls the world from windy-dev: keep the load on the tenant moderate
