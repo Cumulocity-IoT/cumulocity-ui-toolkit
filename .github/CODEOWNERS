@@ -1,0 +1,49 @@
+# Code owners: GitHub requests their review on every pull request that changes
+# their files. The last matching line wins, so the catch-all comes first.
+# A plugin's owner also owns its Playwright specs: test/playwright/<plugin>.spec.ts
+# and <plugin>-<area>.spec.ts (test/scripts/specs.mts). Packages without a clear owner
+# (shared, smart-views, events-graph-widget) fall back to the UI Guild.
+#
+# Keep this file under .github/: the C8Y UI Agent cannot change anything here,
+# and GitHub ignores a CODEOWNERS at the root or in docs/ while this one exists.
+
+*                                                               @Cumulocity-IoT/ui-guild
+
+# Dirk Peter
+/packages/energy-consumption-widget/                            @dirk-peter-c8y
+/test/playwright/energy-consumption-widget.spec.ts              @dirk-peter-c8y
+/test/playwright/energy-consumption-widget-*.spec.ts            @dirk-peter-c8y
+/packages/kpi-widget/                                           @dirk-peter-c8y
+/test/playwright/kpi-widget.spec.ts                             @dirk-peter-c8y
+/test/playwright/kpi-widget-*.spec.ts                           @dirk-peter-c8y
+/packages/operations-widget/                                    @dirk-peter-c8y
+/test/playwright/operations-widget.spec.ts                      @dirk-peter-c8y
+/test/playwright/operations-widget-*.spec.ts                    @dirk-peter-c8y
+/packages/release-notes/                                        @dirk-peter-c8y
+/test/playwright/release-notes.spec.ts                          @dirk-peter-c8y
+/test/playwright/release-notes-*.spec.ts                        @dirk-peter-c8y
+/packages/reminder/                                             @dirk-peter-c8y
+/test/playwright/reminder.spec.ts                               @dirk-peter-c8y
+/test/playwright/reminder-*.spec.ts                             @dirk-peter-c8y
+
+# Christian Guether
+/packages/favorites-manager/                                    @CGuether
+/test/playwright/favorites-manager.spec.ts                      @CGuether
+/test/playwright/favorites-manager-*.spec.ts                    @CGuether
+/packages/kpi-trend-widget/                                     @CGuether
+/test/playwright/kpi-trend-widget.spec.ts                       @CGuether
+/test/playwright/kpi-trend-widget-*.spec.ts                     @CGuether
+
+# Hendrik Näther
+/packages/index-db-cache/                                       @hnaether-c8y
+/test/playwright/index-db-cache.spec.ts                         @hnaether-c8y
+/test/playwright/index-db-cache-*.spec.ts                       @hnaether-c8y
+/packages/layered-map-widget/                                   @hnaether-c8y
+/test/playwright/layered-map-widget.spec.ts                     @hnaether-c8y
+/test/playwright/layered-map-widget-*.spec.ts                   @hnaether-c8y
+/packages/navigation-and-search/                                @hnaether-c8y
+/test/playwright/navigation-and-search.spec.ts                  @hnaether-c8y
+/test/playwright/navigation-and-search-*.spec.ts                @hnaether-c8y
+/packages/tenant-option-management/                             @hnaether-c8y
+/test/playwright/tenant-option-management.spec.ts               @hnaether-c8y
+/test/playwright/tenant-option-management-*.spec.ts             @hnaether-c8y

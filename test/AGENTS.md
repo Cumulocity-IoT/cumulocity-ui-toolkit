@@ -88,10 +88,13 @@ the plugin's specs. After a Web SDK bump it downloads the new cockpit on the nex
   measurements and alarms, the newest 50 events per source. It is pulled through go-c8y-cli: locally with your
   session (`C8Y_SESSION=~/.cumulocity/windy-dev…json`), in CI with `C8Y_HOST` / `C8Y_USER` / `C8Y_PASSWORD` from
   the `e2e` environment (`WINDY_C8Y_*`). Writes from tests stay in the mock until `mock.reset()`.
+- `e2e:mock` waits up to 30 s for the mock's and the dev server's ports to be free on `127.0.0.1`, `::1` and the wildcard addresses, and then fails. A program of your own on 9001 (another dev server, a local tool with `--port 9001`) makes it fail: run with `E2E_DEV_PORT=<other port>`.
 - Microservices, smart rules and Notifications 2.0 are not emulated — see the ui-sdk's `docs/mock.md` for what the
   mock answers, and `docs/playwright.md` for the fixtures and a Cypress-to-Playwright mapping.
 - CI: `e2e-test.yml` runs the suites of the plugins a PR changes; `shell-compat.yml` runs every plugin that has a
   spec (`playwright/<plugin>.spec.ts`, `<plugin>-*.spec.ts`) inside the latest cockpit release.
+- Installing needs read access to GitHub Packages for `@cumulocity-iot` (see the root
+  `AGENTS.md` → MCP Servers for the `~/.npmrc` setup).
 
 ---
 

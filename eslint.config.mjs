@@ -7,6 +7,7 @@ import { FlatCompat } from '@eslint/eslintrc';
 import eslintConfigPrettier from 'eslint-config-prettier';
 // The ui-sdk's rules for Web SDK apps (c8y/no-unmanaged-subscribe); the deprecated HOOK_* tokens are blocked below.
 import c8y from '@cumulocity-iot/ui-sdk/eslint';
+import angularTemplate from '@angular-eslint/eslint-plugin-template';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -35,7 +36,6 @@ export default [
       '**/src/index.html',
       '**/test/playwright-results',
       '**/test/playwright-report',
-      '**/*.html',
       'karma.conf.js',
     ],
   },
@@ -227,33 +227,64 @@ export default [
       '@typescript-eslint/member-ordering': 'off',
     },
   },
-  ...compat.extends('plugin:@angular-eslint/template/recommended').map((config) => ({
-    ...config,
-    files: ['**/*.html'],
-  })),
+  // Templates: the .html files and the inline `template:` of components. The processor hands each
+  // inline template to ESLint as a virtual `<file>.ts/<n>_inline-template-….html`, so the `**/*.html`
+  // blocks below apply to both.
+  {
+    files: ['**/*.ts'],
+    plugins: { '@angular-eslint/template': angularTemplate },
+    processor: angularTemplate.processors['extract-inline-html'],
+  },
+  ...compat
+    .extends(
+      'plugin:@angular-eslint/template/recommended',
+      'plugin:@angular-eslint/template/accessibility'
+    )
+    .map((config) => ({
+      ...config,
+      files: ['**/*.html'],
+    })),
   {
     files: ['**/*.html'],
     rules: {
-      // ui-sdk 5 lint template: a tabindex > 0 breaks the focus order (AP-27, WCAG 2.4.3)
+      // From the ui-sdk lint template (AP-27): a positive tabindex breaks the focus order (WCAG 2.4.3).
       '@angular-eslint/template/no-positive-tabindex': 'error',
     },
   },
-  ...compat.extends('plugin:prettier/recommended').map((config) => ({
-    ...config,
-    files: ['**/*.html'],
-  })),
   {
-    files: ['**/*.html'],
-
+    // Baseline: templates that had accessibility findings when the rules were switched on
+    // (2026-11-30). Reported as warnings (`pnpm exec eslint <file>`, `pnpm run lint` is --quiet);
+    // fix a file, then remove it here. New templates get the rules as errors.
+    files: [
+      'packages/events-graph-widget/src/app/events-graph-widget/components/events-graph/events-graph.component.html',
+      'packages/kpi-widget/src/app/kpi-widget/components/kpi-aggregator-widget/kpi-aggregator-widget.component.html',
+      'packages/layered-map-widget/src/app/widget/layered-map/center-map/center-map-modal.component.html',
+      'packages/layered-map-widget/src/app/widget/layered-map/layer-config/custom-base-layer-modal.component.ts/*.html',
+      'packages/layered-map-widget/src/app/widget/layered-map/layered-map-widget-config.component.html',
+      'packages/layered-map-widget/src/app/widget/layered-map/popover-config/popover-modal.component.html',
+      'packages/navigation-and-search/src/app/asset-navigator/explorer-drawer.component.html',
+      'packages/navigation-and-search/src/app/core/components/asset-tree/asset-tree-row.component.html',
+      'packages/navigation-and-search/src/app/core/components/asset-tree/asset-tree.component.html',
+      'packages/navigation-and-search/src/app/core/components/asset-tree/quick-access-panel.component.ts/*.html',
+      'packages/navigation-and-search/src/app/core/components/asset-tree/quick-access-row.component.html',
+      'packages/navigation-and-search/src/app/core/components/search-palette/search-palette.component.html',
+      'packages/operations-widget/src/app/components/operations-widget/operations-widget.component.html',
+      'packages/operations-widget/src/app/components/widget-config/operations-widget-config.component.html',
+      'packages/release-notes/src/app/components/admin-modal/admin-modal.component.html',
+      'packages/shared/src/components/_formly-fields/time-formly/time-formly.component.html',
+      'packages/shared/src/components/auto-refresh/ps-auto-refresh.component.html',
+      'packages/shared/src/components/image-gallery/image-gallery.component.html',
+      'packages/smart-views/src/app/components/create-smart-view-configuration/create-smart-view-configuration-modal.component.html',
+    ],
     rules: {
-      'prettier/prettier': [
-        'error',
-        {
-          endOfLine: 'auto',
-          parser: 'angular',
-        },
-      ],
+      '@angular-eslint/template/alt-text': 'warn',
+      '@angular-eslint/template/click-events-have-key-events': 'warn',
+      '@angular-eslint/template/interactive-supports-focus': 'warn',
+      '@angular-eslint/template/label-has-associated-control': 'warn',
+      '@angular-eslint/template/role-has-required-aria': 'warn',
     },
   },
+  // No Prettier on templates yet: 56 .html files would need reformatting (they were not linted at
+  // all until the accessibility rules came). Inline templates are formatted with their .ts file.
   eslintConfigPrettier,
 ];

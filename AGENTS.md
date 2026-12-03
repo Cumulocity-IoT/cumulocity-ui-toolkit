@@ -177,7 +177,7 @@ ESLint carries the SDK's `c8y/no-unmanaged-subscribe` rule (`@cumulocity-iot/ui-
 - **Constructor side-effects:** Never perform async work or call services in a constructor. Use `ngOnInit()`.
 - **Template control flow:** Always use Angular's built-in control flow syntax (`@if`, `@else if`, `@else`, `@for`, `@switch`). Never use the legacy structural directives `*ngIf`, `*ngFor`, `*ngSwitch`, or bare `<ng-container *ngIf=…>` wrappers. `CommonModule` must not be imported solely to enable those directives.
 - **Style:** LESS (`.less`) for component styles.
-- **Linting:** Flat ESLint config (`eslint.config.mjs`) covers TypeScript and Angular templates.
+- **Linting:** Flat ESLint config (`eslint.config.mjs`) covers TypeScript and Angular templates, `.html` files and inline `template:` blocks, including angular-eslint's accessibility rules (errors). Templates on the baseline list there report them as warnings; fix one, then remove it from the list. Never add a file to the list.
 - **No cross-package relative imports** — always use the path aliases, never `../../shared/src/...`.
 - **Cumulocity SDK version:** Pinned at `1024.21.x` for all `@c8y/*` packages. Do not bump packages independently; they must be updated together.
 - **Barrel files:** Each feature area should have an `index.ts` that re-exports its public surface.
@@ -243,7 +243,15 @@ Overrides that are not security fixes (same reason: `package.json` cannot hold c
 | `"cypress": "-"` | `@cumulocity-iot/ui-sdk` declares Cypress as an optional peer and pnpm installs it anyway; the e2e suite is Playwright, and Cypress brings `extract-zip` advisories. `-` removes the dependency. |
 | `"globals": "14.0.0"` | ESLint's `globals` pinned (moved here from `pnpm-workspace.yaml`: pnpm 10 ignores the workspace file's overrides when `package.json` has any). |
 
-Security overrides pinned to an exact version instead of `^`, so a freshly published release is not pulled in before it had time to be vetted (supply-chain risk), are temporary: once their noted date has passed, switch them back to the `^` range and run `pnpm install`. None at the moment (the Cypress-only pins went with Cypress).
+Security overrides pinned to an exact version instead of `^`, so a freshly published release is not pulled in before it had time to be vetted (supply-chain risk). Each pin is temporary: once the date in the last column has passed, switch it back to the `^` range and run `pnpm install`. (The Cypress-only pins, `systeminformation` and `joi` via `wait-on`, went with Cypress.)
+
+| Override | Why exact | Back to `^` after |
+|---|---|---|
+| `"cross-spawn@6": "6.0.7"`, `"cross-spawn@7": "7.1.0"` | GHSA-ghv9-86vm-4v8m (critical, via ESLint, `npm-run-all`, `from-env`). First patched releases, published 2026-11-28; the ranges would resolve to 6.0.10 / 7.1.2 of 2026-11-29. | 2026-12-13 → `"^6.0.7"`, `"^7.1.0"` |
+| `"engine.io@6": "6.6.12"` | GHSA-v775-f652-7rv6 (high, via `socket.io` in Karma). First patched release; `^6.6.12` would resolve to 6.6.13 of 2026-11-23. | 2026-12-07 → `"^6.6.12"` |
+| `"tar@7": "8.0.2"` | 16 high advisories (e.g. GHSA-7c32-79xj-j3jp, GHSA-72fp-85cc-g945), fixed only in tar 8. A major bump under `node-gyp` and `pacote` (npm / Angular CLI tooling, not bundled); install, lint, unit tests, build and e2e pass with it. 8.0.2 fixes all of them; `^8.0.2` would resolve to 8.0.5 of 2026-12-02. | 2026-12-16 → `"^8.0.2"` |
+| `"websocket-driver@0": "0.8.2"` | GHSA-v36f-rjg3-3v46 (critical) and four high advisories, via `sockjs` / `faye-websocket` in the dev server; 0.8.1 fixed those, then GHSA-j7r2-xppq-m353 (high) was published against it. 0.8.2 is the first release fixing all six (0.x: a breaking range); `^0.8.2` would resolve to 0.8.3 of 2026-12-01. | 2026-12-15 → `"^0.8.2"` |
+| `"ws@8": "8.23.0"` | GHSA-37g9-w4hg-h9qr (high, via the dev server and module federation). First patched release; `^8.23.0` resolved to 8.23.1 of 2026-11-27. | 2026-12-11 → `"^8.23.0"` |
 
 Peer ranges relaxed in `pnpm.peerDependencyRules.allowedVersions` (`strict-peer-dependencies=true` fails any non-frozen install otherwise):
 

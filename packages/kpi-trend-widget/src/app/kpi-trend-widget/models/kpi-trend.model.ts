@@ -77,14 +77,17 @@ export interface SparklinePoint {
 /**
  * Combined data state emitted by `KpiTrendHistoryService.data$()`.
  *
- * - `currentValue` / `currentTime`: sourced from `c8y_LatestMeasurements` on load,
- *   then updated from each realtime tick.
- * - `sparkline`: seeded from the series API, then updated by realtime ticks.
+ * - `currentValue` / `currentTime`: read on load (`c8y_LatestMeasurements`, else the measurement
+ *   API), then updated from each realtime tick.
+ * - `sparkline`: seeded from the series API, then updated by realtime ticks. Empty while
+ *   `historyLoading`.
+ * - `historyLoading`: the series read has not answered yet.
  */
 export interface KpiTrendDataState {
   currentValue: number | undefined;
   currentTime: string | undefined;
   sparkline: readonly SparklinePoint[];
+  historyLoading: boolean;
 }
 
 /**

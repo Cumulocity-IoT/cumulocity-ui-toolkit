@@ -474,7 +474,7 @@ If you find a bug, please create an [issue](./issues). For ideas or feedback, po
 2. **Test** — runs every plugin's Playwright suite on the tenant mock inside that cockpit (`E2E_SHELL_VERSION=<version> pnpm run e2e:mock <plugin>`). The plugins stay built with the pinned Web SDK, just as a deployed plugin does when its tenant is upgraded.
 3. **Report** — if a plugin fails, it opens an issue `Cockpit <version>: e2e failures` (label `shell-compat`), or comments on the open one for that version. The issue lists the failing plugins, the run, and the requests the mock does not emulate, since a failure can be a gap in the mock rather than a plugin bug. When everything passes, it closes the open issues of that version and older ones.
 
-To reproduce a failure locally: `E2E_SHELL_VERSION=<version> pnpm run e2e:mock <plugin> --headed` (this rewrites `test/c8y-ui.json` — don't commit that). To let the agentic issue loop attempt a fix, add the `agent:fix` label to the issue.
+To reproduce a failure locally: `E2E_SHELL_VERSION=<version> pnpm run e2e:mock <plugin> --headed` (this rewrites `test/c8y-ui.json` — don't commit that). To let the [C8Y UI Agent](https://github.com/Cumulocity-IoT/c8y-ui-agent) attempt a fix, add the `agent:fix` label to the issue.
 
 ---
 

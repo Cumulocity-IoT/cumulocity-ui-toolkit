@@ -114,6 +114,9 @@ msgstr "Oberes Ende des Füllbereichs der Anzeige. Leer lassen, um das Maximum d
 msgid "kpi-trend.config.direction-help"
 msgstr "Deaktivieren für KPIs, bei denen ein niedrigerer Wert besser ist, zum Beispiel Temperatur oder Vibration."
 
+msgid "kpi-trend.loading-trend"
+msgstr "Trend wird geladen…"
+
 msgid "kpi-trend.steady"
 msgstr "stabil"
 

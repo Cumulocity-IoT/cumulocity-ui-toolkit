@@ -8,6 +8,7 @@
   role="group"
   data-cy="kpi-trend--widget"
   [attr.data-variant]="variant()"
+  [attr.data-stale]="isStale()"
   [class.kpi-trend--radial]="variant() === 'radial'"
   [class.kpi-trend--compact]="variant() === 'compact'"
   [attr.aria-label]="a11yLabel"
@@ -49,6 +50,7 @@
         @if (isStale()) {
           <span
             class="kpi-trend__stale-badge label label-warning m-l-4"
+            data-cy="kpi-trend--stale"
             [title]="'kpi-trend.stale' | translate"
           >
             {{ 'kpi-trend.stale-short' | translate }}
@@ -131,8 +133,16 @@
         }
       </div>
 
-      <!-- Sparkline footer strip -->
-      @if (hasSufficientHistory()) {
+      <!-- Sparkline footer strip; a labeled placeholder until the history arrives -->
+      @if (historyLoading()) {
+        <div
+          class="kpi-trend__spark-strip kpi-trend__spark-placeholder"
+          role="status"
+          data-cy="kpi-trend--spark-placeholder"
+        >
+          {{ 'kpi-trend.loading-trend' | translate }}
+        </div>
+      } @else if (hasSufficientHistory()) {
         <div class="kpi-trend__spark-strip" aria-hidden="true">
           <svg
             viewBox="0 0 100 48"
@@ -204,6 +214,7 @@
             @if (isStale()) {
               <span
                 class="label label-warning m-l-4"
+                data-cy="kpi-trend--stale"
                 [title]="'kpi-trend.stale' | translate"
               >
                 {{ 'kpi-trend.stale-short' | translate }}
@@ -254,8 +265,16 @@
         }
       </div>
 
-      <!-- Sparkline -->
-      @if (hasSufficientHistory()) {
+      <!-- Sparkline; a labeled placeholder until the history arrives -->
+      @if (historyLoading()) {
+        <div
+          class="kpi-trend__compact-spark kpi-trend__spark-placeholder"
+          role="status"
+          data-cy="kpi-trend--spark-placeholder"
+        >
+          {{ 'kpi-trend.loading-trend' | translate }}
+        </div>
+      } @else if (hasSufficientHistory()) {
         <div class="kpi-trend__compact-spark" aria-hidden="true">
           <svg
             viewBox="0 0 100 48"

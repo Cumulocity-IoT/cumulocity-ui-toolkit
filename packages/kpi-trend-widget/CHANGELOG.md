@@ -1,10 +1,26 @@
 # KPI Trend Widget Changelog
 
+## 1.0.2
+
+### Bug Fixes
+
+- The current value appears as soon as it is read, without waiting for the trend history, which could take
+  more than 10 seconds for long trend windows. Until the history arrives, the sparkline area shows a
+  dashed "Loading trend…" placeholder.
+- Devices without a latest value on the managed object show the newest stored measurement instead of no
+  value until the next measurement arrives.
+
 ## 1.0.1
 
 ### Bug Fixes
 
-- The trend indicator text mixes the success and danger colors with the text color, so it keeps its hue and reaches the 4.5:1 contrast small text needs (WCAG 1.4.3).
+- Accessibility (WCAG 2.1 AA), found by the new axe scans and a keyboard and zoom check:
+  - The trend label (for example "▲ 2.4%") and a stale value are readable for people with low vision. They
+    measured 3.1:1 and 2:1; they now use the platform's text-safe status and muted colors.
+  - In the configuration, Esc closes a help popover and no longer closes the whole configuration. The layout
+    cards show keyboard focus, and screen readers announce "Layout variant", "Icon" and "Trend direction" as
+    named groups. The accent color field is announced by its visible label, and the "Higher value is
+    better" checkbox has the platform's checkbox style.
 
 ## 1.0.0
 

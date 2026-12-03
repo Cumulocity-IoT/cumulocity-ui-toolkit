@@ -37,3 +37,15 @@ test('a port taken on ::1 only is not free', async (t) => {
   t.after(() => close(server));
   assert.equal(await portFree(portOf(server)), false);
 });
+
+// Another program listening on all addresses (`*:9001`, e.g. a dev tool started with `--port 9001`): a browser's
+// `localhost` may reach it instead of the dev server, although binding the loopback addresses still succeeds.
+for (const host of ['::', '0.0.0.0']) {
+  test(`a port taken on all addresses (${host}) is not free`, async (t) => {
+    const server = await listen(host);
+
+    if (!server) return t.skip(`cannot listen on ${host} on this machine`);
+    t.after(() => close(server));
+    assert.equal(await portFree(portOf(server)), false);
+  });
+}

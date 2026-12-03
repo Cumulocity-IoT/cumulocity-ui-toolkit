@@ -6,7 +6,8 @@
 # Each cockpit version is tested once per commit of main: a passing run leaves a cache marker, so later runs
 # skip until a newer release appears or main changes. Failing runs leave no marker and are retried daily.
 #
-# Uses the 'e2e' environment (windy-dev credentials for pulling the mock's world), like e2e-test.yml.
+# Uses the 'e2e' environment (windy-dev credentials for pulling the mock's world), like e2e-test.yml;
+# a manual run on an agent/* branch uses 'e2e-agent', which requires an approval.
 name: Shell compatibility
 
 on:
@@ -118,8 +119,9 @@ jobs:
     needs: detect
     if: needs.detect.outputs.run == 'true'
     runs-on: ubuntu-latest
-    # windy-dev credentials for pulling the mock's world
-    environment: e2e
+    # windy-dev credentials for pulling the mock's world. The C8Y UI Agent's branches (agent/*) get them
+    # from 'e2e-agent', which requires an approval first (#139); the agent cannot change .github/.
+    environment: ${{ startsWith(github.head_ref || github.ref_name, 'agent/') && 'e2e-agent' || 'e2e' }}
     strategy:
       fail-fast: false
       # every job pulls the world from windy-dev: keep the load on the tenant moderate
@@ -128,6 +130,9 @@ jobs:
         plugin: ${{ fromJson(needs.detect.outputs.plugins) }}
     name: E2E ${{ matrix.plugin }} in cockpit ${{ needs.detect.outputs.version }}
     steps:
+      # No Actions caches in this job: it holds the tenant password, and the C8Y UI Agent's job on main can
+      # write cache entries that every branch reads (#145). Dependencies, the Playwright browser and the
+      # shell builds are downloaded on every run.
       - name: Checkout code
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -138,26 +143,9 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '24'
-          cache: 'pnpm'
           # @cumulocity-iot/ui-sdk (the tenant mock) comes from GitHub Packages
           registry-url: 'https://npm.pkg.github.com'
           scope: '@cumulocity-iot'
-
-      - name: Cache Cumulocity shell builds
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/c8y-ui
-          key: c8y-ui-shells-${{ needs.detect.outputs.version }}
-          restore-keys: |
-            c8y-ui-shells-
-
-      - name: Cache the Playwright browser
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: |
-            playwright-${{ runner.os }}-
 
       - name: Install root dependencies
         run: pnpm install --frozen-lockfile
@@ -168,10 +156,19 @@ jobs:
       - name: Install the Playwright browser
         run: pnpm -C test exec playwright install --with-deps chromium
 
-      - name: Set up go-c8y-cli
-        uses: reubenmiller/setup-go-c8y-cli@9b6147a9f916607a3c1db392eab6e54e3e8c3f01 # v2
-        with:
-          showTenant: 'false'
+      # Not the setup action: it installs the latest release and restores it from an Actions cache.
+      # A release at least 7 days old, checked against its checksum, as the C8Y UI Agent's prepare job does.
+      - name: Install go-c8y-cli
+        env:
+          GO_C8Y_CLI_VERSION: 2.58.1
+          GO_C8Y_CLI_SHA256: 48d57420427789316ea6dcd8541117e8a487e7043f801534f70c97ca36ae5a7f
+        run: |
+          name="c8y_${GO_C8Y_CLI_VERSION}_linux_amd64"
+          curl -fsSL -o "$RUNNER_TEMP/c8y.tar.gz" "https://github.com/reubenmiller/go-c8y-cli/releases/download/v${GO_C8Y_CLI_VERSION}/${name}.tar.gz"
+          echo "$GO_C8Y_CLI_SHA256  $RUNNER_TEMP/c8y.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/c8y"
+          tar -xzf "$RUNNER_TEMP/c8y.tar.gz" -C "$RUNNER_TEMP/c8y" "$name/bin/c8y"
+          echo "$RUNNER_TEMP/c8y/$name/bin" >> "$GITHUB_PATH"
 
       - name: Pull the mock world from windy-dev
         run: pnpm run e2e:world:pull
@@ -264,7 +261,7 @@ jobs:
               | "\n<details><summary>\(.plugin): requests the mock does not emulate</summary>\n\n```\n\(.gaps | join("\n"))\n```\n</details>"' results.json
             echo
             echo "A request the mock does not emulate may be what failed (a mock gap the new cockpit runs into, not a plugin bug) — check those before fixing the plugin."
-            echo "Add the \`agent:fix\` label to hand this issue to the agentic issue loop."
+            echo "Add the \`agent:fix\` label to hand this issue to the C8Y UI Agent."
           } > body.md
           cat body.md >> "$GITHUB_STEP_SUMMARY"
           echo "failed=$failed" >> "$GITHUB_OUTPUT"

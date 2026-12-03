@@ -1,9 +1,11 @@
 // Is a local port free: for a run that starts right after another on the same ports (e2e-mock.mts).
 import { createServer } from 'node:net';
 
-// The mock binds 127.0.0.1, `ng serve` binds `localhost`, which is ::1 on many machines: a port is free when
-// neither loopback address has it.
-const LOOPBACK = ['127.0.0.1', '::1'];
+// The mock binds 127.0.0.1, `ng serve` binds `localhost`, which is ::1 on many machines, and another program may
+// listen on all addresses (`*:9001`), where a browser's `localhost` can reach it instead of the dev server. Binding
+// a loopback address next to such a wildcard listener succeeds on macOS, so the wildcards are probed as well: a port
+// is free when it can be bound on each of them.
+const LOOPBACK = ['127.0.0.1', '::1', '0.0.0.0', '::'];
 
 const bindable = (port: number, host: string) =>
   new Promise<boolean>((done) => {

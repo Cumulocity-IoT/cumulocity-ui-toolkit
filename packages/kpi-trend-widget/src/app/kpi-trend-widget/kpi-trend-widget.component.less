@@ -23,6 +23,11 @@
   --kt-critical:     var(--c8y-palette-status-danger, #d03b3b);
   --kt-critical-soft: color-mix(in srgb, var(--kt-critical) 16%, transparent);
   --kt-muted:        var(--c8y-text-muted, #657381);
+  // Status colors for text (WCAG 1.4.3, 4.5:1): the status tokens above are for strokes and fills
+  // (3:1), --c8y-palette-status-success is 3.1:1 on white. The -dark variants are the platform's
+  // text-safe ones in both themes (light: #007700 / #7e0909; dark theme: pale on dark).
+  --kt-good-text:    var(--c8y-palette-status-success-dark, #007700);
+  --kt-critical-text: var(--c8y-palette-status-danger-dark, #7e0909);
   // Tokens checked against the running shell: the --c8y-component-* names do not resolve, so
   // their light fallbacks used to show in dark mode as well.
   --kt-border:       var(--c8y-root-component-border-color, #dfe4e8);
@@ -57,10 +62,8 @@
   font-size: 10.5px;
   font-weight: 700;
 
-  // small text: the status colors alone reach only ~3:1 on the card. Mixed with the text color they keep their
-  // hue and reach 4.5:1 in the light and the dark theme (WCAG 1.4.3).
-  &--good  { color: color-mix(in srgb, var(--kt-good) 65%, var(--c8y-root-component-color-default, #212121)); }
-  &--bad   { color: color-mix(in srgb, var(--kt-critical) 65%, var(--c8y-root-component-color-default, #212121)); }
+  &--good  { color: var(--kt-good-text); }
+  &--bad   { color: var(--kt-critical-text); }
   &--flat  { color: var(--kt-muted); }
 }
 
@@ -90,11 +93,13 @@
 }
 
 // ── Stale overlay ──────────────────────────────────────────────────────────
-// The arc gauge dims itself via its own `stale` input; these are the arc-less readouts.
+// The arc gauge mutes itself via its own `stale` input; these are the arc-less readouts. Muted, not
+// faded: the muted color keeps 4.5:1 (WCAG 1.4.3), half opacity on top of it measured 2:1. The
+// Stale badge says it in words.
 .kpi-trend--stale {
   .kpi-trend__value-large,
   .kpi-trend__compact-value {
-    opacity: 0.5;
+    color: var(--kt-muted);
   }
 }
 
@@ -134,6 +139,31 @@
 @keyframes kpi-pulse {
   0%, 100% { opacity: 1; }
   50%       { opacity: 0.4; }
+}
+
+// Takes the sparkline's place until the history arrives (both layouts, combined with their area
+// class for the size). Dashed, grey and labeled, so it does not read as a flat trend. Only the
+// border pulses: the label keeps the muted color on the widget background (4.9:1, WCAG 1.4.3).
+.kpi-trend__spark-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  border: 1px dashed var(--kt-border);
+  border-radius: 4px;
+  color: var(--kt-muted);
+  font-size: 11px;
+  overflow: hidden;
+  white-space: nowrap;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: kpi-border-pulse 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes kpi-border-pulse {
+  0%, 100% { border-color: var(--kt-border); }
+  50%       { border-color: var(--kt-muted); }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

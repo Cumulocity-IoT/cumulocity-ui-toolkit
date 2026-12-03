@@ -1,5 +1,46 @@
 # UI Toolkit Changelog
 
+## 2026.12.03 — Playwright branch merged with main
+
+The Playwright e2e suite meets main's changes since 2026.11.30:
+- `main`'s kpi-trend-widget Cypress spec is ported to Playwright, including its accessibility states.
+- The e2e jobs follow main's security changes on the Playwright side: no Actions caches (no Playwright browser cache either), the `e2e-agent` environment for `agent/*` branches, go-c8y-cli as a pinned release.
+- CODEOWNERS and `.c8y-agent/config.yml` point at `test/playwright/` and `C8Y_BASEURL`.
+- `test/package.json` has no `packageManager` of its own again: `test/` is a member of the root workspace and installs with the root's pnpm.
+- main's template linting (`.html` and inline templates, angular-eslint's accessibility rules) applies to this branch's templates as well.
+- `websocket-driver` is pinned to 0.8.2: GHSA-j7r2-xppq-m353 (high) was published against main's pin 0.8.1. The Cypress-only pins `systeminformation` and `joi` are dropped.
+- `e2e:mock` treats a dev port that another program holds on all addresses (`*:9001`) as taken. Before, the run started anyway, and the browser's `localhost` could reach the other program (logins failed with 401).
+
+## 2026.12.03 — one pnpm version
+
+**Test infrastructure**: `test/package.json` pins `pnpm@10.6.0`, like the root, instead of `pnpm@11.0.9`. pnpm started by corepack inside `test/` stopped on the mismatch, so the C8Y UI Agent's e2e `check` could not run in this repository (#147). CI already used 10.6.0.
+
+## 2026.12.03 — C8Y UI Agent 0.9.2
+
+**CI**: the C8Y UI Agent is pinned to v0.9.2, and the caller passes the names of the world's credentials (`C8Y_UI_AGENT_HOST`, `_TENANT`, `_USER`, `_PASSWORD`, `_TOKEN`). In v0.9.1 the prepare job could not read the secrets of the environment `c8y-ui-agent-world`, so every run stopped before the agent started ([c8y-ui-agent#21](https://github.com/Cumulocity-IoT/c8y-ui-agent/issues/21)). The values still come from the environment only; the repository has no secrets of these names.
+
+## 2026.12.03 — C8Y UI Agent
+
+**CI**: the [C8Y UI Agent](https://github.com/Cumulocity-IoT/c8y-ui-agent) GitHub App runs on this repository (`.github/workflows/c8y-ui-agent.yml`, pinned to v0.9.1). The label `agent:<playbook>` (e.g. `agent:fix`), a comment `@c8y-ui-agent <playbook>`, or a manual run starts it on an issue. `.c8y-agent/config.yml` has it pull the e2e world with the credentials of the environment `c8y-ui-agent-world` (#145).
+
+**Security**: the e2e jobs of `e2e-test.yml` and `shell-compat.yml` no longer restore Actions caches (pnpm store, Cypress binary, shell builds). They hold the tenant password, and the agent's job on `main` can write cache entries that every branch reads. go-c8y-cli is installed from a pinned release checked against its checksum, instead of the latest release from a cache. The e2e jobs take longer, since they download everything on each run.
+
+## 2026.12.03 — approval for agent e2e runs
+
+**CI**: e2e jobs on the C8Y UI Agent's branches (`agent/*`) take the tenant credentials from the environment `e2e-agent`, which requires an approval, instead of `e2e`. The agent may change specs and `package.json` scripts, so its e2e runs no longer get the password before someone has looked at the change (#139). Other branches are unchanged.
+
+## 2026.12.03 — code owners
+
+**Process**: `.github/CODEOWNERS` names an owner per plugin (its package, e2e config and specs), with the UI Guild as the catch-all for `shared`, `smart-views`, `events-graph-widget` and everything outside the packages. GitHub requests the owners' review on every pull request that changes their files (#138).
+
+## 2026.12.02 — agentic issue loop removed
+
+**CI**: the agentic issue loop (`.github/workflows/agentic-issue-loop.yml`, `.github/agents/issue-loop.yaml`) is removed. The [C8Y UI Agent](https://github.com/Cumulocity-IoT/c8y-ui-agent) GitHub App replaces it; both start on the label `agent:fix`, so keeping the loop would start two agents on one issue. The loop's secrets `AGENT_GITHUB_PAT` and `C8Y_KNOWLEDGE_NPM_TOKEN` are no longer used.
+
+## 2026.12.02 — security overrides
+
+**Dependencies**: the dependency audit failed every PR on 3 critical and 30 high advisories published since 2026-11-12, all in build, dev-server and test tooling (none is bundled into a plugin). `pnpm.overrides` force the first patched releases: `cross-spawn` 6.0.7 / 7.1.0, `engine.io` 6.6.12, `http-proxy-middleware` ≥ 2.0.12 / ≥ 3.0.11, `tar` 8.0.2 (a major bump under `node-gyp` and `pacote`; tar 7 has no fix), `websocket-driver` 0.8.1 and `ws` 8.23.0. Releases younger than two weeks are pinned exactly; `AGENTS.md` lists when each goes back to a `^` range.
+
 ## 2026.11.30 — pending buttons
 
 - **Tests for races and failures**: mutation testing (bugs planted one at a time) found that most race and error-handling bugs passed every test. Each gap now has a test that fails with its bug: unit tests with hand-resolved promises and `fakeAsync`, and e2e tests with the new `test/playwright/support/requests.ts` (`holdRequests`, `orderRequests`, `failRequests`: requests held in flight, answered out of order, or failing). Real bugs they found are fixed in reminder and layered-map-widget (see their changelogs).
@@ -59,6 +100,14 @@
 **Dependencies**: the Cypress-only pins went with it — `systeminformation` override, `extract-zip` advisory ignores, the Cypress peer rules.
 
 **Docs**: `test/AGENTS.md`, `test/README.md`, the root `AGENTS.md` and the skill, renamed to `write-e2e-cumulocity-playwright-test`.
+
+## 2026.11.30 — ui-sdk 5.0.1, accessibility scans
+
+**Test infrastructure**: `@cumulocity-iot/ui-sdk` 2.3.3 → 5.0.1 (root and `test/`). The majors in between change the mock's engine (fake-c8y: writes are validated, world ids must be numeric) and add Playwright and license tooling the toolkit does not use. The windy-dev world passes `c8y-ui world check`, and the SDK APIs the toolkit uses are unchanged.
+
+**Accessibility**: e2e specs can scan a plugin's components with axe-core against WCAG 2.1 AA (`cypress-axe`, `axe-core`; helper `checkA11y` in `test/cypress/support/a11y.ts`), following the ui-sdk's new `checking-accessibility` skill. The KPI trend widget is the first plugin with these scans. ESLint lints templates again, `.html` files and inline `template:` blocks, with angular-eslint's accessibility rules and `no-positive-tabindex` (from the ui-sdk lint template) as errors; `.html` files had been ignored entirely. 19 templates in 8 packages (shared included) with existing findings are on a baseline list in `eslint.config.mjs` that reports them as warnings until they are fixed. Prettier stays off for `.html` (56 files would need reformatting).
+
+**Bug fix**: `e2e:mock` left `ng serve` running after every run. The next run could not bind the port and tested against the old dev server's build. It now stops the dev server's process group and refuses to start when the port is taken.
 
 ## 2026.11.13 — kpi-trend-widget
 

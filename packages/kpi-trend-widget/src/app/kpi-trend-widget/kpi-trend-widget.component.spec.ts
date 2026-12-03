@@ -22,7 +22,12 @@ function configFor(series: string): KpiTrendWidgetConfig {
 }
 
 function state(currentValue: number): KpiTrendDataState {
-  return { currentValue, currentTime: new Date().toISOString(), sparkline: [] };
+  return {
+    currentValue,
+    currentTime: new Date().toISOString(),
+    sparkline: [],
+    historyLoading: false,
+  };
 }
 
 describe('KpiTrendWidgetComponent', () => {
