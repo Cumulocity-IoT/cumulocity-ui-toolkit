@@ -236,4 +236,76 @@ describe('EnergyConsumptionWidgetComponent', () => {
       expect(data.map((d) => d.value)).toEqual([110, 125]);
     });
   });
+
+  // ─── a range changed while measurements load ─────────────────────────────────
+
+  describe('fetches that overlap (the range changed while measurements were loading)', () => {
+    /** A promise the test resolves by hand. */
+    function gate(): { promise: Promise<void>; open: () => void } {
+      let open!: () => void;
+      const promise = new Promise<void>((done) => (open = done));
+
+      return { promise, open };
+    }
+
+    /** Every measurement read answers once `current` opens, with a measurement tagged by the fetch it belongs to. */
+    let current: { promise: Promise<void>; tag: string };
+    const settle = () => new Promise((done) => setTimeout(done));
+
+    beforeEach(() => {
+      const list = TestBed.inject(MeasurementService).list as jasmine.Spy;
+
+      list.and.callFake((filter: { dateTo: string }) => {
+        const { promise, tag } = current;
+
+        return promise.then(() => ({
+          data: [{ id: tag, time: filter.dateTo, meter: { total: { value: 1, unit: 'kWh' } } }],
+          paging: { filter: { dateTo: filter.dateTo } },
+        }));
+      });
+    });
+
+    /** Starts a fetch for `range` whose reads answer when the returned gate opens. */
+    function fetch(range: string, tag: string): () => void {
+      const g = gate();
+
+      current = { promise: g.promise, tag };
+      component.dateRange = range;
+      component.reload();
+
+      return g.open;
+    }
+
+    const tags = () =>
+      (component as unknown as { measurements: { id: string }[] }).measurements.map((m) => m.id);
+
+    it('keeps the newest range when an older fetch answers last', async () => {
+      const older = fetch('7 days', 'older');
+      const newer = fetch('12 hours', 'newer');
+
+      newer();
+      await settle();
+      older();
+      await settle();
+
+      expect(tags().length).toBeGreaterThan(0);
+      expect(tags().every((t) => t === 'newer')).toBeTrue();
+    });
+
+    it('stays loading until the newest fetch answers', async () => {
+      const older = fetch('7 days', 'older');
+      const newer = fetch('12 hours', 'newer');
+
+      older();
+      await settle();
+
+      expect(component.loading).toBeTrue();
+
+      newer();
+      await settle();
+
+      expect(component.loading).toBeFalse();
+      expect(tags().every((t) => t === 'newer')).toBeTrue();
+    });
+  });
 });

@@ -1,5 +1,12 @@
 # UI Toolkit Changelog
 
+## 2026.12.03 — review findings after the merge
+
+- **operations-widget**: a form or confirmation closed with Esc while sending no longer closes the next one, and its button stays pending, so no second send (e2e tests with held requests).
+- **energy-consumption-widget**: an older range's measurements that answer last are dropped (unit tests with overlapping fetches).
+- **layered-map-widget**: alarm and event polling no longer renames markers from the alarms' or events' source names, which may be the names stored when they were raised; names come from the inventory.
+- **navigation-and-search e2e**: the permanent-filter test arranges its critical alarms itself. CI pulls the live world for each run, and with a critical alarm below every branch the filter hid nothing (`Hides 0 of 48 assets`).
+
 ## 2026.12.03 — Playwright branch merged with main
 
 The Playwright e2e suite meets main's changes since 2026.11.30:

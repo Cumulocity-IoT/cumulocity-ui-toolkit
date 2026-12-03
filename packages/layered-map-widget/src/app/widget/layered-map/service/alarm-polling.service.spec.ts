@@ -90,4 +90,35 @@ describe('AlarmPollingService / EventPollingService polling', () => {
       sub.unsubscribe();
     }));
   }
+
+  // An alarm's or event's `source.name` may be the name stored with it, not the device's current one: a renamed
+  // device would then flip between both names with every tick. Names come from the inventory only.
+  for (const type of ['Alarm', 'Event'] as const) {
+    it(`does not rename a member from the ${type.toLowerCase()}s' source name`, fakeAsync(() => {
+      const list = type === 'Alarm' ? alarmList : eventList;
+      const layer = makeLayer(type);
+
+      layer.devices = ['a'];
+      layer.names.set('a', 'Current name');
+      list.and.returnValue(
+        Promise.resolve({
+          data: [{ source: { id: 'a', name: 'Name when raised' } }],
+          paging: undefined,
+        })
+      );
+      const deltas: PollingDelta[] = [];
+      const service =
+        type === 'Alarm'
+          ? TestBed.inject(AlarmPollingService)
+          : TestBed.inject(EventPollingService);
+      const sub = service.createPolling$(layer, 1000).subscribe((delta) => deltas.push(delta));
+
+      tick(1000);
+      tick(1000);
+
+      expect(list).toHaveBeenCalledTimes(2);
+      expect(deltas.flatMap((d) => d.renamed)).toEqual([]);
+      sub.unsubscribe();
+    }));
+  }
 });

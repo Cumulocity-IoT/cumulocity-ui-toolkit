@@ -5,6 +5,7 @@
 ### Bug Fixes
 
 - The date range select has an accessible name, so screen readers announce what it changes (WCAG 4.1.2).
+- Changing the range while the measurements load no longer lets the older range's answer replace the newer one: the chart always shows the range in the select, and the loading state lasts until that range has loaded.
 
 ## 0.1.0
 

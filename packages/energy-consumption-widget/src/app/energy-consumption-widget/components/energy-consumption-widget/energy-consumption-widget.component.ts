@@ -81,6 +81,8 @@ export class EnergyConsumptionWidgetComponent implements OnInit, AfterViewInit, 
   private barCanvas?: ElementRef<HTMLCanvasElement>;
 
   private measurements: IMeasurement[] = [];
+  /** Counts the fetches: only the newest may write its result. */
+  private fetchGeneration = 0;
   private milestones?: string[];
   private unit?: string;
   private barChart?: Chart<'bar'>;
@@ -109,23 +111,32 @@ export class EnergyConsumptionWidgetComponent implements OnInit, AfterViewInit, 
   }
 
   private async fetchData(dateRange = this.dateRange): Promise<void> {
+    // A newer fetch (the range changed meanwhile) owns the result: an older one that answers last is dropped, so the
+    // chart never shows another range than the select.
+    const generation = ++this.fetchGeneration;
+    const milestones = this.generateMilestones(dateRange);
+
     this.loading = true;
     this.renderedBars = undefined;
-    this.milestones = this.generateMilestones(dateRange);
+    this.milestones = milestones;
 
     try {
       // TODO fetch data point - needed?
       // TODO if events: fetch events
-      this.measurements = await this.loadMeasurements();
+      const measurements = await this.loadMeasurements(milestones);
+
+      if (generation !== this.fetchGeneration) return;
+      this.measurements = measurements;
       this.barChartData = this.setChartConfig(this.digestMeasurements());
     } catch (error) {
+      if (generation !== this.fetchGeneration) return;
       // Without this the widget would sit in its loading state indefinitely.
       this.alertService.danger(
         this.translateService.instant(gettext('Could not load the measurements.')) as string,
         error as string
       );
     } finally {
-      this.loading = false;
+      if (generation === this.fetchGeneration) this.loading = false;
     }
 
     setTimeout(() => this.renderChart());

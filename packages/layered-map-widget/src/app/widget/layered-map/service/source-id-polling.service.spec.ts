@@ -2,44 +2,30 @@ import { Injectable } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { type IManagedObject, InventoryService } from '@c8y/client';
 import { MyLayer, type QueryLayerConfig } from '../layered-map-widget.model';
-import { firstValueFrom } from 'rxjs';
-import { SourceIdPollingService, type SourceNames } from './source-id-polling.service';
+import { SourceIdPollingService } from './source-id-polling.service';
 
 /** Concrete subclass so the shared delta logic can be exercised directly. */
 @Injectable()
 class TestPollingService extends SourceIdPollingService {
-  sources: SourceNames = new Map();
+  sources = new Set<string>();
 
-  protected fetchMatchingSourceIds(): Promise<SourceNames> {
+  protected fetchMatchingSourceIds(): Promise<Set<string>> {
     return Promise.resolve(this.sources);
   }
 
   /** Exposes the protected diff for assertions. */
-  diff(sources: SourceNames | Set<string>, layer: MyLayer) {
-    return this.toPollingDelta(
-      sources instanceof Map ? sources : new Map([...sources].map((id) => [id, undefined])),
-      layer
-    );
-  }
-
-  /** The polling itself, ticking every millisecond. */
-  poll(layer: MyLayer) {
-    return this.createPollingFor(layer, 1);
+  diff(sources: Set<string>, layer: MyLayer) {
+    return this.toPollingDelta(sources, layer);
   }
 }
 
-function makeLayer(deviceIds: string[], names: Record<string, string> = {}): MyLayer {
+function makeLayer(deviceIds: string[]): MyLayer {
   const layer = new MyLayer();
 
   layer.devices = [...deviceIds];
   layer.config = { type: 'Alarm' } as QueryLayerConfig;
-  Object.entries(names).forEach(([id, name]) => layer.names.set(id, name));
 
   return layer;
-}
-
-function sourcesNamed(names: Record<string, string | undefined>): SourceNames {
-  return new Map(Object.entries(names));
 }
 
 function mo(id: string): IManagedObject {
@@ -105,35 +91,6 @@ describe('SourceIdPollingService', () => {
       expect(list).toHaveBeenCalledWith(
         jasmine.objectContaining({ fragmentType: 'c8y_Position', withChildren: false })
       );
-    });
-  });
-
-  describe('renamed members', () => {
-    it('reports a member whose source name changed, without an inventory request', async () => {
-      const layer = makeLayer(['a', 'b'], { a: 'Pump 1', b: 'Pump 2' });
-
-      const delta = await service.diff(sourcesNamed({ a: 'Pump A', b: 'Pump 2' }), layer);
-
-      expect(delta.renamed).toEqual([{ id: 'a', name: 'Pump A' }]);
-      expect(list).not.toHaveBeenCalled();
-    });
-
-    it('reports nothing when the names are unchanged or not known', async () => {
-      const layer = makeLayer(['a', 'b'], { a: 'Pump 1', b: 'Pump 2' });
-
-      const delta = await service.diff(sourcesNamed({ a: 'Pump 1', b: undefined }), layer);
-
-      expect(delta.renamed).toEqual([]);
-    });
-
-    it('emits a polling tick that only renames', async () => {
-      const layer = makeLayer(['a'], { a: 'Pump 1' });
-
-      service.sources = sourcesNamed({ a: 'Pump A' });
-
-      const delta = await firstValueFrom(service.poll(layer));
-
-      expect(delta.renamed).toEqual([{ id: 'a', name: 'Pump A' }]);
     });
   });
 

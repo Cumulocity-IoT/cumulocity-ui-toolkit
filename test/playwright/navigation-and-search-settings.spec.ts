@@ -353,8 +353,38 @@ test.describe('Navigation and search — settings drawer', () => {
 
   test('narrows the tree with a permanent filter, says so above the tree, and turns it off from there', async ({
     page,
+    api,
     visitApp,
   }) => {
+    // Critical alarms on exactly one leaf: the live world (pulled for each CI run) may have one below every branch,
+    // and then the filter hides nothing.
+    const cleared = await api.put('/alarm/alarms?status=ACTIVE&severity=CRITICAL', {
+      data: { status: 'CLEARED' },
+    });
+
+    expect(cleared.ok()).toBeTruthy();
+    const assets = (
+      (
+        await (
+          await api.get('/inventory/managedObjects?pageSize=2000&query=has(c8y_IsAsset)')
+        ).json()
+      ).managedObjects as { id: string; childAssets?: { references: unknown[] } }[]
+    ).filter((a) => !a.childAssets?.references.length);
+
+    expect(assets.length).toBeGreaterThan(0);
+    const raised = await api.post('/alarm/alarms', {
+      data: {
+        source: { id: assets[0].id },
+        type: 'e2e_TreeFilter',
+        text: 'critical alarm for the tree filter',
+        severity: 'CRITICAL',
+        status: 'ACTIVE',
+        time: new Date().toISOString(),
+      },
+    });
+
+    expect(raised.ok()).toBeTruthy();
+
     const count = async () =>
       parseInt(
         await page.locator('[data-cy="navigation-and-search--footer-count"]').innerText(),

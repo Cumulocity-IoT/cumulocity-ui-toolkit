@@ -15,6 +15,7 @@ import { isToCreateIOperation } from '~helpers/domain-model-type.helper';
 import { removePlaceholders } from '~helpers/extract-placeholders';
 import { cloneDeep } from 'lodash';
 import { PendingActionDirective } from '~components/pending-action/pending-action.directive';
+import { take } from 'rxjs';
 @Component({
   selector: 'c8y-operations-widget',
   templateUrl: './operations-widget.component.html',
@@ -41,22 +42,34 @@ export class OperationsWidgetComponent {
 
   private readonly operationModal = viewChild.required<TemplateRef<unknown>>('operationModal');
 
+  /** The send the open form started, if any: its widget button stays pending until it is done. */
+  private formSend?: Promise<void>;
+
   /** The form's Send: the modal stays open, with Send pending, until the operation is created. */
   readonly sendOperation = async (): Promise<void> => {
+    // this form, not `modalRef` at the end: Esc may have closed it meanwhile and another button opened its own
+    const ref = this.modalRef;
     const button = this.selectedButton;
+    const payload = this.payloadData;
 
-    // The modal can only be opened from a button, so this is defensive only.
-    if (button) {
-      if (isToCreateIOperation(this.payloadData)) {
-        await this.operationsWidgetService.createOperation(button, this.payloadData);
+    this.formSend = (async () => {
+      // The modal can only be opened from a button, so this is defensive only.
+      if (!button) return;
+
+      if (isToCreateIOperation(payload)) {
+        await this.operationsWidgetService.createOperation(button, payload);
       } else {
         this.alertService.danger('No valid Operation!', button.operationValue);
       }
-    }
-    this.modalRef.hide();
+    })();
+    await this.formSend;
+    ref.hide();
   };
 
-  /** A widget button: the button stays pending while it creates the operation (not while its form is open). */
+  /**
+   * A widget button: pending while it creates the operation; with a form, until the form is closed and the send it
+   * started is done (Esc closes the form while the operation is being created; no second send from the button).
+   */
   readonly send = (button: OperationButtonConfig): Promise<void> =>
     this.onButtonClick(button, this.operationModal());
 
@@ -87,7 +100,18 @@ export class OperationsWidgetComponent {
 
     if (button.fields?.length) {
       this.generateFormlyFields(button);
-      this.modalRef = this.modalService.show(template);
+      this.formSend = undefined;
+      const ref = this.modalService.show(template);
+
+      this.modalRef = ref;
+
+      if (ref.onHidden) {
+        const hidden = ref.onHidden;
+
+        await new Promise<void>((done) =>
+          hidden.pipe(take(1)).subscribe(() => done(this.formSend))
+        );
+      }
     } else {
       if (isToCreateIOperation(this.operationValue)) {
         await this.operationsWidgetService.createOperation(button, this.operationValue);

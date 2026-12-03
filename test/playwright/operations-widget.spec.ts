@@ -428,6 +428,92 @@ test.describe('Operations Widget', () => {
       await expect(shell(page).alerts.severity('success')).toBeVisible();
       expect(posts).toHaveLength(1);
     });
+
+    test('a form dismissed with Esc while sending does not close the next form when the send finishes', async ({
+      page,
+      api,
+      visitApp,
+    }) => {
+      const commandButton = (label: string) =>
+        restartButton(device, {
+          label,
+          operationFragment: 'c8y_Command',
+          operationValue: JSON.stringify({
+            deviceId: device.id,
+            c8y_Command: { text: '{{text}}' },
+          }),
+          fields: [
+            {
+              key: 'text',
+              path: 'c8y_Command.text',
+              label: 'Command text',
+              type: 'input',
+              options: [],
+            },
+          ],
+        });
+
+      await createDashboard(api, device, {
+        device: deviceRef(device),
+        buttons: [commandButton('First'), commandButton('Second')],
+      });
+      const { requests: posts, release } = await holdRequests(page, isOperationPost);
+
+      await visitDevice(page, visitApp, device);
+      const form = page.locator(cy('operation-form'));
+
+      await button(page, 'First').click();
+      await form.getByLabel('Command text', { exact: true }).fill('first');
+      await page.locator(cy('operation-send')).click();
+      await expect.poll(() => posts.length).toBe(1);
+
+      // the user gives up waiting and opens the other button's form
+      await page.keyboard.press('Escape');
+      await expect(page.locator(cy('operation-title'))).toHaveCount(0);
+      await button(page, 'Second').click();
+      await form.getByLabel('Command text', { exact: true }).fill('second');
+
+      // the first send finishes: the second form stays open with what was typed
+      release();
+      await expect(shell(page).alerts.severity('success')).toBeVisible();
+      // A form that stays open has no event to wait for: give the finished send a second to (wrongly) close it.
+      // `show`, not visibility: a hidden modal fades out for a moment, but loses `show` the moment it is hidden.
+      await page.waitForTimeout(1_000);
+      await expect(
+        page.locator('modal-container', { has: page.locator(cy('operation-title')) })
+      ).toHaveClass(/\bshow\b/);
+      await expect(form.getByLabel('Command text', { exact: true })).toHaveValue('second');
+      expect(posts).toHaveLength(1);
+    });
+
+    test('a confirmation dismissed with Esc while sending cannot send the operation a second time', async ({
+      page,
+      api,
+      visitApp,
+    }) => {
+      await createDashboard(api, device, {
+        device: deviceRef(device),
+        buttons: [restartButton(device, { showModal: true, modalText: 'Really restart?' })],
+      });
+      const { requests: posts, release } = await holdRequests(page, isOperationPost);
+
+      await visitDevice(page, visitApp, device);
+      const restart = button(page, 'Restart');
+
+      await restart.click();
+      await page.locator(cy('confirm-ok')).click();
+      await expect.poll(() => posts.length).toBe(1);
+      await page.keyboard.press('Escape');
+      await expect(page.locator(cy('confirm'))).toHaveCount(0);
+
+      // the widget's button stays pending until the first send is done: no second confirmation, no second send
+      await expectPending(restart);
+
+      release();
+      await expect(shell(page).alerts.severity('success')).toBeVisible();
+      await expectNotPending(restart);
+      expect(posts).toHaveLength(1);
+    });
   });
 
   test('shows an error when no target device is configured', async ({ page, api, visitApp }) => {
