@@ -1,17 +1,13 @@
 {
   "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
-  "entry": ["packages/shared/src/**/*.ts"],
-  "overrides": [
-    {
-      "files": ["packages/shared/**"],
-      "rules": {
-        "unused-class-members": "off",
-        "unused-component-inputs": "off",
-        "unused-component-outputs": "off"
-      }
-    }
+  "entry": [
+    "packages/shared/src/**/*.ts"
   ],
-  "dynamicallyLoaded": ["tools/*.js", "tools/*.mts", "test/scripts/*.mts"],
+  "dynamicallyLoaded": [
+    "tools/*.js",
+    "tools/*.mts",
+    "test/scripts/*.mts"
+  ],
   "ignoreDependencies": [
     "fallow",
     "shared",
