@@ -7,7 +7,9 @@
  * Covered:
  *  - footer counts devices without the Digital Twin Manager (the mock has none) and assets with it
  *    (DTM stubbed), matching the world
- *  - availability from `c8y_Availability` (set through the mock's REST API): footer stat + row ring
+ *  - availability from `c8y_Availability` (stubbed into the inventory responses with
+ *    `cy.stubAvailability`: the platform and the mock derive the fragment and drop it from
+ *    writes): footer stat + row ring
  *  - branch detail rows (Devices / Available x of y / Unavailable / Alarms)
  *  - leaf detail panel shows the default fields
  *  - the settings drawer's "Detail fields by level" tab: one entry per type of the tree, a live
@@ -199,9 +201,8 @@ describe('Navigation and search — counts, availability and detail fields', () 
   it('reads availability from c8y_Availability: footer stat, row ring and branch rows', () => {
     const device = world.leafDevices[0];
 
-    cy.request('PUT', `/inventory/managedObjects/${device.id}`, {
-      c8y_Availability: { status: 'UNAVAILABLE', lastMessage: '2026-10-01T00:00:00.000Z' },
-    });
+    // the platform (and the mock) derive c8y_Availability and drop it from writes: stub the reads
+    cy.stubAvailability(device.id, 'UNAVAILABLE');
     const wasAvailable = world.availableCount - (world.leafDevices[0] ? 1 : 0);
 
     openDrawer();

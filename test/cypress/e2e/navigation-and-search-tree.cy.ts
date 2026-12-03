@@ -87,11 +87,10 @@ function openDrawer() {
 describe('Asset Navigator — tree drawer', () => {
   let world: World;
 
-  before(() => {
-    cy.request('POST', '/_mock/reset');
-  });
-
   beforeEach(() => {
+    // every test from a reset world: the drawer's pin and width are stored on the user, and the
+    // keyboard resize test leaves the width at its maximum
+    cy.request('POST', '/_mock/reset');
     cy.getAuth().login().disableGainsight();
     cy.clearLocalStorage();
     loadWorld().then((w) => (world = w));
