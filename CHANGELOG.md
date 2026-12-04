@@ -1,5 +1,9 @@
 # UI Toolkit Changelog
 
+## 2026.12.04 — C8Y UI Agent 0.12.0
+
+**CI**: the C8Y UI Agent is pinned to v0.12.0 ([c8y-ui-agent#30](https://github.com/Cumulocity-IoT/c8y-ui-agent/pull/30)). The agent knows its deadline, a minute before the job's `timeout-minutes`, and is told to commit and write its result before it. A run that fails says why: the time limit, the budget, or the turn limit. Changes the agent did not commit are kept in the run's artifact as a `wip` commit. Each playbook keeps its own status comment, so a failed `fix` run no longer replaces the `triage` answer, and `agent:done` and `agent:failed` are no longer set together (#130). A run's model spend limit is raised from 10 to 20 US dollars: the default stopped the accessibility run of #157 before its verifier review.
+
 ## 2026.12.04 — websocket-driver and DOMPurify overrides
 
 **Dependencies**: the dependency audit failed every pull request on two high advisories published on 2026-12-03. `pnpm.overrides` force the first patched releases: `websocket-driver` 0.8.2 (GHSA-j7r2-xppq-m353, dev server; was 0.8.1) and `dompurify` 3.5.0 (GHSA-hrxw-jjj6-2g2j; was ≥ 3.4.17). DOMPurify comes with the Web SDK (`@c8y/ngx-components`, `@c8y/ng1-modules`) and `monaco-editor`. Both pins are exact for now; `AGENTS.md` lists when each goes back to a `^` range.
