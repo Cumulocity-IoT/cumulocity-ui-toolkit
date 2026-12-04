@@ -1,5 +1,15 @@
 # Favorites Manager Changelog
 
+## 2.0.1
+
+### Bug Fixes
+
+- Accessibility (WCAG 2.1 AA), found by the new axe scans and a keyboard and zoom check:
+  - The Alarms column header of the favorites list no longer nests its help button inside the header button;
+    the column and its alarm counts stay, the header keeps the grid's filter and sort.
+  - Screen readers announce the favorite button by its label ("Add to favorites" / "Remove from favorites")
+    only; the star icon is decorative.
+
 ## 2.0.0
 
 ### Breaking Changes

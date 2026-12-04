@@ -1,4 +1,5 @@
 /// <reference types="cypress" />
+import { checkA11y } from '../support/a11y';
 
 /**
  * Favorites Manager e2e — runs against the tenant mock (windy-dev world).
@@ -41,8 +42,8 @@ describe('Favorites Manager', () => {
   let group: MO;
 
   before(() => {
-    cy.request('POST', '/_mock/reset');
     cy.getAuth().login();
+    cy.request('POST', '/_mock/reset');
     firstOf('c8y_IsDevice').then((mo) => (device = mo));
     firstOf('c8y_IsDeviceGroup').then((mo) => (group = mo));
   });
@@ -117,6 +118,105 @@ describe('Favorites Manager', () => {
       .should('be.visible')
       .and('contain', 'Could not add this item to your favorites.');
     cy.get(ACTION_BUTTON).should('contain', 'Add to favorites');
+  });
+
+  describe('Accessibility (WCAG 2.1 AA)', () => {
+    const LIST = 'c8y-favorites-manager';
+
+    function visitList(favorites: string[]): void {
+      interceptCurrentUser(favorites);
+      cy.visitApp('favorites', { language: 'en', waitFor: LIST });
+    }
+
+    it('empty favorites list', () => {
+      visitList([]);
+      cy.get('[data-cy="favorites-empty-state"]').should('be.visible');
+      // the Alarms column stays, without a control nested in its header button
+      cy.get(`${LIST} [data-cy="data-grid--header-btn--Alarms"]`)
+        .should('be.visible')
+        .and('contain', 'Alarms')
+        .find('button, a, [tabindex]')
+        .should('not.exist');
+
+      checkA11y(LIST);
+    });
+
+    it('favorites list with a device and a group', () => {
+      visitList([device.id, group.id]);
+      cy.get('td[data-cy="data-grid--Name"]').should('have.length', 2);
+      cy.get('c8y-name-cell-renderer a').should('have.length', 2);
+      // the Alarms column still renders a cell per row, and its header keeps the grid's sort button
+      cy.get(`${LIST} td[data-cy="data-grid--Alarms"]`).should('have.length', 2);
+      cy.get(`${LIST} button[data-cy="data-grid--header-btn--Alarms"]`)
+        .should('be.visible')
+        .closest('th')
+        .find('button[data-cy="change-sort-order"]')
+        .should('exist');
+
+      // The Name link has the Codex default link color: --c8y-link-color → --c8y-brand-primary →
+      // --c8y-palette-green-40 (#119d11 on white: 3.58:1), which applies when the tenant has no own
+      // branding. It is not the plugin's color; to be reported to the Web SDK team.
+      checkA11y(LIST, [{ rule: 'color-contrast', selector: 'c8y-name-cell-renderer a' }]);
+
+      // the Alarms header button still opens the grid's filter form (the menu is attached to body)
+      cy.get('[data-cy="c8y-data-grid--c8y-filtering-form-renderer"]').should('not.exist');
+      cy.get(`${LIST} button[data-cy="data-grid--header-btn--Alarms"]`).click();
+      cy.get(`${LIST} button[data-cy="data-grid--header-btn--Alarms"]`).should(
+        'have.attr',
+        'aria-expanded',
+        'true'
+      );
+      cy.get('[data-cy="c8y-data-grid--c8y-filtering-form-renderer"]').should('be.visible');
+    });
+
+    function checkActionButton(label: string): void {
+      cy.get(ACTION_BUTTON).should('contain', label);
+      // the icon is decorative: the visible label is the button's name
+      cy.get(ACTION_BUTTON).find('i').should('have.attr', 'aria-hidden', 'true');
+      cy.get(ACTION_BUTTON).should('not.have.attr', 'aria-label');
+
+      checkA11y(ACTION_BUTTON);
+    }
+
+    it('action-bar button to add a device', () => {
+      interceptCurrentUser([]);
+      cy.visitApp(`device/${device.id}`, { language: 'en', waitFor: ACTION_BUTTON, timeout: 60000 });
+
+      checkActionButton('Add to favorites');
+    });
+
+    it('action-bar button to remove a favorited group', () => {
+      interceptCurrentUser([group.id]);
+      cy.visitApp(`group/${group.id}`, { language: 'en', waitFor: ACTION_BUTTON, timeout: 60000 });
+
+      checkActionButton('Remove from favorites');
+    });
+
+    it('toggles the favorite with the keyboard and keeps the focus on the button', () => {
+      interceptCurrentUser([]);
+      cy.intercept('PUT', '**/user/currentUser*').as('updateCurrentUser');
+      cy.visitApp(`device/${device.id}`, { language: 'en', waitFor: ACTION_BUTTON, timeout: 60000 });
+
+      cy.get(ACTION_BUTTON).should('not.have.attr', 'tabindex', '-1').focus();
+      cy.focused().should('have.attr', 'data-cy', 'favorites-action-button').type('{enter}');
+
+      cy.wait('@updateCurrentUser')
+        .its('request.body.customProperties.favorites')
+        .should('deep.equal', [device.id]);
+      cy.get(ACTION_BUTTON).should('contain', 'Remove from favorites');
+      cy.focused().should('have.attr', 'data-cy', 'favorites-action-button');
+    });
+
+    it('has no horizontal page scroll at 320 px wide', () => {
+      cy.viewport(320, 800);
+      visitList([device.id, group.id]);
+      cy.get('td[data-cy="data-grid--Name"]').should('have.length', 2);
+
+      cy.document().should((doc) => {
+        const root = doc.documentElement;
+        expect(root.scrollWidth, 'page width').to.be.at.most(root.clientWidth);
+      });
+    });
   });
 
   // Not covered: the "Could not load your favorites." path. Failing GET /user/currentUser
