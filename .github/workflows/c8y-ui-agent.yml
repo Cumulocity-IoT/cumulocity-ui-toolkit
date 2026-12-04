@@ -24,7 +24,7 @@ permissions:
 
 jobs:
   agent:
-    uses: Cumulocity-IoT/c8y-ui-agent/.github/workflows/run.yml@v0.9.2
+    uses: Cumulocity-IoT/c8y-ui-agent/.github/workflows/run.yml@v0.10.0
     secrets:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       C8Y_UI_AGENT_CLIENT_ID: ${{ secrets.C8Y_UI_AGENT_CLIENT_ID }}
