@@ -14,8 +14,18 @@ declare global {
        * The platform, and the tenant mock, derive `c8y_Availability` from
        * `c8y_RequiredAvailability` and the device's traffic and drop it from writes, so a test
        * cannot store it. Register before the page loads the inventory.
+       *
+       * `lastMessage` becomes `c8y_Availability.lastMessage`: an ISO 8601 string as given, a `Date`
+       * as its `toISOString()`. Required and never taken from the clock, so a test controls how long
+       * ago the device last reported, also under a frozen `cy.clock`.
+       *
+       * @example cy.stubAvailability(device.id, 'UNAVAILABLE', '2026-10-01T00:00:00.000Z');
        */
-      stubAvailability(deviceId: string, status: 'AVAILABLE' | 'UNAVAILABLE'): Chainable<null>;
+      stubAvailability(
+        deviceId: string,
+        status: 'AVAILABLE' | 'UNAVAILABLE',
+        lastMessage: string | Date
+      ): Chainable<null>;
     }
   }
 }
@@ -43,26 +53,31 @@ export function registerCommands(): void {
       .then((response) => response.body as IManagedObject);
   });
 
-  Cypress.Commands.add('stubAvailability', (deviceId: string, status: 'AVAILABLE' | 'UNAVAILABLE') => {
-    Cypress.log({ name: 'stubAvailability', message: `${deviceId} ${status}` });
-    const availability = { status, lastMessage: '2026-10-01T00:00:00.000Z' };
+  Cypress.Commands.add(
+    'stubAvailability',
+    (deviceId: string, status: 'AVAILABLE' | 'UNAVAILABLE', lastMessage: string | Date) => {
+      const lastMessageIso = lastMessage instanceof Date ? lastMessage.toISOString() : lastMessage;
 
-    return cy.intercept({ method: 'GET', pathname: /\/inventory\/managedObjects(\/|$)/ }, (req) => {
-      req.continue((res) => {
-        if (typeof res.body === 'string') {
-          // a JSON media type Cypress does not parse (application/vnd.com.nsn.cumulocity.*)
-          try {
-            const body: unknown = JSON.parse(res.body);
+      Cypress.log({ name: 'stubAvailability', message: `${deviceId} ${status} ${lastMessageIso}` });
+      const availability = { status, lastMessage: lastMessageIso };
 
-            setAvailability(body, deviceId, availability);
-            res.body = JSON.stringify(body);
-          } catch {
-            // not JSON: nothing to stub
+      return cy.intercept({ method: 'GET', pathname: /\/inventory\/managedObjects(\/|$)/ }, (req) => {
+        req.continue((res) => {
+          if (typeof res.body === 'string') {
+            // a JSON media type Cypress does not parse (application/vnd.com.nsn.cumulocity.*)
+            try {
+              const body: unknown = JSON.parse(res.body);
+
+              setAvailability(body, deviceId, availability);
+              res.body = JSON.stringify(body);
+            } catch {
+              // not JSON: nothing to stub
+            }
+          } else if (res.body && typeof res.body === 'object') {
+            setAvailability(res.body, deviceId, availability);
           }
-        } else if (res.body && typeof res.body === 'object') {
-          setAvailability(res.body, deviceId, availability);
-        }
+        });
       });
-    });
-  });
+    }
+  );
 }

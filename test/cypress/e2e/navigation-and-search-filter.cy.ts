@@ -319,7 +319,7 @@ describe('Navigation and search — tree filter', () => {
     const [down, up] = world.withDevice;
 
     // the platform (and the mock) derive c8y_Availability and drop it from writes: stub the reads
-    cy.stubAvailability(down.deviceId, 'UNAVAILABLE');
+    cy.stubAvailability(down.deviceId, 'UNAVAILABLE', '2026-10-01T00:00:00.000Z');
     openDrawer();
     openFilterTab();
     cy.get(tf('add')).click();
