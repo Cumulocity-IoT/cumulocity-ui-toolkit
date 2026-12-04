@@ -13,6 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.set-matrix.outputs.matrix }}
+      has-components: ${{ steps.set-matrix.outputs.has-components }}
       root-config: ${{ steps.set-matrix.outputs.root-config }}
     steps:
       - name: Checkout code
@@ -30,9 +31,11 @@ jobs:
             | while read -r c; do [ -d "packages/$c" ] && echo "$c"; done || true)
           if [ -z "$components" ]; then
             echo "matrix={\"component\": []}" >> $GITHUB_OUTPUT
+            echo "has-components=false" >> $GITHUB_OUTPUT
           else
             components_json=$(echo "$components" | jq -R -s -c 'split("\n") | map(select(. != ""))')
             echo "matrix={\"component\": $components_json}" >> $GITHUB_OUTPUT
+            echo "has-components=true" >> $GITHUB_OUTPUT
           fi
 
           # A change to shared build/lint/test configuration affects every package,
@@ -48,7 +51,8 @@ jobs:
   test-components:
     needs: detect-changes
     runs-on: ubuntu-latest
-    if: fromJson(needs.detect-changes.outputs.matrix).component != '[]'
+    # Not fromJson(...).component != '[]': an array never equals a string, so an empty matrix ran and failed the run (#151).
+    if: needs.detect-changes.outputs.has-components == 'true'
     strategy:
       matrix: ${{ fromJson(needs.detect-changes.outputs.matrix) }}
     name: Test ${{ matrix.component }}
