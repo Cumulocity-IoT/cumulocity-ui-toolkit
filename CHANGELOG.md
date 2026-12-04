@@ -1,5 +1,9 @@
 # UI Toolkit Changelog
 
+## 2026.12.04 — websocket-driver and DOMPurify overrides
+
+**Dependencies**: the dependency audit failed every pull request on two high advisories published on 2026-12-03. `pnpm.overrides` force the first patched releases: `websocket-driver` 0.8.2 (GHSA-j7r2-xppq-m353, dev server; was 0.8.1) and `dompurify` 3.5.0 (GHSA-hrxw-jjj6-2g2j; was ≥ 3.4.17). DOMPurify comes with the Web SDK (`@c8y/ngx-components`, `@c8y/ng1-modules`) and `monaco-editor`. Both pins are exact for now; `AGENTS.md` lists when each goes back to a `^` range.
+
 ## 2026.12.04 — allowances in accessibility scans
 
 **Test infrastructure**: `checkA11y(selector, allow?)` (`test/cypress/support/a11y.ts`) takes an optional list of `{ rule, selector }` allowances: that one rule is not reported for elements matching the selector, for platform findings a plugin must not fix itself (first use: the default link color of the favorites list's Name cell). Each allowance needs a comment at the call site. Existing calls are unchanged (#130).
