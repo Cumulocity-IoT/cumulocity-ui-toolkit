@@ -1,5 +1,9 @@
 # UI Toolkit Changelog
 
+## 2026.12.04 — e2e for test changes
+
+**CI**: `e2e-test.yml` also runs the e2e suites that a change under `test/` or in `packages/shared` can affect (#151). A plugin's config or spec runs that plugin (specs through the config's spec patterns), `packages/shared` and every other file under `test/` (runner, support files, base config, dependencies) run every plugin, and so does a change to `e2e-test.yml` itself. Before, these pull requests ran no e2e at all. `e2e-test.yml` and `pull-request.yml` no longer end as failed when a pull request changes no plugin: their guard compared an array with a string, which never matched, so the empty matrix job ran.
+
 ## 2026.12.04 — C8Y UI Agent 0.11.0
 
 **CI**: the C8Y UI Agent is pinned to v0.11.0, and its workflow also runs on pull request reviews and line comments. `@c8y-ui-agent [request]` on the agent's own pull request, in the conversation, a review, or a line comment, starts a rework round: the agent reacts with 👀, reads the reviews and the unresolved threads, adds commits to the branch, answers in the threads, and posts its status on the pull request ([c8y-ui-agent#28](https://github.com/Cumulocity-IoT/c8y-ui-agent/pull/28)). Before, a command on a pull request started nothing and said nothing (#150).

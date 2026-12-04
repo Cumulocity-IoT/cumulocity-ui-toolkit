@@ -14,24 +14,62 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.set-matrix.outputs.matrix }}
+      has-components: ${{ steps.set-matrix.outputs.has-components }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
           fetch-depth: 0  # Needed for git diff
 
+      # Which plugins' e2e suites a change can affect (#151):
+      #   packages/<plugin>/                   that plugin
+      #   packages/shared/                     every plugin (11 of 13 import it)
+      #   test/config/<plugin>.config.ts       that plugin (the file names match packages/)
+      #   test/cypress/e2e/<spec>              the plugins whose config's spec patterns match it, else every plugin
+      #   any other file under test/           every plugin (runner, support, base config, dependencies); not *.md
+      #   .github/workflows/e2e-test.yml       every plugin, so a change to this workflow is tested
       - name: Detect changed packages
         id: set-matrix
         run: |
           git fetch origin main
+          changed=$(git diff --name-only origin/main...HEAD)
+          all=$(for dir in packages/*/; do name=$(basename "$dir"); [ "$name" = shared ] || echo "$name"; done)
+          # The plugins whose config lists a spec pattern that matches the spec (relative to test/).
+          owners() {
+            for config in test/config/*.config.ts; do
+              name=$(basename "$config" .config.ts)
+              [ "$name" = base ] && continue
+              for pattern in $(grep -oE "['\"\`]cypress/e2e/[^'\"\`]+['\"\`]" "$config" | tr -d "'\"\`"); do
+                # shellcheck disable=SC2053 # the pattern is a glob
+                if [[ "$1" == $pattern ]]; then echo "$name"; fi
+              done
+            done
+          }
+          components=""
+          while read -r file; do
+            case "$file" in
+              '') ;;
+              packages/shared/*) picked=$all ;;
+              packages/*/*) picked=$(echo "$file" | cut -d '/' -f2) ;;
+              test/*.md) picked="" ;;
+              test/config/base.config.ts) picked=$all ;;
+              test/config/*.config.ts) picked=$(basename "$file" .config.ts) ;;
+              test/cypress/e2e/*) picked=$(owners "${file#test/}"); [ -n "$picked" ] || picked=$all ;;
+              test/*|.github/workflows/e2e-test.yml) picked=$all ;;
+              *) picked="" ;;
+            esac
+            [ -n "$file" ] && [ -n "$picked" ] && echo "$file → $(echo $picked)"
+            components+="$picked"$'\n'
+          done <<< "$changed"
           # Packages deleted or renamed by the PR have no directory left to test.
-          components=$(git diff --name-only origin/main...HEAD | grep '^packages/' | cut -d '/' -f2 | sort -u | grep -v '^shared$' \
-            | while read -r c; do [ -d "packages/$c" ] && echo "$c"; done || true)
+          components=$(echo "$components" | sort -u | while read -r c; do [ -n "$c" ] && [ -d "packages/$c" ] && echo "$c"; done || true)
           if [ -z "$components" ]; then
-            echo "matrix={\"component\": []}" >> $GITHUB_OUTPUT
+            echo "matrix={\"component\": []}" >> "$GITHUB_OUTPUT"
+            echo "has-components=false" >> "$GITHUB_OUTPUT"
           else
             components_json=$(echo "$components" | jq -R -s -c 'split("\n") | map(select(. != ""))')
-            echo "matrix={\"component\": $components_json}" >> $GITHUB_OUTPUT
+            echo "matrix={\"component\": $components_json}" >> "$GITHUB_OUTPUT"
+            echo "has-components=true" >> "$GITHUB_OUTPUT"
           fi
         shell: bash
 
@@ -41,7 +79,8 @@ jobs:
     # windy-dev credentials for pulling the mock's world. The C8Y UI Agent's branches (agent/*) get them
     # from 'e2e-agent', which requires an approval first (#139); the agent cannot change .github/.
     environment: ${{ startsWith(github.head_ref || github.ref_name, 'agent/') && 'e2e-agent' || 'e2e' }}
-    if: fromJson(needs.detect-changes.outputs.matrix).component != '[]'
+    # Not fromJson(...).component != '[]': an array never equals a string, so an empty matrix ran and failed the run.
+    if: needs.detect-changes.outputs.has-components == 'true'
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.detect-changes.outputs.matrix) }}
