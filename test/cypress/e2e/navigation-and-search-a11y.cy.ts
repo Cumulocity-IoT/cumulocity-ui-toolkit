@@ -70,7 +70,7 @@ function enterOnFocusedButton() {
  * A plain Codex `btn-default` takes its text colour from the platform theme
  * (--c8y-btn-default-color-default → --c8y-brand-primary → #119d11 without own branding: 3.58:1
  * on white); the plugin does not override it. Not the plugin's colour, like the link colour
- * allowed in favorites-manager-plugin.cy.ts; to be reported to the Web SDK team.
+ * allowed in favorites-manager-plugin.cy.ts.
  */
 const BTN_DEFAULT = { rule: 'color-contrast', selector: '.btn.btn-default' };
 
@@ -87,132 +87,6 @@ function openPalette() {
  * because the shell alone scrolls a few pixels at 320 px (its closed right drawer, the user
  * menu, sits off-canvas): a platform finding. Opened before, at the default width: the Tree
  * entry and the header button are off-canvas or covered at 320 px.
- */
-function fitsAt320(selector: string, close: () => void) {
-  cy.viewport(320, 800);
-  cy.get(selector).should(($el) => {
-    const root = $el[0].ownerDocument.documentElement;
-    const rect = $el[0].getBoundingClientRect();
-
-    expect(rect.left, 'left edge').to.be.at.least(0);
-    expect(rect.right, 'right edge').to.be.at.most(root.clientWidth);
-  });
-  cy.document()
-    .its('documentElement.scrollWidth')
-    .then((withIt: number) => {
-      close();
-      cy.get(selector).should('not.exist');
-      cy.document().its('documentElement.scrollWidth').should('be.at.least', withIt);
-    });
-}
-
-/** Presses Tab (a real key press) until `selector` has the focus, at most `max` times. */
-function tabTo(selector: string, max = 40) {
-  const step = (left: number): void => {
-    cy.document({ log: false }).then((doc) => {
-      if (doc.activeElement?.matches(selector)) return;
-      if (left === 0) throw new Error(`${selector} is not reachable with Tab`);
-      cy.press(Cypress.Keyboard.Keys.TAB);
-      step(left - 1);
-    });
-  };
-
-  step(max);
-  cy.focused().should('match', selector);
-}
-
-/**
- * Enter on the focused button, as Cypress' typed Enter (keydown and click): `cy.press('Enter')`
- * did not activate a focused button in this suite.
- */
-function enterOnFocusedButton() {
-  cy.focused().should('match', 'button').type('{enter}');
-}
-
-/**
- * A plain Codex `btn-default` takes its text colour from the platform theme
- * (--c8y-btn-default-color-default → --c8y-brand-primary → #119d11 without own branding: 3.58:1
- * on white); the plugin does not override it. Not the plugin's colour, like the link colour
- * allowed in favorites-manager-plugin.cy.ts; to be reported to the Web SDK team.
- */
-const BTN_DEFAULT = { rule: 'color-contrast', selector: '.btn.btn-default' };
-
-function openPalette() {
-  cy.visitApp('', { language: 'en', waitFor: TRIGGER });
-  cy.get(TRIGGER).click();
-  cy.get(PALETTE).should('be.visible');
-  cy.get(INPUT).should('be.focused');
-}
-
-/**
- * Opened at 320 px wide, `selector` fits the viewport's width and adds no horizontal page
- * scroll. Compared with the page without it, because the shell alone scrolls a few pixels at
- * 320 px (its closed right drawer, the user menu, sits off-canvas): a platform finding.
- * `open` runs at the default width (the Tree entry and the header button are off-canvas or
- * covered at 320 px) on the page already visited.
- */
-function fitsAt320(selector: string, open: () => void) {
-  cy.viewport(320, 800);
-  cy.document()
-    .its('documentElement.scrollWidth')
-    .then((without: number) => {
-      cy.viewport(1280, 720);
-      open();
-      cy.viewport(320, 800);
-      cy.get(selector).should(($el) => {
-        const root = $el[0].ownerDocument.documentElement;
-        const rect = $el[0].getBoundingClientRect();
-
-        expect(rect.left, 'left edge').to.be.at.least(0);
-        expect(rect.right, 'right edge').to.be.at.most(root.clientWidth);
-        expect(root.scrollWidth, 'page width').to.be.at.most(without);
-      });
-    });
-}
-
-/** Presses Tab (a real key press) until `selector` has the focus, at most `max` times. */
-function tabTo(selector: string, max = 40) {
-  const step = (left: number): void => {
-    cy.document({ log: false }).then((doc) => {
-      if (doc.activeElement?.matches(selector)) return;
-      if (left === 0) throw new Error(`${selector} is not reachable with Tab`);
-      cy.press(Cypress.Keyboard.Keys.TAB);
-      step(left - 1);
-    });
-  };
-
-  step(max);
-  cy.focused().should('match', selector);
-}
-
-/**
- * Enter on the focused button, as Cypress' typed Enter (keydown and click): `cy.press('Enter')`
- * did not activate a focused button in this suite.
- */
-function enterOnFocusedButton() {
-  cy.focused().should('match', 'button').type('{enter}');
-}
-
-/**
- * A plain Codex `btn-default` takes its text colour from the platform theme
- * (--c8y-btn-default-color-default → --c8y-brand-primary → #119d11 without own branding: 3.58:1
- * on white); the plugin does not override it. Not the plugin's colour, like the link colour
- * allowed in favorites-manager-plugin.cy.ts; to be reported to the Web SDK team.
- */
-const BTN_DEFAULT = { rule: 'color-contrast', selector: '.btn.btn-default' };
-
-function openPalette() {
-  cy.visitApp('', { language: 'en', waitFor: TRIGGER });
-  cy.get(TRIGGER).click();
-  cy.get(PALETTE).should('be.visible');
-  cy.get(INPUT).should('be.focused');
-}
-
-/**
- * At 320 px wide `selector` fits the viewport's width, and closing it with `close` does not
- * make the page narrower: it adds no horizontal scroll. Compared with the page without it,
- * because the shell alone scrolls a few pixels at 320 px (its closed right drawer, the user
- * menu, sits off-canvas): a platform finding.
  */
 function fitsAt320(selector: string, close: () => void) {
   cy.viewport(320, 800);
