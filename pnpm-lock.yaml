@@ -7,7 +7,7 @@ settings:
 overrides:
   cross-spawn@6: 6.0.7
   cross-spawn@7: 7.1.0
-  dompurify@3: ^3.4.17
+  dompurify@3: 3.5.0
   engine.io@6: 6.6.12
   follow-redirects@1: ^1.16.2
   form-data@4: ^4.0.6
@@ -21,7 +21,7 @@ overrides:
   undici@7: ^7.30.1
   vite@7: ^7.3.5
   webpack-dev-middleware@7: ^7.4.6
-  websocket-driver@0: 0.8.1
+  websocket-driver@0: 0.8.2
   ws@8: 8.23.0
   '@angular-devkit/build-angular@21': 21.2.27
 
@@ -1422,7 +1422,7 @@ packages:
       '@novnc/novnc': 1.5.0
       '@xterm/addon-fit': 0.10.0
       '@xterm/xterm': 5.5.0
-      dompurify: ^3.4.17
+      dompurify: 3.5.0
       gridstack: ^12.4.2
       leaflet: ^1.9.4
       lz-string: 1.5.0
@@ -4309,8 +4309,8 @@ packages:
     resolution: {integrity: sha512-cgwlv/1iFQiFnU96XXgROh8xTeetsnJiDsTc7TYCLFd9+/WNkIqPTxiM/8pSd8VIrhXGTf1Ny1q1hquVqDJB5w==}
     engines: {node: '>= 4'}
 
-  dompurify@3.4.17:
-    resolution: {integrity: sha512-B/pSlYVHQ58kqISD/yDjuJ1yfzI34m1gF4lAod2bwSRhiN4K5Cl3H8Af7hqB2PmTL911tdEudnnXn5FnhRoz0w==}
+  dompurify@3.5.0:
+    resolution: {integrity: sha512-LYC0ZkE8P1V42JsRYTwMdme/2ET8SpOc5AA2eOFjP/IadvRd2fwiT4TVz5vkfy0XUx12aS2UaRkTnfVPNOv9vw==}
 
   domutils@2.8.0:
     resolution: {integrity: sha512-w96Cjofp72M5IIhpjgobBimYEfoPjx1Vx0BSX9P30WBdZW2WIKU0T1Bd0kz2eNZ9ikjKgHbEyKx8BB6H1L3h3A==}
@@ -7819,8 +7819,8 @@ packages:
       webpack-cli:
         optional: true
 
-  websocket-driver@0.8.1:
-    resolution: {integrity: sha512-Pp2Dio/XE6xCI5if9noFTRpnFsHI6g/bC2IPzKWWtjHodk9v8v8xOHE/XQl64fLiNuJlDSK7gsFdVB+W08Z7Zw==}
+  websocket-driver@0.8.2:
+    resolution: {integrity: sha512-ibgpDbtuNYeh1AAm5iJvtGDMKMFGytmQ5wT7Ti6idUI/qbuITYxkyrHVEYNpl58VBbjvlGz3eNFKStiuZGuLNg==}
     engines: {node: '>=0.10.0'}
 
   websocket-extensions@0.3.0:
@@ -9515,7 +9515,7 @@ snapshots:
       bootstrap: 3.4.1
       cometd: 4.0.8
       d3: 3.5.5
-      dompurify: 3.4.17
+      dompurify: 3.5.0
       fast-text-encoding: 1.0.6
       file-saver: 2.0.5
       ini: 6.0.0
@@ -9555,7 +9555,7 @@ snapshots:
       ajv-formats: 3.0.1(ajv@8.20.0)
       angularx-qrcode: 21.0.5(@angular/common@21.2.25(@angular/core@21.2.25(@angular/compiler@21.2.25)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.2.25(@angular/compiler@21.2.25)(rxjs@7.8.2)(zone.js@0.15.1))
       chroma-js: 3.1.2
-      dompurify: 3.4.17
+      dompurify: 3.5.0
       echarts: 6.1.0
       file-saver: 2.0.5
       gridstack: 12.6.0
@@ -12485,7 +12485,7 @@ snapshots:
     dependencies:
       domelementtype: 2.3.0
 
-  dompurify@3.4.17:
+  dompurify@3.5.0:
     optionalDependencies:
       '@types/trusted-types': 2.0.7
 
@@ -13001,7 +13001,7 @@ snapshots:
 
   faye-websocket@0.11.4:
     dependencies:
-      websocket-driver: 0.8.1
+      websocket-driver: 0.8.2
 
   fd-slicer@1.1.0:
     dependencies:
@@ -14413,7 +14413,7 @@ snapshots:
 
   monaco-editor@0.55.1:
     dependencies:
-      dompurify: 3.4.17
+      dompurify: 3.5.0
       marked: 14.0.0
 
   morgan@1.12.1:
@@ -15696,7 +15696,7 @@ snapshots:
     dependencies:
       faye-websocket: 0.11.4
       uuid: 8.3.2
-      websocket-driver: 0.8.1
+      websocket-driver: 0.8.2
 
   socks-proxy-agent@8.0.5:
     dependencies:
@@ -16434,7 +16434,7 @@ snapshots:
       - postcss
       - uglify-js
 
-  websocket-driver@0.8.1:
+  websocket-driver@0.8.2:
     dependencies:
       http-parser-js: 0.5.10
       safe-buffer: 5.2.1
