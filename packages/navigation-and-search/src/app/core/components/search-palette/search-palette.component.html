@@ -1,4 +1,6 @@
-<div class="ps-search-palette" data-cy="asset-search--palette" (keydown)="onKeydown($event)">
+<!-- Keys are handled on the host (`host` in the component): they come from the input and the
+     buttons inside, the palette itself takes no focus. -->
+<div class="ps-search-palette" data-cy="asset-search--palette">
   <div class="ps-search-palette__input-row">
     <i c8yIcon="search" class="text-muted" aria-hidden="true"></i>
 
@@ -165,7 +167,14 @@
         role="group"
         [attr.aria-labelledby]="'ps-search-group-' + group.key"
       >
-        <h6 class="ps-search-group__label" data-cy="asset-search--group-label" [id]="'ps-search-group-' + group.key">
+        <!-- Not a heading inside the listbox (only groups and options may be in it): it names
+             its group through aria-labelledby. -->
+        <h6
+          class="ps-search-group__label"
+          role="presentation"
+          data-cy="asset-search--group-label"
+          [id]="'ps-search-group-' + group.key"
+        >
           {{ group.label | translate }}
           @if (group.key === 'filters') {
             <!-- The keys are the feature; without this line nobody finds them. -->

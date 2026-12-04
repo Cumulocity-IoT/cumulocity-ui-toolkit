@@ -31,6 +31,26 @@ import {
   ExplorerDrawerService,
 } from './explorer-drawer.service';
 
+/** The stylesheet's `left` of `.ps-drawer`, used while the navigator is not measured. */
+const DRAWER_FALLBACK_LEFT = 240;
+
+/**
+ * The drawer's `left` for a measured navigator edge, clamped in CSS against the containing
+ * block's current width (the viewport: the drawer is `position: fixed`): never left of the
+ * viewport, and never so far right that less than {@link DRAWER_MIN_WIDTH} remains. Resolved by
+ * the browser at layout time, so it holds even while the measured edge is out of date — e.g. a
+ * navigator that is still sliding off-canvas after a resize. On a wide viewport it is the
+ * measured edge.
+ */
+export function drawerLeft(anchorLeft: number): string {
+  return `max(0px, min(${anchorLeft}px, 100% - ${DRAWER_MIN_WIDTH}px))`;
+}
+
+/** The drawer's `max-width`: what remains of the viewport right of `left` (a CSS length). */
+export function drawerWidthLimit(left: string): string {
+  return `calc(100% - ${left})`;
+}
+
 /**
  * Container B — the explorer drawer (§5).
  *
@@ -64,6 +84,7 @@ export class ExplorerDrawerComponent {
   // fallback for deriving it.
   private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
   private readonly filterInput = viewChild<ElementRef<HTMLInputElement>>('filterInput');
+  private readonly settingsButton = viewChild<ElementRef<HTMLButtonElement>>('settingsButton');
 
   protected readonly treeConfig = DRAWER_TREE_CONFIG;
   protected readonly minWidth = DRAWER_MIN_WIDTH;
@@ -90,6 +111,22 @@ export class ExplorerDrawerComponent {
   });
 
   protected readonly pathLabel = computed(() => this.pathSegments().join(' › '));
+
+  /**
+   * Reflow (WCAG 1.4.10): on a narrow viewport the navigator is off-canvas and its measured
+   * right edge is negative, and the stored width can exceed the viewport. The drawer starts
+   * inside the viewport and is never wider than what is left of it (see {@link drawerLeft}).
+   * `null` (not measured): the stylesheet's `left` applies.
+   */
+  protected readonly left = computed(() => {
+    const anchor = this.drawer.anchor();
+
+    return anchor ? drawerLeft(anchor.left) : null;
+  });
+
+  protected readonly widthLimit = computed(() =>
+    drawerWidthLimit(this.left() ?? `${DRAWER_FALLBACK_LEFT}px`)
+  );
 
   /** The open settings drawer, so the cog cannot stack a second one. */
   private settingsDrawer: BottomDrawerRef<NavigatorSettingsDrawerComponent> | null = null;
@@ -171,6 +208,12 @@ export class ExplorerDrawerComponent {
     ref.onClosed$.subscribe(() => {
       this.settingsDrawer = null;
       this.settingsOpen.set(false);
+      // The focus was in the closed drawer (Esc, its Done button): back to the cog. A click
+      // outside that put the focus elsewhere keeps it there.
+      const active = document.activeElement;
+
+      if (!active || active === document.body || active.closest('c8y-bottom-drawer'))
+        this.settingsButton()?.nativeElement.focus();
     });
   }
 

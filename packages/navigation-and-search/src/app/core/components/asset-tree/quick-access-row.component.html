@@ -27,6 +27,7 @@
     role="treeitem"
     [id]="headerId"
     [attr.aria-expanded]="expanded()"
+    [attr.aria-selected]="hasFocus() && activeIndex() === -1"
     [class.ps-qa-row--focused]="hasFocus() && activeIndex() === -1"
     (click)="toggled.emit()" data-cy="navigation-and-search--quick-access"
   >

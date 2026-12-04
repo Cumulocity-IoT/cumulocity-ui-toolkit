@@ -1,8 +1,10 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   inject,
   type OnInit,
   signal,
@@ -171,6 +173,14 @@ export class NavigatorSettingsDrawerComponent implements OnInit {
     // Closing the drawer removes the field without a blur: never leave the explorer drawer's
     // shortcut muted by a recording that can no longer finish.
     inject(DestroyRef).onDestroy(() => this.stopRecording());
+
+    // Opened from the cog with the keyboard, the focus moves into the drawer (to the open tab),
+    // so Tab continues here and Esc reaches the drawer instead of the tree behind it.
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+    afterNextRender(() =>
+      host.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus()
+    );
   }
 
   protected setDotSeverity(severity: AlarmSeverityKey, on: boolean): void {

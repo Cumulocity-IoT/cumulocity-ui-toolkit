@@ -96,6 +96,8 @@ import {
   standalone: true,
   imports: [CoreModule, HighlightComponent, HumanizePipe, LoadingComponent, StatusDotComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // The palette takes no focus itself: its keys come from the input and buttons inside.
+  host: { '(keydown)': 'onKeydown($event)' },
   templateUrl: './search-palette.component.html',
   styleUrl: './search-palette.component.less',
 })

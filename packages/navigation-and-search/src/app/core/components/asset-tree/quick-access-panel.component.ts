@@ -27,6 +27,7 @@ import type { QuickAccessGroup, QuickAccessItem } from './quick-access-row.compo
                   class="ps-qa-entry"
                   [id]="'ps-qa-entry-' + item.assetId"
                   [class.ps-qa-entry--focused]="focusedAssetId() === item.assetId"
+                  [attr.aria-selected]="focusedAssetId() === item.assetId"
                   (click)="onEntryClick($event, item)"
                   (dblclick)="activated.emit({ item, newTab: false })"
                   type="button"

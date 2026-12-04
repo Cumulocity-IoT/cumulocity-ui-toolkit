@@ -203,10 +203,11 @@
 }
 
 // The keys for the filter rows, beside their heading — quiet, but on the screen where they apply.
+// Quiet through the weight only: the heading's muted colour at 70% opacity was 2.75:1 (axe,
+// WCAG 1.4.3).
 .ps-search-group__hint {
   margin-left: 8px;
   font-weight: normal;
-  opacity: 0.7;
 }
 
 .ps-search-result {
@@ -295,9 +296,9 @@
   }
 }
 
-// The kind reads as a quiet prefix so the value stays the thing you scan for.
+// The kind reads as a prefix, set apart by its colon. No reduced opacity: on the info chip it
+// was 4.15:1 (axe, WCAG 1.4.3).
 .ps-search-filter__kind {
-  opacity: 0.7;
 
   &::after {
     content: ':';
