@@ -2,7 +2,7 @@
 
 ## 2026.12.04 — C8Y UI Agent 0.12.0
 
-**CI**: the C8Y UI Agent is pinned to v0.12.0 ([c8y-ui-agent#30](https://github.com/Cumulocity-IoT/c8y-ui-agent/pull/30)). The agent knows its deadline, a minute before the job's `timeout-minutes`, and is told to commit and write its result before it. A run that fails says why: the time limit, the budget, or the turn limit. Changes the agent did not commit are kept in the run's artifact as a `wip` commit. Each playbook keeps its own status comment, so a failed `fix` run no longer replaces the `triage` answer, and `agent:done` and `agent:failed` are no longer set together (#130).
+**CI**: the C8Y UI Agent is pinned to v0.12.0 ([c8y-ui-agent#30](https://github.com/Cumulocity-IoT/c8y-ui-agent/pull/30)). The agent knows its deadline, a minute before the job's `timeout-minutes`, and is told to commit and write its result before it. A run that fails says why: the time limit, the budget, or the turn limit. Changes the agent did not commit are kept in the run's artifact as a `wip` commit. Each playbook keeps its own status comment, so a failed `fix` run no longer replaces the `triage` answer, and `agent:done` and `agent:failed` are no longer set together (#130). A run's model spend limit is raised from 10 to 20 US dollars: the default stopped the accessibility run of #157 before its verifier review.
 
 ## 2026.12.04 — websocket-driver and DOMPurify overrides
 
