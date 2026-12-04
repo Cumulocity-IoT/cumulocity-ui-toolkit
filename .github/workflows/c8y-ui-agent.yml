@@ -1,16 +1,20 @@
 # C8Y UI Agent (github.com/Cumulocity-IoT/c8y-ui-agent): runs a playbook (triage, fix, …) on an issue.
-# Started by the label agent:<playbook>, a comment "@c8y-ui-agent <playbook> [request]", or by hand.
+# Started by the label agent:<playbook>, a comment "@c8y-ui-agent <playbook> [request]", or by hand; on the agent's own
+# pull request by "@c8y-ui-agent [request]" in its conversation, a review, or a line comment (a rework round).
 # Settings: .c8y-agent/config.yml. The world comes from the environment c8y-ui-agent-world (#145).
 #
-# Pinned to an exact release while the agent is 0.x; 0.9.2 reads the world's credentials under names the caller
-# passes, 0.9.0 added the prepare job that pulls the world, 0.8.1 the replacement of stale agent branches (#140).
+# Pinned to an exact release while the agent is 0.x; 0.11.0 starts rework rounds on its pull requests, 0.9.2 reads the
+# world's credentials under names the caller passes, 0.9.0 added the prepare job that pulls the world, 0.8.1 the
+# replacement of stale agent branches (#140).
 # Only the secrets the run needs, by name. The C8Y_UI_AGENT_* names have no repository secret: passing them lets the
 # prepare job read the values of the environment c8y-ui-agent-world (c8y-ui-agent#21).
 name: C8Y UI Agent
 
 on:
   issues: { types: [labeled] }
-  issue_comment: { types: [created] }
+  issue_comment: { types: [created] }               # issues and pull request conversations
+  pull_request_review: { types: [submitted] }       # a command in a review's summary
+  pull_request_review_comment: { types: [created] } # a command on a line of a pull request
   workflow_dispatch:
     inputs:
       issue: { description: Issue number, required: true, type: number }
@@ -24,7 +28,7 @@ permissions:
 
 jobs:
   agent:
-    uses: Cumulocity-IoT/c8y-ui-agent/.github/workflows/run.yml@v0.9.2
+    uses: Cumulocity-IoT/c8y-ui-agent/.github/workflows/run.yml@v0.11.0
     secrets:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       C8Y_UI_AGENT_CLIENT_ID: ${{ secrets.C8Y_UI_AGENT_CLIENT_ID }}
