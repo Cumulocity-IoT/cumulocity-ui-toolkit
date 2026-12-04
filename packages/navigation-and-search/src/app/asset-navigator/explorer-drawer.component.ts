@@ -35,6 +35,23 @@ import {
 const DRAWER_FALLBACK_LEFT = 240;
 
 /**
+ * The drawer's `left` for a measured navigator edge, clamped in CSS against the containing
+ * block's current width (the viewport: the drawer is `position: fixed`): never left of the
+ * viewport, and never so far right that less than {@link DRAWER_MIN_WIDTH} remains. Resolved by
+ * the browser at layout time, so it holds even while the measured edge is out of date — e.g. a
+ * navigator that is still sliding off-canvas after a resize. On a wide viewport it is the
+ * measured edge.
+ */
+export function drawerLeft(anchorLeft: number): string {
+  return `max(0px, min(${anchorLeft}px, 100% - ${DRAWER_MIN_WIDTH}px))`;
+}
+
+/** The drawer's `max-width`: what remains of the viewport right of `left` (a CSS length). */
+export function drawerWidthLimit(left: string): string {
+  return `calc(100% - ${left})`;
+}
+
+/**
  * Container B — the explorer drawer (§5).
  *
  * Replaces the side-menu asset-tree entry: same place and gesture users already know,
@@ -98,17 +115,17 @@ export class ExplorerDrawerComponent {
   /**
    * Reflow (WCAG 1.4.10): on a narrow viewport the navigator is off-canvas and its measured
    * right edge is negative, and the stored width can exceed the viewport. The drawer starts
-   * inside the viewport and is never wider than what is left of it. `null` (not measured):
-   * the stylesheet's `left` applies.
+   * inside the viewport and is never wider than what is left of it (see {@link drawerLeft}).
+   * `null` (not measured): the stylesheet's `left` applies.
    */
   protected readonly left = computed(() => {
     const anchor = this.drawer.anchor();
 
-    return anchor ? Math.max(0, anchor.left) : null;
+    return anchor ? drawerLeft(anchor.left) : null;
   });
 
-  protected readonly widthLimit = computed(
-    () => `calc(100% - ${this.left() ?? DRAWER_FALLBACK_LEFT}px)`
+  protected readonly widthLimit = computed(() =>
+    drawerWidthLimit(this.left() ?? `${DRAWER_FALLBACK_LEFT}px`)
   );
 
   /** The open settings drawer, so the cog cannot stack a second one. */

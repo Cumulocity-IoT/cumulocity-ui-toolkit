@@ -286,6 +286,16 @@ describe('Navigation and search', () => {
     it('has no horizontal page scroll at 320 px wide with the drawer open', () => {
       openDrawer();
 
+      // usable, not a sliver beside a navigator that has moved off-canvas or overlays the page
+      cy.viewport(320, 800);
+      cy.get(DRAWER).should(($el) => {
+        const root = $el[0].ownerDocument.documentElement;
+
+        expect($el[0].getBoundingClientRect().width, 'drawer width').to.be.at.least(
+          Math.min(280, root.clientWidth)
+        );
+      });
+
       // closed with Esc in the tree
       fitsAt320(DRAWER, () => {
         cy.get(TREE).focus();
