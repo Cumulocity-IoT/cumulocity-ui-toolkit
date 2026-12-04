@@ -145,11 +145,28 @@ describe('Favorites Manager', () => {
       visitList([device.id, group.id]);
       cy.get('td[data-cy="data-grid--Name"]').should('have.length', 2);
       cy.get('c8y-name-cell-renderer a').should('have.length', 2);
+      // the Alarms column still renders a cell per row, and its header keeps the grid's sort button
+      cy.get(`${LIST} td[data-cy="data-grid--Alarms"]`).should('have.length', 2);
+      cy.get(`${LIST} button[data-cy="data-grid--header-btn--Alarms"]`)
+        .should('be.visible')
+        .closest('th')
+        .find('button[data-cy="change-sort-order"]')
+        .should('exist');
 
-      // The Name link has the Codex default link color (--c8y-link-color, the brand primary,
-      // #119d11 on white: 3.58:1). It is the tenant's branding, not the plugin's, and is reported
-      // to the platform.
+      // The Name link has the Codex default link color: --c8y-link-color → --c8y-brand-primary →
+      // --c8y-palette-green-40 (#119d11 on white: 3.58:1), which applies when the tenant has no own
+      // branding. It is not the plugin's color; to be reported to the Web SDK team.
       checkA11y(LIST, [{ rule: 'color-contrast', selector: 'c8y-name-cell-renderer a' }]);
+
+      // the Alarms header button still opens the grid's filter form (the menu is attached to body)
+      cy.get('[data-cy="c8y-data-grid--c8y-filtering-form-renderer"]').should('not.exist');
+      cy.get(`${LIST} button[data-cy="data-grid--header-btn--Alarms"]`).click();
+      cy.get(`${LIST} button[data-cy="data-grid--header-btn--Alarms"]`).should(
+        'have.attr',
+        'aria-expanded',
+        'true'
+      );
+      cy.get('[data-cy="c8y-data-grid--c8y-filtering-form-renderer"]').should('be.visible');
     });
 
     function checkActionButton(label: string): void {
