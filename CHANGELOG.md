@@ -1,5 +1,9 @@
 # UI Toolkit Changelog
 
+## 2026.12.04 — C8Y UI Agent 0.11.0
+
+**CI**: the C8Y UI Agent is pinned to v0.11.0, and its workflow also runs on pull request reviews and line comments. `@c8y-ui-agent [request]` on the agent's own pull request, in the conversation, a review, or a line comment, starts a rework round: the agent reacts with 👀, reads the reviews and the unresolved threads, adds commits to the branch, answers in the threads, and posts its status on the pull request ([c8y-ui-agent#28](https://github.com/Cumulocity-IoT/c8y-ui-agent/pull/28)). Before, a command on a pull request started nothing and said nothing (#150).
+
 ## 2026.12.04 — C8Y UI Agent 0.10.0
 
 **CI**: the C8Y UI Agent is pinned to v0.10.0. In `fix` runs, code comments and commit messages state only confirmed causes; the agent follows the `AGENTS.md` on the path of each changed file, such as `test/AGENTS.md`; and its pull requests name the CI job that runs the change, or none, and list setup changes that change what a test covers ([c8y-ui-agent#23](https://github.com/Cumulocity-IoT/c8y-ui-agent/issues/23)).
