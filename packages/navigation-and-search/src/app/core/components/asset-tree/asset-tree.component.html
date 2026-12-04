@@ -12,18 +12,19 @@
     one vertical run while staying visually and structurally separate. Hover carries the
     same open delay and close grace as a hierarchy row's detail panel.
   -->
-  <!-- The row swallows Escape only while its panel is open; with it closed the key
-       bubbles here, and closing means the same as it does in the hierarchy below. -->
   <div
     #quickSection
     class="ps-tree__quick"
     [hidden]="!showQuickAccess()"
     (mouseenter)="onQuickAccessEnter($event)"
     (mouseleave)="onQuickAccessLeave()"
-    (keydown.escape)="onQuickAccessEscape()"
   >
+    <!-- The row swallows Escape only while its panel is open; with it closed the key
+         bubbles out of its focusable region to here, and closing means the same as it does
+         in the hierarchy below. -->
     <ps-quick-access-row
       #quickAccess
+      (keydown.escape)="onQuickAccessEscape()"
       [expanded]="quickAccessOpen()"
       (toggled)="onQuickAccessToggle()"
       (activated)="onQuickAccessActivated($event)"
@@ -128,7 +129,7 @@
     tabindex="0"
     [itemSize]="rowHeight()"
     [attr.aria-label]="'Asset hierarchy' | translate"
-    [attr.aria-activedescendant]="focusedId() ? 'ps-tree-row-' + focusedId() : null"
+    [attr.aria-activedescendant]="activeDescendant()"
     (keydown)="onKeydown($event)"
   >
     <!--

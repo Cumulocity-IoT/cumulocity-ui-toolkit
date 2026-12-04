@@ -1,5 +1,14 @@
 # Navigation and Search Plugin Changelog
 
+## 1.3.1
+
+### Bug Fixes
+
+- **Accessibility (WCAG 2.1 AA)**: the tree's count badge, the selected level in the settings, the search palette's filter prefixes and key hints have sufficient text contrast; the selected level is marked by a brand-coloured border instead of a brand fill.
+- The search results list no longer contains headings (group names stay as labels), the tree no longer points screen readers at a row that a filter has hidden, and the Pinned & Recent entries announce their selection.
+- Keyboard: the settings drawer takes the focus when it opens and gives it back to the cog when it closes; closing the search palette returns the focus to where it was (the header button).
+- At 320 px wide the explorer drawer stays inside the viewport.
+
 ## 1.3.0
 
 ### Features

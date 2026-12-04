@@ -1,10 +1,17 @@
 <!--
   Unpinned the drawer overlays page content and a click outside closes it; pinned it
   pushes content and stays (§5.1). The backdrop only exists in the overlaying case, and
-  it is transparent — this is a navigation surface, not a modal.
+  it is transparent — this is a navigation surface, not a modal. A pointer affordance only,
+  hidden from assistive technology: the keyboard closes the drawer with Esc in the tree or
+  with the Close button in the header.
 -->
 @if (drawer.overlaying()) {
-  <div class="ps-drawer__backdrop" data-cy="navigation-and-search--backdrop" (click)="onBackdropClick()"></div>
+  <div
+    class="ps-drawer__backdrop"
+    data-cy="navigation-and-search--backdrop"
+    aria-hidden="true"
+    (click)="onBackdropClick()"
+  ></div>
 }
 
 <aside
@@ -13,7 +20,8 @@
   [class.ps-drawer--pinned]="drawer.pinned()"
   [class.ps-drawer--resizing]="drawer.resizing()"
   [style.width.px]="drawer.width()"
-  [style.left.px]="drawer.anchor()?.left"
+  [style.left.px]="left()"
+  [style.max-width]="widthLimit()"
   [style.top.px]="drawer.anchor()?.top"
   [attr.aria-label]="'Assets' | translate"
 >
@@ -134,6 +142,7 @@
     >
       <!-- Settings at the bottom right, out of the way of the search, pin and close. -->
       <button
+        #settingsButton
         psTreeFooterEnd
         class="btn-clean ps-drawer__action ps-drawer__settings"
         type="button"

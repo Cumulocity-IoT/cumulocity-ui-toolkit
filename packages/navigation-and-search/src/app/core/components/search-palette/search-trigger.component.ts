@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  type ElementRef,
+  computed,
+  inject,
+  viewChild,
+} from '@angular/core';
 import { CoreModule } from '@c8y/ngx-components';
 import { gettext } from '@c8y/ngx-components/gettext';
 import {
@@ -36,6 +44,7 @@ import { SearchPaletteStateService } from './search-palette-state.service';
   template: `
     <button
       class="main-header-button"
+      #trigger
       [title]="tooltip()"
       [attr.aria-label]="tooltip()"
       [attr.aria-expanded]="open()"
@@ -91,6 +100,9 @@ export class SearchTriggerComponent {
   private readonly state = inject(SearchPaletteStateService);
   protected readonly open = this.state.open;
   protected readonly requestedTerm = this.state.requestedTerm;
+  private readonly trigger = viewChild<ElementRef<HTMLButtonElement>>('trigger');
+  /** Where the focus was when the palette opened (the trigger, or wherever ⌘K was pressed). */
+  private returnFocus: HTMLElement | null = null;
 
   constructor() {
     // Registered while mounted, cleared on destroy. The action bar recreates this component on
@@ -104,18 +116,39 @@ export class SearchTriggerComponent {
   }
 
   protected toggle(): void {
-    if (!this.open()) this.requestedTerm.set('');
-    this.open.update((isOpen) => !isOpen);
+    if (this.open()) {
+      this.close();
+
+      return;
+    }
+    this.requestedTerm.set('');
+    this.rememberFocus();
+    this.open.set(true);
   }
 
+  /**
+   * Closing removes the input that had the focus, which would drop it to the page body: it
+   * goes back to where it was when the palette opened, or to the trigger.
+   */
   protected close(): void {
     this.open.set(false);
     this.requestedTerm.set('');
+    const target = this.returnFocus?.isConnected ? this.returnFocus : this.trigger()?.nativeElement;
+
+    this.returnFocus = null;
+    target?.focus();
   }
 
   /** Opens the palette with a term already in the input. */
   private openWith(request: GlobalSearchRequest): void {
     this.requestedTerm.set(request.term?.trim() ?? '');
+    if (!this.open()) this.rememberFocus();
     this.open.set(true);
+  }
+
+  private rememberFocus(): void {
+    const active = document.activeElement;
+
+    this.returnFocus = active instanceof HTMLElement && active !== document.body ? active : null;
   }
 }
