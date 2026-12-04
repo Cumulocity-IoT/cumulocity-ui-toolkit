@@ -1,5 +1,9 @@
 # UI Toolkit Changelog
 
+## 2026.12.04 — navigation-and-search e2e on the mock
+
+**Test infrastructure**: `test/scripts/e2e-mock.mts` starts one `cypress run` per spec file. With Chromium, the Cypress server crashed (`Error: * is not a valid URL`) when the second spec file of a run started. Every file still runs, and the run fails if any file fails. A new shared command, `cy.stubAvailability(deviceId, status, lastMessage)` (`test/cypress/support/commands.ts`), stubs a device's `c8y_Availability` into inventory responses, since the mock, like the platform, drops the fragment from writes. `lastMessage` is a required argument and is never taken from the clock, so tests with frozen dates can set it (#147).
+
 ## 2026.12.03 — one pnpm version
 
 **Test infrastructure**: `test/package.json` pins `pnpm@10.6.0`, like the root, instead of `pnpm@11.0.9`. pnpm started by corepack inside `test/` stopped on the mismatch, so the C8Y UI Agent's e2e `check` could not run in this repository (#147). CI already used 10.6.0.
