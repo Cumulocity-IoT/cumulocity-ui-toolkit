@@ -1,5 +1,9 @@
 # UI Toolkit Changelog
 
+## 2026.12.04 — C8Y UI Agent 0.10.0
+
+**CI**: the C8Y UI Agent is pinned to v0.10.0. In `fix` runs, code comments and commit messages state only confirmed causes; the agent follows the `AGENTS.md` on the path of each changed file, such as `test/AGENTS.md`; and its pull requests name the CI job that runs the change, or none, and list setup changes that change what a test covers ([c8y-ui-agent#23](https://github.com/Cumulocity-IoT/c8y-ui-agent/issues/23)).
+
 ## 2026.12.03 — one pnpm version
 
 **Test infrastructure**: `test/package.json` pins `pnpm@10.6.0`, like the root, instead of `pnpm@11.0.9`. pnpm started by corepack inside `test/` stopped on the mismatch, so the C8Y UI Agent's e2e `check` could not run in this repository (#147). CI already used 10.6.0.
