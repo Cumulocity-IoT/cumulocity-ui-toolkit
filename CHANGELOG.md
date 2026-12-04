@@ -1,5 +1,9 @@
 # UI Toolkit Changelog
 
+## 2026.12.04 — websocket-driver and DOMPurify overrides
+
+**Dependencies**: the dependency audit failed every pull request on two high advisories published on 2026-12-03. `pnpm.overrides` force the first patched releases: `websocket-driver` 0.8.2 (GHSA-j7r2-xppq-m353, dev server; was 0.8.1) and `dompurify` 3.5.0 (GHSA-hrxw-jjj6-2g2j; was ≥ 3.4.17). DOMPurify comes with the Web SDK (`@c8y/ngx-components`, `@c8y/ng1-modules`) and `monaco-editor`. Both pins are exact for now; `AGENTS.md` lists when each goes back to a `^` range.
+
 ## 2026.12.04 — e2e for test changes
 
 **CI**: `e2e-test.yml` also runs the e2e suites that a change under `test/` or in `packages/shared` can affect (#151). A plugin's config or spec runs that plugin (specs through the config's spec patterns), `packages/shared` and every other file under `test/` (runner, support files, base config, dependencies) run every plugin, and so does a change to `e2e-test.yml` itself. Before, these pull requests ran no e2e at all. `e2e-test.yml` and `pull-request.yml` no longer end as failed when a pull request changes no plugin: their guard compared an array with a string, which never matched, so the empty matrix job ran.
