@@ -1,5 +1,9 @@
 # UI Toolkit Changelog
 
+## 2026.12.04 — allowances in accessibility scans
+
+**Test infrastructure**: `checkA11y(selector, allow?)` (`test/cypress/support/a11y.ts`) takes an optional list of `{ rule, selector }` allowances: that one rule is not reported for elements matching the selector, for platform findings a plugin must not fix itself (first use: the default link color of the favorites list's Name cell). Each allowance needs a comment at the call site. Existing calls are unchanged (#130).
+
 ## 2026.12.04 — e2e for test changes
 
 **CI**: `e2e-test.yml` also runs the e2e suites that a change under `test/` or in `packages/shared` can affect (#151). A plugin's config or spec runs that plugin (specs through the config's spec patterns), `packages/shared` and every other file under `test/` (runner, support files, base config, dependencies) run every plugin, and so does a change to `e2e-test.yml` itself. Before, these pull requests ran no e2e at all. `e2e-test.yml` and `pull-request.yml` no longer end as failed when a pull request changes no plugin: their guard compared an array with a string, which never matched, so the empty matrix job ran.
