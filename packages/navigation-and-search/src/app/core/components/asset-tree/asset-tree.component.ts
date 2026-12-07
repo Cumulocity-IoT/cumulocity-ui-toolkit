@@ -258,6 +258,17 @@ export class AssetTreeComponent {
   protected readonly error = this.assets.error;
   protected readonly selectedId = this.tree.selectedId;
   protected readonly focusedId = this.tree.focusedId;
+  /**
+   * The tree's `aria-activedescendant`: the focused row, but only while it is one of the rows.
+   * The focus survives a filter that hides its row, and an id of a row that is not rendered
+   * is an invalid reference (axe `aria-valid-attr-value`).
+   */
+  protected readonly activeDescendant = computed(() => {
+    const id = this.focusedId();
+
+    return id && this.rows().some((row) => row.node.id === id) ? `ps-tree-row-${id}` : null;
+  });
+
   protected readonly filtering = this.tree.filtering;
 
   /**

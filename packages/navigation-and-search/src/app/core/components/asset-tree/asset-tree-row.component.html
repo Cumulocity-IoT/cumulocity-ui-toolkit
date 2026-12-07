@@ -8,9 +8,14 @@
   c8y CSS bundle, so the tree reads as native furniture rather than as our own widget. The
   `ps-tree-row*` classes only add what the platform has no equivalent for — the rolled-up
   status dot, the count badge, and the "you are here" marker.
+
+  `role="none"`: this element is layout inside the treeitem, not a control of its own. The
+  pointer gestures below have their keyboard equivalents on the tree (`AssetTreeComponent`'s
+  keydown on the `role="tree"` viewport: arrows, Home, End, Enter, Ctrl+Enter for a new tab).
 -->
 <div
   class="c8y-asset-selector__node ps-tree-row d-flex a-i-center"
+  role="none"
   [class.c8y-asset-selector__node--open]="row().expanded"
   [class.ps-tree-row--selected]="selected()"
   [class.ps-tree-row--focused]="focused()"
@@ -78,7 +83,7 @@
 
   @if (badge(); as badge) {
     <span
-      class="ps-tree-row__count text-muted"
+      class="ps-tree-row__count"
       data-cy="navigation-and-search--row-count"
       [attr.title]="(badge.label | translate) + ': ' + badge.value"
     >{{ badge.value }}</span>

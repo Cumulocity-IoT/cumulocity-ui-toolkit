@@ -204,7 +204,8 @@ stubs, e.g. `cy.intercept('GET', '**/inventory/managedObjects?*', mockListRespon
 |---|---|
 | `cy.createDevice(options)` | Creates a device (`c8y_IsDevice`) via `cy.c8yclient`, yields the managed object |
 | `interceptAssetNavigatorInventoryQueries()` | Rewrites `_id` → `id` in inventory queries (tenant-mock gap) |
-| `checkA11y(selector)` (`support/a11y.ts`) | axe-core scan (`cypress-axe`) of one component against WCAG 2.1 A/AA; fails with one line per violation (rule, element, measured value) |
+| `checkA11y(selector)` (`support/a11y.ts`) | axe-core scan (`cypress-axe`) of one component against WCAG 2.1 A/AA, in its resting state (it waits for the component's animations first); fails with one line per violation (rule, element, measured value) |
+| `waitForAnimations(selector?)` (`support/animations.ts`) | Waits until no animation or transition runs on the matching elements, their descendants or ancestors (default: the whole page). For checks that read the page once and do not retry |
 
 ### Accessibility scans
 
@@ -217,6 +218,13 @@ keyboard/zoom checks). Example: `kpi-trend-widget.cy.ts` → *Accessibility (WCA
   A configuration section, modal or popover renders outside the widget's tag: scan it by its own tag or class
   while it is open.
 - Scan after the data has rendered, once per state the plugin draws (layouts, thresholds, empty state).
+- No wait for a fade-in in the test: `checkA11y` waits until the animations and transitions of the scanned
+  elements have ended. Scanned during a fade (a modal, a Leaflet popup, `animated fadeIn`), axe blends the text
+  with what is behind it: the reported colors match no color of the theme and change from run to run. A scan
+  that fails only sometimes, or with such colors, is a timing problem, not a finding to fix or to allow.
+- The same holds for every check that reads the page once (`.then`, not a retried `.should`), such as a width
+  measured right after `cy.viewport()`: the shell animates to the new width for about 0.4 s. Call
+  `waitForAnimations()` first.
 - Fix the plugin, not the scan: no `exclude` or disabled rules without a comment the reviewer accepts.
 
 Commands provided **natively by `cumulocity-cypress` 1.x** (do not redefine):

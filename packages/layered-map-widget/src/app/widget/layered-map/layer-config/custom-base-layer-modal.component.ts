@@ -19,9 +19,10 @@ import { type CustomBaseTileLayerEntry } from '../base-tile-layers';
     >
       <div class="m-16">
         <div class="form-group">
-          <label class="control-label" translate>Name</label>
+          <label class="control-label" for="customBaseLayerName" translate>Name</label>
           <input
             class="form-control"
+            id="customBaseLayerName"
             [(ngModel)]="entry.label"
             [placeholder]="'e.g. Company WMS' | translate"
             type="text"
@@ -29,9 +30,10 @@ import { type CustomBaseTileLayerEntry } from '../base-tile-layers';
         </div>
 
         <div class="form-group">
-          <label class="control-label" translate>Tile URL</label>
+          <label class="control-label" for="customBaseLayerUrl" translate>Tile URL</label>
           <input
             class="form-control"
+            id="customBaseLayerUrl"
             [(ngModel)]="entry.url"
             type="url"
             placeholder="https://example.com/tiles/{z}/{x}/{y}.png"
@@ -44,11 +46,12 @@ import { type CustomBaseTileLayerEntry } from '../base-tile-layers';
         </div>
 
         <div class="form-group">
-          <label class="control-label" translate
+          <label class="control-label" for="customBaseLayerAttribution" translate
             >Attribution <small class="text-muted" translate>(optional)</small></label
           >
           <input
             class="form-control"
+            id="customBaseLayerAttribution"
             [(ngModel)]="entry.attribution"
             [placeholder]="'© Map Provider' | translate"
             type="text"
@@ -58,11 +61,12 @@ import { type CustomBaseTileLayerEntry } from '../base-tile-layers';
         <div class="row">
           <div class="col-xs-6">
             <div class="form-group">
-              <label class="control-label" translate
+              <label class="control-label" for="customBaseLayerMaxZoom" translate
                 >Max zoom <small class="text-muted">(optional, default 19)</small></label
               >
               <input
                 class="form-control"
+                id="customBaseLayerMaxZoom"
                 [(ngModel)]="entry.maxZoom"
                 type="number"
                 min="1"
@@ -73,11 +77,12 @@ import { type CustomBaseTileLayerEntry } from '../base-tile-layers';
           </div>
           <div class="col-xs-6">
             <div class="form-group">
-              <label class="control-label" translate
+              <label class="control-label" for="customBaseLayerSubdomains" translate
                 >Subdomains <small class="text-muted">(optional, default abc)</small></label
               >
               <input
                 class="form-control"
+                id="customBaseLayerSubdomains"
                 [(ngModel)]="entry.subdomains"
                 type="text"
                 placeholder="abc"

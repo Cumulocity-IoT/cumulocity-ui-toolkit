@@ -2,6 +2,7 @@
 /// <reference types="cypress-axe" />
 // axe-core scans (cypress-axe), as in the ui-sdk skill `checking-accessibility`
 // (node_modules/@cumulocity-iot/ui-sdk/dist/skills/checking-accessibility/SKILL.md).
+import { waitForAnimations } from './animations';
 
 /** WCAG 2.1 level A and AA: the level Cumulocity aims for. */
 export const WCAG_21_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
@@ -22,6 +23,11 @@ export interface A11yAllowance {
  * Fails with the violations as readable lines (rule, impact, element). Scans only `selector`:
  * the plugin's own component, because the shell around it is the platform's. Call it after the
  * component has rendered its data, and after every full page load (it injects axe into the page).
+ * It scans the resting state: it first waits for the animations and transitions of the scanned
+ * elements to end (waitForAnimations), so a test needs no wait of its own for a fade-in. axe
+ * measures colors at one instant: during a fade (a modal, a Leaflet popup, `animated fadeIn`) it
+ * blends the text with what is behind it and reports contrasts that no state of the component
+ * has, different ones on each run.
  *
  * `allow` skips one rule, only on the elements that match its selector, e.g. a platform default
  * color the plugin must not override. Every allowance needs a comment at the call site saying why.
@@ -32,6 +38,7 @@ export function checkA11y(selector: string, allow: A11yAllowance[] = []): void {
     typeof target[0] === 'string' &&
     allow.some((a) => a.rule === rule && cy.$$(target[0] as string).is(a.selector));
 
+  waitForAnimations(selector);
   cy.injectAxe({ axeCorePath: AXE_CORE_PATH });
   cy.checkA11y(
     selector,
@@ -48,7 +55,7 @@ export function checkA11y(selector: string, allow: A11yAllowance[] = []): void {
           )
       );
 
-      expect(lines).to.deep.equal([]);
+      expect(lines, `axe violations:\n${lines.join('\n')}\n`).to.deep.equal([]);
     },
     // With allowances the check above decides: cypress-axe's own count would include them.
     allow.length > 0

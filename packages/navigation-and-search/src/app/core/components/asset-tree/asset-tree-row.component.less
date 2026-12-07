@@ -157,6 +157,14 @@
   flex: 0 0 auto;
   font-size: var(--ps-tree-font-xs, 13px);
   font-variant-numeric: tabular-nums;
+  color: var(--c8y-text-muted);
+
+  // The muted grey on the selected row's info tint was 3.85:1 (axe, WCAG 1.4.3 asks 4.5:1):
+  // on the tinted rows the count takes the row's own text colour.
+  .ps-tree-row--selected &,
+  .ps-tree-row--current & {
+    color: inherit;
+  }
 }
 
 .ps-tree-row__info {

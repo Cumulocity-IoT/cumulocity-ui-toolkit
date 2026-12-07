@@ -1,5 +1,13 @@
 # UI Toolkit Changelog
 
+## 2026.12.07 — accessibility scans wait for animations
+
+**Test infrastructure**: `checkA11y` (`test/cypress/support/a11y.ts`) waits until the animations and transitions of the scanned elements have ended before it scans. Scans of a modal, a Leaflet popup or a list that fades in ran during the fade and failed on blended colors that changed from run to run. The wait is also available on its own, as `waitForAnimations` (`test/cypress/support/animations.ts`), for checks that read the page once, such as a measurement right after `cy.viewport()` (#130).
+
+## 2026.12.07 — readable accessibility failures
+
+**Test infrastructure**: a failing `checkA11y` scan (`test/cypress/support/a11y.ts`) prints each violation (rule, impact, element, failure summary) in the assertion message instead of `expected [ Array(n) ]` (#130).
+
 ## 2026.12.07 — cross-spawn, websocket-driver and engine.io overrides
 
 **Dependencies**: the dependency audit failed every pull request on four high advisories published on 2026-12-04, hours after the previous override change. `pnpm.overrides` force the first patched releases: `cross-spawn` 6.0.8 and 7.1.1 (GHSA-w3gc-668g-rf8f, command injection on Windows; were 6.0.7 and 7.1.0), `websocket-driver` 0.8.3 (GHSA-mxfr-rg9v-vp3c and GHSA-pgmr-8h6h-x8vv, dev server; was 0.8.2) and `engine.io` 6.6.13 (GHSA-c8pq-854x-25q2, Karma; was 6.6.12). The `cross-spawn` and `websocket-driver` pins stay exact; `AGENTS.md` lists when each goes back to a `^` range. `engine.io` is on `^6.6.13`: that release is the latest and 14 days old.

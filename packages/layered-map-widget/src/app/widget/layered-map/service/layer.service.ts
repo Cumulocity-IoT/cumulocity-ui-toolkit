@@ -80,7 +80,12 @@ export class LayerService {
       if (isQueryLayerConfig(layer.config) && layer.config.type === 'Alarm') {
         this.updateMarkerIcon(mo.id, layer, mo['c8y_ActiveAlarmsStatus'] as AlarmStatus);
       }
-      const marker = this.updatePosition(layer, mo.id, mo['c8y_Position'] as Position | undefined);
+      const marker = this.updatePosition(
+        layer,
+        mo.id,
+        mo['c8y_Position'] as Position | undefined,
+        mo.name
+      );
 
       if (marker) {
         this.popupService.getPopupComponent(marker)?.onUpdate(mo);
@@ -93,7 +98,7 @@ export class LayerService {
       layer.devices.push(d.id);
 
       if (has(d, 'c8y_Position') && !isEmpty(d.c8y_Position)) {
-        this.updatePosition(layer, d.id, d.c8y_Position as Position | undefined);
+        this.updatePosition(layer, d.id, d.c8y_Position as Position | undefined, d.name);
 
         if (isQueryLayerConfig(layer.config) && layer.config.type === 'Alarm') {
           this.updateMarkerIcon(d.id, layer, d['c8y_ActiveAlarmsStatus'] as AlarmStatus);
@@ -172,18 +177,18 @@ export class LayerService {
 
     if (type === 'Alarm') {
       devices.forEach((d) => {
-        this.updatePosition(layer, d.id, d['c8y_Position'] as Position | undefined);
+        this.updatePosition(layer, d.id, d['c8y_Position'] as Position | undefined, d.name);
         this.updateMarkerIcon(d.id, layer, d['c8y_ActiveAlarmsStatus'] as AlarmStatus);
       });
     } else {
       layer.devices = devices.map((d) => d.id);
       devices.forEach((d) =>
-        this.updatePosition(layer, d.id, d['c8y_Position'] as Position | undefined)
+        this.updatePosition(layer, d.id, d['c8y_Position'] as Position | undefined, d.name)
       );
     }
   }
 
-  private createMarker(deviceId: string, coordinate: LatLng, layer: MyLayer) {
+  private createMarker(deviceId: string, coordinate: LatLng, layer: MyLayer, name?: unknown) {
     const hasCustomColor = !!layer.config.color?.length;
     const color = hasCustomColor ? layer.config.color : '#ffffff';
     // `.text-primary` sets its colour with `!important`, which overrides the inline
@@ -195,6 +200,8 @@ export class LayerService {
 
     const marker = new Marker(coordinate, {
       icon,
+      // Leaflet renders the title on the marker element (role="button"): its accessible name.
+      title: typeof name === 'string' && name ? name : deviceId,
     });
 
     marker.bindPopup(popup.html, {
@@ -215,7 +222,8 @@ export class LayerService {
   private updatePosition(
     layer: MyLayer,
     id: string,
-    position: Position | undefined
+    position: Position | undefined,
+    name?: unknown
   ): Marker | undefined {
     let marker: Marker | undefined = undefined;
 
@@ -240,7 +248,7 @@ export class LayerService {
       const coordinate = latLng(position);
 
       layer.coordinates.set(id, coordinate);
-      marker = this.createMarker(id, coordinate, layer);
+      marker = this.createMarker(id, coordinate, layer, name);
       layer.markerCache.set(id, marker);
       layer.group.addLayer(marker);
     } else {

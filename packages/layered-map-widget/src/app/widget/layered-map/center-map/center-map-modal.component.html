@@ -4,7 +4,7 @@
       <div class="input-group input-group-search">
         <input type="text" #searchAddress placeholder="{{ 'Enter address' | translate }}" class="form-control" (keyup.enter)="navigateToAddress(searchAddress.value)" />
         <span class="input-group-btn">
-          <button class="btn btn-link" type="submit" (click)="navigateToAddress(searchAddress.value)">
+          <button class="btn btn-link" type="submit" title="{{ 'Search address' | translate }}" [attr.aria-label]="'Search address' | translate" (click)="navigateToAddress(searchAddress.value)">
             <i c8yIcon="search"></i>
           </button>
         </span>
@@ -21,8 +21,8 @@
         </div>
       </div>
       <div class="col-xs-8">
-        <div class="form-group form-group-sm m-b-8">
-          <label translate>Center bound</label>
+        <fieldset class="form-group form-group-sm m-b-8">
+          <legend class="lm-legend" translate>Center bound</legend>
           <div class="input-group input-group-sm">
             <input type="number" required placeholder="lat (required)" name="centerLat" class="form-control" [ngModel]="center().lat" (ngModelChange)="patchCenter({ lat: $event })" />
             <input type="number" required placeholder="lng (required)" name="centerLng" class="form-control" [ngModel]="center().long" (ngModelChange)="patchCenter({ long: $event })" />
@@ -32,7 +32,7 @@
               </button>
             </div>
           </div>
-        </div>
+        </fieldset>
       </div>
     </div>
 

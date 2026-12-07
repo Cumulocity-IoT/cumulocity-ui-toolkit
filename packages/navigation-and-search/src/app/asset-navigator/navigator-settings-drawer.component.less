@@ -60,10 +60,13 @@
     background: var(--c8y-root-component-background-hover);
   }
 
+  // The brand colour marks the selected level as a 2px border, not as the fill: the button
+  // text on the brand fill was 3.58:1 and the meta line 2.8:1 with the default green (axe,
+  // WCAG 1.4.3). The text keeps the default colour; the border is a non-text indicator,
+  // which needs 3:1.
   &.active {
-    border-color: var(--c8y-btn-primary-background-default);
-    background: var(--c8y-btn-primary-background-default);
-    color: var(--c8y-btn-primary-color-default);
+    border-color: var(--c8y-brand-primary);
+    box-shadow: inset 0 0 0 1px var(--c8y-brand-primary);
   }
 
   &:focus-visible {

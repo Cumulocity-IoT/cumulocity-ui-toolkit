@@ -191,11 +191,13 @@ export class ExplorerDrawerService {
    * `window.resize` is watched too, because the header's height and the navigator's width both
    * respond to breakpoints.
    *
-   * Its blind spot is a move without a resize: below the platform's 1200px breakpoint the
-   * navigator slides off-canvas by changing `left` at a constant width, which a
-   * `ResizeObserver` does not see. That is deliberate rather than overlooked — the rail styles
-   * are scoped to `min-width: 1200px` precisely because the off-canvas overlay is the correct
-   * behaviour on a narrow viewport, and a drawer of this width has no business tracking it.
+   * A move without a resize is what neither of those sees: below the platform's 1200px
+   * breakpoint the navigator slides off-canvas by transitioning `left` at a constant width. A
+   * resize handler that measures before that slide has finished keeps the navigator's old right
+   * edge — at 320px wide the drawer then stayed at `left: 270px` while the navigator had moved
+   * to -280px, a 35px sliver. So the navigator's own `transitionend`/`transitioncancel` measure
+   * again once it has settled, and a resize measures once more in the next frame, after the
+   * shell has applied its breakpoint classes.
    */
   private observeShell(): void {
     this.stopObserving();
@@ -208,13 +210,30 @@ export class ExplorerDrawerService {
     const observer = new ResizeObserver(() => this.measure());
 
     observer.observe(navigator);
-    const onResize = () => this.measure();
+    let frame: number | null = null;
+    const onResize = () => {
+      this.measure();
+      if (frame !== null) cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        frame = null;
+        this.measure();
+      });
+    };
+    // Only the navigator's own transitions: its children's (hover, the rail labels) bubble too.
+    const onSettled = (event: Event) => {
+      if (event.target === navigator) this.measure();
+    };
 
     window.addEventListener('resize', onResize);
+    navigator.addEventListener('transitionend', onSettled);
+    navigator.addEventListener('transitioncancel', onSettled);
 
     this.stopObservingFn = () => {
       observer.disconnect();
+      if (frame !== null) cancelAnimationFrame(frame);
       window.removeEventListener('resize', onResize);
+      navigator.removeEventListener('transitionend', onSettled);
+      navigator.removeEventListener('transitioncancel', onSettled);
     };
   }
 
