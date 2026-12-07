@@ -4,7 +4,7 @@
       <div class="input-group input-group-search">
         <input type="text" #searchAddress placeholder="{{ 'Enter address' | translate }}" class="form-control" (keyup.enter)="navigateToAddress(searchAddress.value)" />
         <span class="input-group-btn">
-          <button class="btn btn-link" type="submit" (click)="navigateToAddress(searchAddress.value)">
+          <button class="btn btn-link" type="submit" title="{{ 'Search address' | translate }}" [attr.aria-label]="'Search address' | translate" (click)="navigateToAddress(searchAddress.value)">
             <i c8yIcon="search"></i>
           </button>
         </span>
