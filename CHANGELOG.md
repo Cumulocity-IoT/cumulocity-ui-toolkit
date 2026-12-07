@@ -1,5 +1,9 @@
 # UI Toolkit Changelog
 
+## 2026.12.07 — accessibility scans wait for animations
+
+**Test infrastructure**: `checkA11y` (`test/cypress/support/a11y.ts`) waits until the animations and transitions of the scanned elements have ended before it scans. Scans of a modal, a Leaflet popup or a list that fades in ran during the fade and failed on blended colors that changed from run to run. The wait is also available on its own, as `waitForAnimations` (`test/cypress/support/animations.ts`), for checks that read the page once, such as a measurement right after `cy.viewport()` (#130).
+
 ## 2026.12.07 — readable accessibility failures
 
 **Test infrastructure**: a failing `checkA11y` scan (`test/cypress/support/a11y.ts`) prints each violation (rule, impact, element, failure summary) in the assertion message instead of `expected [ Array(n) ]` (#130).

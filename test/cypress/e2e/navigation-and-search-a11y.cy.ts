@@ -1,5 +1,6 @@
 /// <reference types="cypress" />
 import { checkA11y } from '../support/a11y';
+import { waitForAnimations } from '../support/animations';
 
 /**
  * Navigation and search — accessibility (WCAG 2.1 AA) on the tenant mock: an axe scan of every
@@ -90,6 +91,9 @@ function openPalette() {
  */
 function fitsAt320(selector: string, close: () => void) {
   cy.viewport(320, 800);
+  // The shell animates to the new width (header, navigator, right drawer). Measured during that,
+  // the page is a few pixels wider than at rest, with and without `selector`.
+  waitForAnimations();
   cy.get(selector).should(($el) => {
     const root = $el[0].ownerDocument.documentElement;
     const rect = $el[0].getBoundingClientRect();
@@ -102,6 +106,7 @@ function fitsAt320(selector: string, close: () => void) {
 
     close();
     cy.get(selector).should('not.exist');
+    waitForAnimations();
     cy.document().should((after) => {
       expect(withIt, 'page width with it open').to.be.at.most(after.documentElement.scrollWidth);
     });
@@ -185,11 +190,8 @@ describe('Navigation and search', () => {
       openPalette();
       cy.get('[data-cy="asset-search--severity"]').should('have.length.greaterThan', 0);
       cy.get('[data-cy="asset-search--facet"]', CORPUS).should('have.length.greaterThan', 0);
-      // the sections fade in: scanned mid-animation, axe blends their colours with the page
-      cy.get('.ps-search-section').should(($sections) => {
-        for (const section of $sections) expect(getComputedStyle(section).opacity).to.equal('1');
-      });
 
+      // the sections fade in: checkA11y waits for that
       checkA11y(PALETTE);
     });
 
