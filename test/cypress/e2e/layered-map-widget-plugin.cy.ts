@@ -457,6 +457,15 @@ describe('Layered Map Widget', () => {
     /** The config component has no selector of its own: its host is the `ng-component` holding its first row. */
     const CONFIG = 'ng-component:has(> .row [data-cy="layered-map-config--base-layer"])';
     const MODAL = 'c8y-modal';
+    /**
+     * The footer buttons of `c8y-modal` (Cancel: `btn-default`, Save: `btn-primary`) and the plain
+     * Codex `btn-default` / `btn-primary` buttons take their colours from the platform theme
+     * (--c8y-brand-primary → #119d11 without own branding: 3.58:1 on white); the plugin does not
+     * override them. Not the plugin's colours, as in navigation-and-search-a11y.cy.ts.
+     */
+    const MODAL_FOOTER_BUTTONS = { rule: 'color-contrast', selector: 'c8y-modal .modal-footer .btn' };
+    const BTN_DEFAULT = { rule: 'color-contrast', selector: '.btn.btn-default, .btn.btn-default *' };
+    const BTN_PRIMARY = { rule: 'color-contrast', selector: '.btn.btn-primary' };
 
     function openConfig(config = widgetConfig()): void {
       createDashboard(config).then(visitDashboard);
@@ -475,40 +484,45 @@ describe('Layered Map Widget', () => {
       cy.get(MARKER).should('have.length', 3);
       cy.get(MARKER).eq(0).click({ force: true });
       cy.get('[data-cy="layered-map-popup--date"]').should('be.visible');
-      checkA11y(WIDGET);
+      // The device link in the popup has no colour of the plugin: it has the Codex default link
+      // color (--c8y-link-color → --c8y-brand-primary → #119d11 on white: 3.58:1), as allowed in
+      // favorites-manager-plugin.cy.ts.
+      checkA11y(WIDGET, [{ rule: 'color-contrast', selector: '[data-cy="layered-map-popup--link"]' }]);
     });
 
     it('has no violations on the configuration form', () => {
       openConfig();
-      checkA11y(CONFIG);
+      checkA11y(CONFIG, [BTN_DEFAULT]);
     });
 
     it('has no violations on the layer modal', () => {
       openConfig();
       layerAction('Trackers', 'edit');
       cy.get('[data-cy="layered-map-layer--name"]').should('have.value', 'Trackers');
-      checkA11y(MODAL);
+      // The type select is styled as a `btn-default` dropdown, "Pick icon" is a `btn-primary` and
+      // the query form's add buttons are `btn-default`: see the allowances above.
+      checkA11y(MODAL, [MODAL_FOOTER_BUTTONS, BTN_DEFAULT, BTN_PRIMARY]);
     });
 
     it('has no violations on the popover settings modal', () => {
       openConfig();
       layerAction('Trackers', 'popover');
       cy.get('c8y-modal formly-form input[type="checkbox"]').should('have.length.at.least', 3);
-      checkA11y(MODAL);
+      checkA11y(MODAL, [MODAL_FOOTER_BUTTONS]);
     });
 
     it('has no violations on the center map modal', () => {
       openConfig(widgetConfig({ autoCenter: false, manualCenter: { lat: 50, long: 8, zoomLevel: 10 } }));
       cy.get('[data-cy="layered-map-config--center-picker"]').click();
       cy.get('c8y-modal .leaflet-container').should('be.visible');
-      checkA11y(MODAL);
+      checkA11y(MODAL, [MODAL_FOOTER_BUTTONS]);
     });
 
     it('has no violations on the custom base layer modal', () => {
       openConfig();
       cy.get('[data-cy="layered-map-config--custom-base-layer-add"]').click();
       cy.get('ps-custom-base-layer-modal input[type="url"]').should('be.visible');
-      checkA11y('ps-custom-base-layer-modal');
+      checkA11y('ps-custom-base-layer-modal', [MODAL_FOOTER_BUTTONS]);
     });
 
     it('closes only the layer modal on Escape and keeps the focus off the body', () => {

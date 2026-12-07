@@ -48,7 +48,7 @@ export function checkA11y(selector: string, allow: A11yAllowance[] = []): void {
           )
       );
 
-      expect(lines).to.deep.equal([]);
+      expect(lines, `axe violations:\n${lines.join('\n')}\n`).to.deep.equal([]);
     },
     // With allowances the check above decides: cypress-axe's own count would include them.
     allow.length > 0
