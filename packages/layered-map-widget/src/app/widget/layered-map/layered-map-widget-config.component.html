@@ -21,8 +21,8 @@
         </div>
       </div>
     </div>
-    <div class="col-xs-6">
-      <label class="control-label">{{ 'Custom base layers' | translate }}</label>
+    <fieldset class="col-xs-6">
+      <legend class="lm-legend">{{ 'Custom base layers' | translate }}</legend>
       <div class="d-flex a-i-center flex-wrap" style="gap: 8px;">
         @if (customLayersLoading) {
           <span class="text-muted small" translate>Loading…</span>
@@ -44,7 +44,7 @@
           </button>
         }
       </div>
-    </div>
+    </fieldset>
   </div>
 
   <div class="row p-t-8">
@@ -68,18 +68,18 @@
       </div>
     </div>
     <div class="col-xs-6">
-      <div class="form-group form-group-sm m-b-8">
-        <label translate>Center bound</label>
+      <fieldset class="form-group form-group-sm m-b-8">
+        <legend class="lm-legend" translate>Center bound</legend>
         <div class="input-group input-group-sm">
           <input type="number" required placeholder="lat (required)" name="centerLat" data-cy="layered-map-config--center-lat" class="form-control" [(ngModel)]="config.manualCenter.lat" [disabled]="config.autoCenter" />
           <input type="number" required placeholder="lng (required)" name="centerLng" data-cy="layered-map-config--center-lng" class="form-control" [(ngModel)]="config.manualCenter.long" [disabled]="config.autoCenter" />
           <div class="input-group-btn">
-            <button container="body" placement="top" (click)="openCenterMapModal()" data-cy="layered-map-config--center-picker" class="btn btn-default" [disabled]="config.autoCenter">
+            <button container="body" placement="top" title="{{ 'Pick the center on a map' | translate }}" (click)="openCenterMapModal()" data-cy="layered-map-config--center-picker" class="btn btn-default" [disabled]="config.autoCenter">
               <i c8yIcon="target"></i>
             </button>
           </div>
         </div>
-      </div>
+      </fieldset>
     </div>
   </div>
   <div class="row d-flex a-i-center">

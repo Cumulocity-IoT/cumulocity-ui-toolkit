@@ -2,6 +2,7 @@
 
 import { IManagedObject } from '@c8y/client';
 import { AddWidgetDialog, DashboardSelectors, WidgetConfigModal, enterEditMode, openWidgetForEditing } from '@cumulocity-iot/ui-sdk/cypress';
+import { checkA11y } from '../support/a11y';
 
 /**
  * Layered Map widget (`iot.cumulocity.layered.map.widget`)
@@ -450,5 +451,74 @@ describe('Layered Map Widget', () => {
 
     // Not covered: "Assets" layer type (needs the DTM microservice/app, not available on the
     // mock), popover actions (commented out in the source), track creation (commented out).
+  });
+
+  describe('Accessibility (WCAG 2.1 AA)', () => {
+    /** The config component has no selector of its own: its host is the `ng-component` holding its first row. */
+    const CONFIG = 'ng-component:has(> .row [data-cy="layered-map-config--base-layer"])';
+    const MODAL = 'c8y-modal';
+
+    function openConfig(config = widgetConfig()): void {
+      createDashboard(config).then(visitDashboard);
+      openWidgetForEditing();
+      cy.get('[data-cy="layered-map-config--layer"]').should('have.length', (config['layers'] as Layer[]).length);
+    }
+
+    it('has no violations on the widget with markers', () => {
+      createDashboard(widgetConfig()).then(visitDashboard);
+      cy.get(MARKER).should('have.length', 3);
+      checkA11y(WIDGET);
+    });
+
+    it('has no violations on the widget with an open marker popup', () => {
+      createDashboard(widgetConfig()).then(visitDashboard);
+      cy.get(MARKER).should('have.length', 3);
+      cy.get(MARKER).eq(0).click({ force: true });
+      cy.get('[data-cy="layered-map-popup--date"]').should('be.visible');
+      checkA11y(WIDGET);
+    });
+
+    it('has no violations on the configuration form', () => {
+      openConfig();
+      checkA11y(CONFIG);
+    });
+
+    it('has no violations on the layer modal', () => {
+      openConfig();
+      layerAction('Trackers', 'edit');
+      cy.get('[data-cy="layered-map-layer--name"]').should('have.value', 'Trackers');
+      checkA11y(MODAL);
+    });
+
+    it('has no violations on the popover settings modal', () => {
+      openConfig();
+      layerAction('Trackers', 'popover');
+      cy.get('c8y-modal formly-form input[type="checkbox"]').should('have.length.at.least', 3);
+      checkA11y(MODAL);
+    });
+
+    it('has no violations on the center map modal', () => {
+      openConfig(widgetConfig({ autoCenter: false, manualCenter: { lat: 50, long: 8, zoomLevel: 10 } }));
+      cy.get('[data-cy="layered-map-config--center-picker"]').click();
+      cy.get('c8y-modal .leaflet-container').should('be.visible');
+      checkA11y(MODAL);
+    });
+
+    it('has no violations on the custom base layer modal', () => {
+      openConfig();
+      cy.get('[data-cy="layered-map-config--custom-base-layer-add"]').click();
+      cy.get('ps-custom-base-layer-modal input[type="url"]').should('be.visible');
+      checkA11y('ps-custom-base-layer-modal');
+    });
+
+    it('closes only the layer modal on Escape and keeps the focus off the body', () => {
+      openConfig();
+      cy.get('[data-cy="layered-map-config--add-layer"]').click();
+      cy.get('[data-cy="layered-map-layer--type"]').should('be.visible').focus();
+      cy.focused().type('{esc}');
+      cy.get('[data-cy="layered-map-layer--type"]').should('not.exist');
+      cy.get('[data-cy="layered-map-config--base-layer"]').should('be.visible');
+      cy.focused().should('exist').and('not.match', 'body');
+    });
   });
 });

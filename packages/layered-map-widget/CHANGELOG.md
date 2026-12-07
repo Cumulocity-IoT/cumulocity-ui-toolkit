@@ -1,5 +1,11 @@
 # Layered Map Widget Changelog
 
+## 8.0.1
+
+### Bug Fixes
+
+- Accessibility (WCAG 2.1 AA): the fields of the custom base layer modal are associated with their labels; "Custom base layers", "Center bound" (configuration and center map modal) and "Asset properties" (popover settings) are groups with a legend instead of a label that names no control; the center picker button has an accessible name.
+
 ## 8.0.0
 
 ### Breaking Changes

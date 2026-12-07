@@ -36,6 +36,7 @@ export type WidgetConfigMode = 'CREATE' | 'UPDATE';
 
 @Component({
   templateUrl: './layered-map-widget-config.component.html',
+  styleUrls: ['./layered-map-widget-config.component.less'],
   standalone: true,
   imports: [CoreModule, LayerListComponent],
 })

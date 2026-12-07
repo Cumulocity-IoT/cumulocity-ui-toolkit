@@ -234,10 +234,6 @@ export default [
     files: [
       'packages/events-graph-widget/src/app/events-graph-widget/components/events-graph/events-graph.component.html',
       'packages/kpi-widget/src/app/kpi-widget/components/kpi-aggregator-widget/kpi-aggregator-widget.component.html',
-      'packages/layered-map-widget/src/app/widget/layered-map/center-map/center-map-modal.component.html',
-      'packages/layered-map-widget/src/app/widget/layered-map/layer-config/custom-base-layer-modal.component.ts/*.html',
-      'packages/layered-map-widget/src/app/widget/layered-map/layered-map-widget-config.component.html',
-      'packages/layered-map-widget/src/app/widget/layered-map/popover-config/popover-modal.component.html',
       'packages/operations-widget/src/app/components/operations-widget/operations-widget.component.html',
       'packages/operations-widget/src/app/components/widget-config/operations-widget-config.component.html',
       'packages/release-notes/src/app/components/admin-modal/admin-modal.component.html',

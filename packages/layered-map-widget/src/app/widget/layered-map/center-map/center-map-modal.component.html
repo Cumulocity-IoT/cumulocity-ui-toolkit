@@ -21,8 +21,8 @@
         </div>
       </div>
       <div class="col-xs-8">
-        <div class="form-group form-group-sm m-b-8">
-          <label translate>Center bound</label>
+        <fieldset class="form-group form-group-sm m-b-8">
+          <legend class="lm-legend" translate>Center bound</legend>
           <div class="input-group input-group-sm">
             <input type="number" required placeholder="lat (required)" name="centerLat" class="form-control" [ngModel]="center().lat" (ngModelChange)="patchCenter({ lat: $event })" />
             <input type="number" required placeholder="lng (required)" name="centerLng" class="form-control" [ngModel]="center().long" (ngModelChange)="patchCenter({ long: $event })" />
@@ -32,7 +32,7 @@
               </button>
             </div>
           </div>
-        </div>
+        </fieldset>
       </div>
     </div>
 
