@@ -3,9 +3,10 @@
 # pull request by "@c8y-ui-agent [request]" in its conversation, a review, or a line comment (a rework round).
 # Settings: .c8y-agent/config.yml. The world comes from the environment c8y-ui-agent-world (#145).
 #
-# Pinned to an exact release while the agent is 0.x; 0.12.0 tells the agent its deadline and reports why a run stopped,
-# 0.11.0 starts rework rounds on its pull requests, 0.9.2 reads the world's credentials under names the caller passes,
-# 0.9.0 added the prepare job that pulls the world, 0.8.1 the replacement of stale agent branches (#140).
+# Pinned to an exact release while the agent is 0.x; 0.13.0 starts the agent's pull requests with the e2e status of its
+# own runs, 0.12.0 tells the agent its deadline and reports why a run stopped, 0.11.0 starts rework rounds on its pull
+# requests, 0.9.2 reads the world's credentials under names the caller passes, 0.9.0 added the prepare job that pulls
+# the world, 0.8.1 the replacement of stale agent branches (#140).
 # Only the secrets the run needs, by name. The C8Y_UI_AGENT_* names have no repository secret: passing them lets the
 # prepare job read the values of the environment c8y-ui-agent-world (c8y-ui-agent#21).
 name: C8Y UI Agent
@@ -28,7 +29,7 @@ permissions:
 
 jobs:
   agent:
-    uses: Cumulocity-IoT/c8y-ui-agent/.github/workflows/run.yml@v0.12.0
+    uses: Cumulocity-IoT/c8y-ui-agent/.github/workflows/run.yml@v0.13.0
     with:
       # The default of 10 US dollars stopped the accessibility runs of #130 before the verifier review (#157).
       max-budget-usd: 20

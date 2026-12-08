@@ -1,5 +1,9 @@
 # UI Toolkit Changelog
 
+## 2026.12.08 — C8Y UI Agent 0.13.0
+
+**CI**: the C8Y UI Agent is pinned to v0.13.0 ([c8y-ui-agent#36](https://github.com/Cumulocity-IoT/c8y-ui-agent/pull/36)). A pull request of the agent and its status comment now start with a fixed block: one row per changed plugin with the state of its e2e run on the agent's runner (passed, failed, not run). The block says that these runs are not CI. A new pull request opens as a draft unless every plugin passed, and gets the label `agent:e2e-failed` or `agent:e2e-not-run`. The agent must run the e2e tests of every plugin the pull request changes before it writes its result. When `check` cannot serve a plugin, it runs the repository's e2e command instead (`pnpm run e2e:mock <plugin>`). A test is committed only after it ran, and a test that passes in one run and fails in another counts as failed. The rework rounds on #157 reported "Fixed" while 5 e2e tests failed in CI ([c8y-ui-agent#35](https://github.com/Cumulocity-IoT/c8y-ui-agent/issues/35)).
+
 ## 2026.12.07 — cross-spawn, websocket-driver and engine.io overrides
 
 **Dependencies**: the dependency audit failed every pull request on four high advisories published on 2026-12-04, hours after the previous override change. `pnpm.overrides` force the first patched releases: `cross-spawn` 6.0.8 and 7.1.1 (GHSA-w3gc-668g-rf8f, command injection on Windows; were 6.0.7 and 7.1.0), `websocket-driver` 0.8.3 (GHSA-mxfr-rg9v-vp3c and GHSA-pgmr-8h6h-x8vv, dev server; was 0.8.2) and `engine.io` 6.6.13 (GHSA-c8pq-854x-25q2, Karma; was 6.6.12). The `cross-spawn` and `websocket-driver` pins stay exact; `AGENTS.md` lists when each goes back to a `^` range. `engine.io` is on `^6.6.13`: that release is the latest and 14 days old.
