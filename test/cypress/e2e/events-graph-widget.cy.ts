@@ -8,7 +8,7 @@ import {
   saveWidgetAndDashboard,
   WidgetConfigSelectors,
 } from '@cumulocity-iot/ui-sdk/cypress';
-import { expectFitsTile } from '../support/layout';
+import { expectFitsTile, expectReadableChartText } from '../support/layout';
 
 const WIDGET_ID = 'events-graph.widget';
 const WIDGET = 'c8y-events-graph';
@@ -159,7 +159,7 @@ describe('Events Graph Widget', () => {
           },
         ]);
       });
-    cy.get(`${WIDGET} ${cy_('--chart')} canvas`).should('be.visible');
+    cy.get(`${WIDGET} ${cy_('--chart')} svg`).should('be.visible');
   });
 
   it('queries the events of each configured type and renders the timeline', () => {
@@ -178,7 +178,7 @@ describe('Events Graph Widget', () => {
       expect(before).to.have.property('dateTo');
       expect(before).not.to.have.property('dateFrom');
     });
-    cy.get(`${WIDGET} ${cy_('--chart')} canvas`).should('be.visible');
+    cy.get(`${WIDGET} ${cy_('--chart')} svg`).should('be.visible');
     cy.get(`${WIDGET} ${cy_('--reload-button')}`).should('not.exist');
   });
 
@@ -191,7 +191,7 @@ describe('Events Graph Widget', () => {
       ],
     });
 
-    cy.get(`${WIDGET} ${cy_('--chart')} canvas`).should('be.visible');
+    cy.get(`${WIDGET} ${cy_('--chart')} svg`).should('be.visible');
     // the earlier state is looked up for every type, with or without events in the time box
     cy.get('@events.all').should('have.length', 4);
     cy.get('@events.all').then((calls) => {
@@ -206,7 +206,7 @@ describe('Events Graph Widget', () => {
     cy.intercept('GET', '**/event/events?*').as('events');
     visitWithConfig({ realtime: true, realtimeInterval: 600000 });
 
-    cy.get(`${WIDGET} ${cy_('--chart')} canvas`).should('be.visible');
+    cy.get(`${WIDGET} ${cy_('--chart')} svg`).should('be.visible');
     cy.get('@events.all').should('have.length', 2);
     cy.get(`${WIDGET} c8y-countdown-interval`).should('exist');
     cy.get(`${WIDGET} ${cy_('--reload-button')}`).click();
@@ -295,7 +295,7 @@ describe('Events Graph Widget', () => {
       visitWithConfig({ types: [...BASE_CONFIG.types, GRID_CONFIG] });
 
       cy.get(`${WIDGET} ${cy_('--cursor')}`).should('contain.text', 'Hover the chart');
-      cy.get(`${WIDGET} ${cy_('--chart')} canvas`).should('be.visible').trigger('mousemove', 'center');
+      cy.get(`${WIDGET} ${cy_('--chart')} svg`).should('be.visible').trigger('mousemove', 'center');
 
       cy.get(`${WIDGET} ${cy_('--cursor-time')}`).invoke('text').should('match', /^\d{2}:\d{2}:\d{2}$/);
       cy.get(`${WIDGET} ${cy_('--cursor-lane')}`).should('have.length', 2);
@@ -306,7 +306,7 @@ describe('Events Graph Widget', () => {
         .should('match', /^(Running|Stopped)$/);
       cy.get(`${WIDGET} ${cy_('--cursor-lane')}`).last().should('contain.text', 'Curtailed');
 
-      cy.get(`${WIDGET} ${cy_('--chart')} canvas`).trigger('mouseout');
+      cy.get(`${WIDGET} ${cy_('--chart')} svg`).trigger('mouseout');
       cy.get(`${WIDGET} ${cy_('--cursor')}`).should('contain.text', 'Hover the chart');
     });
 
@@ -361,7 +361,7 @@ describe('Events Graph Widget', () => {
         ],
       });
 
-      cy.get(`${WIDGET} ${cy_('--chart')} canvas`).should('be.visible');
+      cy.get(`${WIDGET} ${cy_('--chart')} svg`).should('be.visible');
       cy.get('@events.all').then((calls) => {
         const sources = (calls as unknown as { request: { query: { source: string } } }[]).map(
           (c) => c.request.query.source
@@ -370,7 +370,7 @@ describe('Events Graph Widget', () => {
         expect(sources).not.to.include(group.id);
       });
 
-      cy.get(`${WIDGET} ${cy_('--chart')} canvas`).trigger('mousemove', 'center');
+      cy.get(`${WIDGET} ${cy_('--chart')} svg`).trigger('mousemove', 'center');
       cy.get(`${WIDGET} ${cy_('--cursor-lane')}`).should('have.length', 2);
       cy.get(`${WIDGET} ${cy_('--cursor-lane')}`).first().should('contain.text', device.name);
       cy.get(`${WIDGET} ${cy_('--cursor-lane')}`).last().should('contain.text', pump.name);
@@ -380,12 +380,12 @@ describe('Events Graph Widget', () => {
   describe('placing the states on the time axis', () => {
     /** The readout of the time cursor at `fraction` of the plot width. */
     function stateAt(fraction: number): Cypress.Chainable<string> {
-      cy.get(`${WIDGET} ${cy_('--chart')} canvas`)
+      cy.get(`${WIDGET} ${cy_('--chart')} svg`)
         .should('be.visible')
-        .then(($canvas) => {
-          const { width, height } = $canvas[0].getBoundingClientRect();
+        .then(($chart) => {
+          const { width, height } = $chart[0].getBoundingClientRect();
 
-          cy.wrap($canvas).trigger('mousemove', width * fraction, height / 2);
+          cy.wrap($chart).trigger('mousemove', width * fraction, height / 2);
         });
 
       return cy.get(`${WIDGET} ${cy_('--cursor-state')}`).first().invoke('text');
@@ -428,6 +428,16 @@ describe('Events Graph Widget', () => {
       stateAt(0.5).should('equal', 'Stopped');
     });
   });
+  it('draws the chart as SVG, sharp at any pixel density and zoom', () => {
+    createDashboard(device, { ...BASE_CONFIG, device: { id: device.id, name: device.name } }).then((dashboard) =>
+      visitDashboard(dashboard, `${WIDGET} ${cy_('--chart')} svg`)
+    );
+
+    cy.get(`${WIDGET} ${cy_('--chart')} canvas`).should('not.exist');
+    // the lane label is text in the SVG, not pixels
+    cy.contains(`${WIDGET} ${cy_('--chart')} svg text`, TYPE).should('be.visible');
+  });
+
   describe('adapting to the tile size', () => {
     // Tiles grow with the dashboard's width: at the default 1920 px viewport a 2×2 tile is 276×160 px,
     // on a 1440 px laptop screen 172×88 px.
@@ -439,7 +449,7 @@ describe('Events Graph Widget', () => {
       createDashboard(device, { ...BASE_CONFIG, device: { id: device.id, name: device.name } }, 'device', {
         width,
         height,
-      }).then((dashboard) => visitDashboard(dashboard, `${WIDGET} ${cy_('--chart')} canvas`));
+      }).then((dashboard) => visitDashboard(dashboard, `${WIDGET} ${cy_('--chart')} svg`));
     }
 
     // 2×2 and 12×2 are as short as a tile gets, 3×4 is narrow
@@ -452,6 +462,7 @@ describe('Events Graph Widget', () => {
         visitSized(width, height);
 
         expectFitsTile(WIDGET);
+        expectReadableChartText(`${WIDGET} ${cy_('--chart')}`);
       });
     }
 

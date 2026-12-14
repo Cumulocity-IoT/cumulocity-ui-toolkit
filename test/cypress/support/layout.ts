@@ -39,3 +39,37 @@ export function expectFitsTile(widget: string): void {
     expect([...problems], `content of ${widget} that does not fit its ${Math.round(tile.width)}×${Math.round(tile.height)} tile`).to.deep.equal([]);
   });
 }
+
+/**
+ * Fails when a text of the SVG chart in `chart` is cut off by the chart's edge or overlaps another text,
+ * e.g. axis labels printed over each other in a small tile. Needs a chart drawn as SVG (ECharts
+ * `renderer: 'svg'`): a canvas has no text to measure.
+ */
+export function expectReadableChartText(chart: string): void {
+  cy.get(`${chart} svg`).should(($svg) => {
+    const bounds = $svg[0].getBoundingClientRect();
+    const texts = $svg
+      .find('text')
+      .toArray()
+      .filter((el) => getComputedStyle(el).display !== 'none' && el.getAttribute('opacity') !== '0')
+      .map((el) => ({ text: el.textContent ?? '', rect: el.getBoundingClientRect() }))
+      .filter(({ text, rect }) => text.trim() && rect.width > 0);
+    const problems: string[] = [];
+
+    texts.forEach(({ text, rect }, i) => {
+      // half a pixel: a label that sticks out by one pixel already loses the bottom of its glyphs
+      if (rect.top < bounds.top - 0.5 || rect.bottom > bounds.bottom + 0.5 || rect.left < bounds.left - 0.5 || rect.right > bounds.right + 0.5) {
+        problems.push(`cut off: "${text}"`);
+      }
+      texts.slice(i + 1).forEach((other) => {
+        const r = other.rect;
+
+        if (rect.left < r.right - 1 && r.left < rect.right - 1 && rect.top < r.bottom - 1 && r.top < rect.bottom - 1) {
+          problems.push(`overlap: "${text}" / "${other.text}"`);
+        }
+      });
+    });
+
+    expect(problems, `chart text in ${chart}`).to.deep.equal([]);
+  });
+}

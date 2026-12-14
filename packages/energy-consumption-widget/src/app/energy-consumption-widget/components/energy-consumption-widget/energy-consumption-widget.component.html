@@ -1,4 +1,4 @@
-@if (loading) {
+@if (loading()) {
   <div class="loading-data">
     <c8y-loading></c8y-loading>
   </div>
@@ -13,8 +13,6 @@
     </header>
   }
 
-  <div class="chart-wrap">
-    <canvas #barCanvas> </canvas>
-  </div>
+  <div class="chart-wrap" echarts [options]="chartOptions()" [initOpts]="initOpts" data-cy="energy-consumption--chart"></div>
 }
 

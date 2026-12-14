@@ -5,7 +5,8 @@
   "author": "@dirk-peter-c8y",
   "homepage": "https://github.com/Cumulocity-IoT/cumulocity-ui-toolkit/tree/main/packages/energy-consumption-widget",
   "dependencies": {
-    "ng2-charts": "^11.0.0",
+    "echarts": "6.1.0",
+    "ngx-echarts": "^22.0.0",
     "ngx-moment": "^6.0.2",
     "shared": "workspace:*"
   }

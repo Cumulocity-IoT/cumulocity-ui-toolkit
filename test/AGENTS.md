@@ -41,7 +41,7 @@ test/
     │   ├── e2e.ts                # Global setup: cumulocity-cypress, ui-sdk commands, logs, failed-DOM dump
     │   ├── commands.ts           # cy.createDevice
     │   ├── a11y.ts               # checkA11y(selector): axe-core scan, WCAG 2.1 AA
-    │   ├── layout.ts             # expectFitsTile(widget): nothing scrolls or is cut off in its dashboard tile
+    │   ├── layout.ts             # expectFitsTile(widget), expectReadableChartText(chart): widgets fit their tile, chart labels are readable
     │   └── intercepts/           # asset-navigator.intercepts.ts (tenant-mock query shim)
     └── logs/                     # Failed-DOM dumps (auto-written on test failure)
 ```
@@ -221,6 +221,7 @@ stubs, e.g. `cy.intercept('GET', '**/inventory/managedObjects?*', mockListRespon
 | `interceptAssetNavigatorInventoryQueries()` | Rewrites `_id` → `id` in inventory queries (tenant-mock gap) |
 | `checkA11y(selector)` (`support/a11y.ts`) | axe-core scan (`cypress-axe`) of one component against WCAG 2.1 A/AA; fails with one line per violation (rule, element, measured value) |
 | `expectFitsTile(widget)` (`support/layout.ts`) | Fails when a widget's content scrolls or reaches past the edge of its dashboard tile. Use it for every widget at a short (12×2), a small (2×2) and a narrow size, at `cy.viewport(1440, 900)`: tiles grow with the viewport width, and at the default 1920 px even a 2×2 tile is 160 px high. Wait for the rendered data first, not just the widget's tag, or the loading state passes the check |
+| `expectReadableChartText(chart)` (`support/layout.ts`) | Fails when a text of an SVG chart is cut off by the chart's edge or overlaps another one (axis labels in a small tile). Charts are drawn as SVG (ECharts `renderer: 'svg'`) so that their text can be measured; a canvas has none |
 
 ### Accessibility scans
 

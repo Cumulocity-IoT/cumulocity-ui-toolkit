@@ -24,17 +24,3 @@ export const ENERGY_CONSUMPTION_WIDGET__DATE_RANGE: FormlySelectOption[] = [
 ] as const;
 
 export const ENERGY_CONSUMPTION_WIDGET__DEFAULT_DATE_RANGE = EnergyWidgetDateRange.DAY_7;
-
-export const ENERGY_CONSUMPTION_WIDGET__DEFAULT_CHART_CONFIG = {
-  scales: {
-    x: {},
-    y: {
-      beginAtZero: false,
-    },
-  },
-  plugins: {
-    legend: {
-      display: false,
-    },
-  },
-};

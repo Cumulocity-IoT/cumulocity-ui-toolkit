@@ -106,6 +106,12 @@ describe('EventGraphComponent', () => {
 
     beforeEach(() => component.loadChartData());
 
+    it('lets the tooltip leave the tile, so a small tile does not cut it off', () => {
+      const tooltip = baseOption().tooltip as { appendTo?: string };
+
+      expect(tooltip.appendTo).toBe('body');
+    });
+
     it('leaves out time labels that would overlap, so a narrow chart stays readable', () => {
       const xAxis = baseOption().xAxis as { axisLabel?: { hideOverlap?: boolean } };
 

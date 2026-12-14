@@ -1,6 +1,7 @@
 /// <reference types="cypress" />
 import { IManagedObject } from '@c8y/client';
 import { AddWidgetDialog, Dashboard, DashboardSelectors, WidgetConfigSelectors } from '@cumulocity-iot/ui-sdk/cypress';
+import { expectFitsTile, expectReadableChartText } from '../support/layout';
 
 
 const WIDGET_ID = 'energy-comsumption.widget';
@@ -22,7 +23,8 @@ const BASE_CONFIG = {
 
 function createDashboard(
   device: IManagedObject,
-  config: Record<string, unknown> | null
+  config: Record<string, unknown> | null,
+  size: { width: number; height: number } = { width: 12, height: 6 }
 ): Cypress.Chainable<IManagedObject> {
   const children: Record<string, unknown> = {};
   if (config) {
@@ -34,8 +36,8 @@ function createDashboard(
       config,
       _x: 0,
       _y: 0,
-      _width: 12,
-      _height: 6,
+      _width: size.width,
+      _height: size.height,
     };
   }
   return cy
@@ -146,11 +148,9 @@ describe('Energy Consumption Widget', () => {
         });
         expect(config).to.have.nested.property('device.id', device.id);
       });
-    cy.get(`${WIDGET} canvas`).should('be.visible');
+    cy.get(`${WIDGET} svg`).should('be.visible');
   });
 
-  // Bar values live in a Chart.js canvas whose instance is not reachable from the page,
-  // so the rendering tests assert the queries the chart is built from and the canvas itself.
   it('queries one reading per milestone of the default range and renders the bar chart', () => {
     cy.intercept('GET', '**/measurement/measurements?*').as('measurements');
     visitWithConfig({});
@@ -164,9 +164,17 @@ describe('Energy Consumption Widget', () => {
         revert: 'true',
       });
     }
-    cy.get(`${WIDGET} canvas`).should('be.visible');
+    cy.get(`${WIDGET} svg`).should('be.visible');
     cy.get(`${WIDGET} c8y-loading`).should('not.exist');
     cy.get(`${WIDGET} header select`).should('not.exist');
+  });
+
+  it('draws one bar per day as SVG as soon as the data is there, sharp at any pixel density', () => {
+    visitWithConfig({});
+
+    // "7 days" in delta mode: 8 readings, 7 differences; the bars carry the configured color
+    cy.get(`${WIDGET} svg path[fill="${BASE_CONFIG.barColor}"]`).should('have.length', 7);
+    cy.get(`${WIDGET} canvas`).should('not.exist');
   });
 
   it('exposes a range select that reloads the data for the chosen range', () => {
@@ -175,16 +183,38 @@ describe('Energy Consumption Widget', () => {
 
     cy.get(`${WIDGET} header select`).should('be.visible');
     cy.get(`${WIDGET} header select option:selected`).should('contain.text', 'Last 7 Days');
-    cy.get(`${WIDGET} canvas`).should('be.visible');
+    cy.get(`${WIDGET} svg`).should('be.visible');
 
     cy.get('@measurements.all').should('have.length', 8);
     cy.get(`${WIDGET} header select`).select('Last 12 Hours');
     // 12 hours → now + 12 hour boundaries = 13 more requests
     cy.get('@measurements.all').should('have.length', 8 + 13);
-    cy.get(`${WIDGET} canvas`).should('be.visible');
+    cy.get(`${WIDGET} svg`).should('be.visible');
 
     cy.get(`${WIDGET} header select`).select('Last 4 Weeks');
     cy.get('@measurements.all').should('have.length', 8 + 13 + 5);
+  });
+
+  describe('adapting to the tile size', () => {
+    // Tiles grow with the dashboard's width: at the default 1920 px viewport a 2×2 tile is 276×160 px,
+    // on a 1440 px laptop screen 172×88 px.
+    beforeEach(() => cy.viewport(1440, 900));
+
+    // 2×2 and 12×2 are as short as a tile gets, 3×4 is narrow
+    for (const [width, height] of [
+      [2, 2],
+      [12, 2],
+      [3, 4],
+    ]) {
+      it(`fits a ${width}×${height} tile with readable axes`, () => {
+        createDashboard(device, { ...BASE_CONFIG, device: { id: device.id, name: device.name } }, { width, height }).then(
+          (dashboard) => visitDashboard(dashboard, `${WIDGET} svg path[fill="${BASE_CONFIG.barColor}"]`)
+        );
+
+        expectFitsTile(WIDGET);
+        expectReadableChartText(`${WIDGET} [data-cy="energy-consumption--chart"]`);
+      });
+    }
   });
 
   it('shows an error alert when the measurements cannot be loaded', () => {

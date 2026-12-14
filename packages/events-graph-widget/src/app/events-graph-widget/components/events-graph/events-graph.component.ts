@@ -28,7 +28,7 @@ import {
   TooltipComponent,
 } from 'echarts/components';
 import * as echartsCore from 'echarts/core';
-import { CanvasRenderer } from 'echarts/renderers';
+import { SVGRenderer } from 'echarts/renderers';
 import { NgxEchartsDirective, provideEchartsCore } from 'ngx-echarts';
 import {
   DEFAULT_GRAPH_ITEM_SCALE,
@@ -46,7 +46,7 @@ echartsCore.use([
   TooltipComponent,
   LegendComponent,
   DataZoomComponent,
-  CanvasRenderer,
+  SVGRenderer,
 ]);
 
 /** Lane labels longer than this are cut off with an ellipsis (px). */
@@ -77,6 +77,8 @@ export class EventGraphComponent implements OnInit, AfterViewInit {
   @Input() config!: EventStatusTrackerConfig;
 
   chartOptions: EChartsOption = {};
+  /** SVG, not canvas: lines and text stay sharp at any pixel density and zoom level. */
+  readonly initOpts = { renderer: 'svg' } as const;
   series: EventSeries[] = [];
   state: EventGraphState = 'loading';
   /** Time and per-lane states under the cursor; set from chart events, hence a signal. */
@@ -161,6 +163,8 @@ export class EventGraphComponent implements OnInit, AfterViewInit {
       const baseOption: EChartsOption = {
         tooltip: {
           formatter: this.formatTooltip,
+          // the tile hides what overflows it; on the body the tooltip can leave a small tile
+          appendTo: 'body',
         },
         dataZoom: [
           {
@@ -209,9 +213,11 @@ export class EventGraphComponent implements OnInit, AfterViewInit {
         series: this.series,
       };
 
-      // ECharts applies these by the size of the chart and again on every resize of the tile.
+      // ECharts applies these by the size of the chart and again on every resize of the tile. On the
+      // root, not as { baseOption, media }: that form expects a timeline component. ECharts clears
+      // `media` on the object it is given, so every load builds a new one.
       this.chartOptions = {
-        baseOption,
+        ...baseOption,
         media: [
           {
             // a short tile: the lanes get the height; the legend repeats the tooltip, and the
@@ -220,7 +226,7 @@ export class EventGraphComponent implements OnInit, AfterViewInit {
             option: {
               legend: { show: false },
               dataZoom: [{ show: false }],
-              grid: { top: 8, bottom: 4 },
+              grid: { top: 8, bottom: 8 },
             },
           },
           {
