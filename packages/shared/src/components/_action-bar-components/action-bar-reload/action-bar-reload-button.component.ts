@@ -1,10 +1,11 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { CoreModule } from '@c8y/ngx-components';
 
 @Component({
   selector: 'ps-action-bar-reload-button',
   templateUrl: './action-bar-reload-button.component.html',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule],
 })
 export class ActionBarReloadButtonComponent {

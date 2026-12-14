@@ -1,4 +1,4 @@
-import { Component, inject, type OnInit, signal } from '@angular/core';
+import { Component, inject, type OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { type IManagedObject, InventoryService } from '@c8y/client';
 import { CoreModule } from '@c8y/ngx-components';
 import { gettext } from '@c8y/ngx-components/gettext';
@@ -23,6 +23,7 @@ type ExportState = 'loading' | 'confirm' | 'exporting' | 'done';
   selector: 'app-smart-view-export-modal',
   templateUrl: './smart-view-export-modal.component.html',
   imports: [CoreModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [SmartViewExportService, CsvExportService],
 })
 export class SmartViewExportModalComponent implements OnInit {

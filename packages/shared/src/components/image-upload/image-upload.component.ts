@@ -1,4 +1,4 @@
-import { inject, output, Component, ViewChild } from '@angular/core';
+import { inject, output, Component, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { type IManagedObjectBinary, InventoryBinaryService } from '@c8y/client';
 import {
@@ -13,6 +13,7 @@ import { isNil } from 'lodash';
   selector: 'image-upload',
   templateUrl: './image-upload.component.html',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule, FormsModule],
 })
 export class ImageUploadComponent {

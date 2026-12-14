@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CoreModule } from '@c8y/ngx-components';
 import { gettext } from '@c8y/ngx-components/gettext';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -25,6 +25,7 @@ import { CreateSmartViewConfigurationModalComponent } from './create-smart-view-
       {{ label }}
     </button>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule],
 })
 export class CreateSmartViewConfigurationActionComponent {

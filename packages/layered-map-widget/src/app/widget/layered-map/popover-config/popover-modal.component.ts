@@ -1,4 +1,4 @@
-import { Component, effect, inject, model } from '@angular/core';
+import { Component, effect, inject, model, ChangeDetectionStrategy } from '@angular/core';
 import { AlertService, CommonModule, CoreModule, type ModalLabels } from '@c8y/ngx-components';
 import { gettext } from '@c8y/ngx-components/gettext';
 import { BsModalRef } from 'ngx-bootstrap/modal';
@@ -18,6 +18,7 @@ type Tab = ModalTab<'operation' | 'alarm' | 'event'>;
   templateUrl: './popover-modal.component.html',
   styleUrls: ['./popover-modal.component.less'],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule, CommonModule, DomainModelEditorComponent, CollapseModule, TooltipModule],
 })
 export class PopoverModalComponent {

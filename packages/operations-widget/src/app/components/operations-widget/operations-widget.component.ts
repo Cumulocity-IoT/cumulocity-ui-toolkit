@@ -1,4 +1,4 @@
-import { Component, inject, Input, type TemplateRef } from '@angular/core';
+import { Component, inject, Input, type TemplateRef, ChangeDetectionStrategy } from '@angular/core';
 import { type IOperation } from '@c8y/client';
 import { AlertService, CoreModule } from '@c8y/ngx-components';
 import {
@@ -20,6 +20,7 @@ import { cloneDeep } from 'lodash';
   styleUrls: ['./operations-widget.component.scss'],
   standalone: true,
   imports: [CoreModule, ButtonInstanceComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [OperationsWidgetService],
 })
 export class OperationsWidgetComponent {

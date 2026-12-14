@@ -1,4 +1,4 @@
-import { Component, inject, type OnInit, signal } from '@angular/core';
+import { Component, inject, type OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AlertService, CoreModule } from '@c8y/ngx-components';
 import { IconSelectorService } from '@c8y/ngx-components/icon-selector';
@@ -22,6 +22,7 @@ import { SmartViewConfigurationService } from '../../services/smart-view-configu
   standalone: true,
   selector: 'app-create-smart-view-configuration-modal',
   templateUrl: './create-smart-view-configuration-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule, FormsModule],
 })
 export class CreateSmartViewConfigurationModalComponent implements OnInit {

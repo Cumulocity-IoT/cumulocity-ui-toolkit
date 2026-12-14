@@ -1,9 +1,10 @@
 import {
   inject,
   ApplicationRef,
-  ComponentFactoryResolver,
   type ComponentRef,
+  createComponent,
   type EmbeddedViewRef,
+  EnvironmentInjector,
   Injectable,
   Injector,
   type Type,
@@ -15,8 +16,8 @@ import {
  */
 @Injectable()
 export class DomService {
-  private componentFactoryResolver = inject(ComponentFactoryResolver);
   private appRef = inject(ApplicationRef);
+  private environmentInjector = inject(EnvironmentInjector);
   private injector = inject(Injector);
 
   /**
@@ -33,9 +34,10 @@ export class DomService {
    * // Later: this.domService.destroyComponent(componentRef);
    */
   appendComponentToBody<T>(component: Type<T>): ComponentRef<T> {
-    const componentRef = this.componentFactoryResolver
-      .resolveComponentFactory(component)
-      .create(this.injector);
+    const componentRef = createComponent(component, {
+      environmentInjector: this.environmentInjector,
+      elementInjector: this.injector,
+    });
 
     this.appRef.attachView(componentRef.hostView);
 

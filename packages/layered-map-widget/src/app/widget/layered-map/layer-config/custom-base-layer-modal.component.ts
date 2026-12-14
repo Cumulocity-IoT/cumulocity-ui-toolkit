@@ -1,4 +1,4 @@
-import { inject, Component } from '@angular/core';
+import { inject, Component, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CoreModule, type ModalLabels } from '@c8y/ngx-components';
 import { BsModalRef } from 'ngx-bootstrap/modal';
@@ -9,6 +9,7 @@ import { type CustomBaseTileLayerEntry } from '../base-tile-layers';
   selector: 'ps-custom-base-layer-modal',
   standalone: true,
   imports: [CoreModule, FormsModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <c8y-modal
       [title]="title | translate"

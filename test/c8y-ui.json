@@ -8,9 +8,11 @@
   "auth": "login",
   "integrity": {
     "cockpit@1024.21.3": "sha256-Vz/fIVav/g5YhvZbDIp/2XLhYzRgHiHFW/IoC8CnMyI=",
-    "login@1024.21.3": "sha256-mEhz7dNLYrBj/bEmBtLX94nqTQ/hrZDV/hyrsSgqxFE="
+    "login@1024.21.3": "sha256-mEhz7dNLYrBj/bEmBtLX94nqTQ/hrZDV/hyrsSgqxFE=",
+    "cockpit@1025.15.10": "sha256-w1hxU9+V1pfm7ZoSfa5zRt7B6QNeuETy2WEPZL8iW24=",
+    "login@1025.15.10": "sha256-QWCZM6PDacVIAanb2mHvNsgkm9m6EtYxP8/yJH6XuCc="
   },
-  "version": "1024.21.3",
+  "version": "1025.15.10",
   "shell": "cockpit",
   "contextPath": "cockpit"
 }

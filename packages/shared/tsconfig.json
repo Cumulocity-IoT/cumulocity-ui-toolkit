@@ -6,8 +6,20 @@
     "noUnusedParameters": false
   },
   "angularCompilerOptions": {
-    "compilationMode": "partial"
+    "compilationMode": "partial",
+    "extendedDiagnostics": {
+      "checks": {
+        "nullishCoalescingNotNullable": "suppress",
+        "optionalChainNotNullable": "suppress"
+      }
+    }
   },
   "include": ["src/**/*.ts"],
-  "exclude": ["node_modules", "dist", "src/**/*.spec.ts", "src/helpers/auto-mock.helper.ts", "src/helpers/create-service.helper.ts"]
+  "exclude": [
+    "node_modules",
+    "dist",
+    "src/**/*.spec.ts",
+    "src/helpers/auto-mock.helper.ts",
+    "src/helpers/create-service.helper.ts"
+  ]
 }

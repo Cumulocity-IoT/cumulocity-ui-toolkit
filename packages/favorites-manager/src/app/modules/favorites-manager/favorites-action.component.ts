@@ -1,4 +1,4 @@
-import { Component, inject, type OnInit } from '@angular/core';
+import { Component, inject, type OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FavoritesManagerService } from './favorites-manager.service';
 import { Router } from '@angular/router';
 import { findContextData } from './context-route.helper';
@@ -10,6 +10,7 @@ import { gettext } from '@c8y/ngx-components/gettext';
   templateUrl: 'favorites-action.component.html',
   standalone: true,
   imports: [CoreModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [FavoritesManagerService],
 })
 export class FavoritesActionComponent implements OnInit {

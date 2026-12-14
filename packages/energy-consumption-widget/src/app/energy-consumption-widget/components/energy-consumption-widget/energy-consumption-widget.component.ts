@@ -8,6 +8,7 @@ import {
   type OnDestroy,
   type OnInit,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { type IMeasurement, type IMeasurementValue, MeasurementService } from '@c8y/client';
@@ -59,6 +60,7 @@ let chartJsRegistered = false;
   templateUrl: './energy-consumption-widget.component.html',
   styleUrl: './energy-consumption-widget.component.scss',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, FormsModule, CoreModule],
 })
 export class EnergyConsumptionWidgetComponent implements OnInit, AfterViewInit, OnDestroy {

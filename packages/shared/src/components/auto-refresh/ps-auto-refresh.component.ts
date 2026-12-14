@@ -7,6 +7,7 @@ import {
   type OnDestroy,
   type OnInit,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { Subject } from 'rxjs';
 import { FormControl, FormGroup, FormsModule } from '@angular/forms';
@@ -20,6 +21,7 @@ import { TooltipModule } from 'ngx-bootstrap/tooltip';
   selector: 'ps-auto-refresh',
   templateUrl: './ps-auto-refresh.component.html',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [PopoverModule, TooltipModule, FormsModule, CoreModule],
 })
 export class PSAutoRefreshComponent implements OnInit, AfterViewInit, OnDestroy {

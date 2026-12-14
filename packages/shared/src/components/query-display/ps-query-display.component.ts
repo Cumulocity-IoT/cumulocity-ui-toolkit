@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { CoreModule, IconDirective } from '@c8y/ngx-components';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { Tokenizer } from './string-tokenizer';
@@ -46,6 +46,7 @@ const QUERY_FUNCTIONS = new Set(['has', 'hasany', 'bygroupid', 'isinhierarchyof'
   standalone: true,
   imports: [CommonModule, CoreModule, IconDirective, TooltipModule],
   templateUrl: './ps-query-display.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./ps-query-display.component.less'],
 })
 export class PSQueryDisplayComponent {

@@ -1,11 +1,11 @@
 {
   "name": "cumulocity-energy-consumption-widget-plugin",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Displays cumulative energy consumption over configurable time ranges as a bar chart, sourced from Cumulocity measurements.",
   "author": "@dirk-peter-c8y",
   "homepage": "https://github.com/Cumulocity-IoT/cumulocity-ui-toolkit/tree/main/packages/energy-consumption-widget",
   "dependencies": {
-    "ng2-charts": "^9.0.0",
+    "ng2-charts": "^11.0.0",
     "ngx-moment": "^6.0.2",
     "shared": "workspace:*"
   }

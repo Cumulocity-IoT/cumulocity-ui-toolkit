@@ -12,6 +12,7 @@ import { FormlyModule } from '@ngx-formly/core';
 import { CollapseModule } from 'ngx-bootstrap/collapse';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { MomentModule } from 'ngx-moment';
+import { provideModalServices } from '~helpers/modal-providers';
 import { LocalStorageService } from '~services/local-storage.service';
 import { RELEASE_NOTES__ADMIN_PATH } from '../models/release-notes.model';
 import { ReleaseNotesService } from '../services/release-notes.service';
@@ -19,6 +20,7 @@ import { ReleaseNotesService } from '../services/release-notes.service';
 export const ReleaseNotesAdminPluginProviders = [
   LocalStorageService,
   ReleaseNotesService,
+  ...provideModalServices(),
   importProvidersFrom(
     AssetSelectorModule,
     AlertModule,

@@ -1,4 +1,4 @@
-import { Component, inject, Input, type OnInit } from '@angular/core';
+import { Component, inject, Input, type OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { AlertService, CoreModule } from '@c8y/ngx-components';
 import { gettext } from '@c8y/ngx-components/gettext';
@@ -14,6 +14,7 @@ import { ReleaseNotesService } from '../../services/release-notes.service';
   selector: 'c8y-release-notes-admin-modal',
   templateUrl: './admin-modal.component.html',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule, ReactiveFormsModule, FormlyModule, CollapseModule],
 })
 export class ReminderNotesAdminModalComponent implements OnInit {

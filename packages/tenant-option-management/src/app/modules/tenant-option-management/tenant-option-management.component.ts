@@ -1,4 +1,4 @@
-import { Component, inject, type OnInit } from '@angular/core';
+import { Component, inject, type OnInit, ChangeDetectionStrategy } from '@angular/core';
 import {
   type ActionControl,
   AlertService,
@@ -28,6 +28,7 @@ import { ButtonsModule } from 'ngx-bootstrap/buttons';
   templateUrl: './tenant-option-management.component.html',
   styleUrls: ['./tenant-option-management.component.less'],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     CoreModule,
     FormsModule,

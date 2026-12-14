@@ -1,5 +1,15 @@
 # Events Graph Widget Changelog
 
+## 4.0.0
+
+### Breaking Changes
+
+- Built for Cumulocity Web SDK 1025.15.x / Angular 22: needs a cockpit on 1025.15.10 or newer (Angular 22.3; earlier 1025 cockpits share an older Angular). Stay on 3.1.0 for 1024 shells.
+
+### Dependencies
+
+- `ngx-echarts` 21 → 22, the release for Angular 22.
+
 ## 3.1.0
 
 ### Features

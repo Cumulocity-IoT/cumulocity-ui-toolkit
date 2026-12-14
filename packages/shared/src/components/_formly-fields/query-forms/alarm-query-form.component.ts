@@ -1,4 +1,4 @@
-import { Component, model } from '@angular/core';
+import { Component, model, ChangeDetectionStrategy } from '@angular/core';
 import { Severity, AlarmStatus } from '@c8y/client';
 import { CoreModule } from '@c8y/ngx-components';
 import { DynamicQueryFormComponent } from './dynamic-query-form.component';
@@ -10,6 +10,7 @@ import { DynamicQueryFormComponent } from './dynamic-query-form.component';
     [params]="queryParams"
   ></ps-dynamic-query-form>`,
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule, DynamicQueryFormComponent],
 })
 export class AlarmQueryFormComponent {

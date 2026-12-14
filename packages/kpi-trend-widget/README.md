@@ -83,7 +83,7 @@ pnpm run test:kpi-trend-widget    # Karma unit tests
 pnpm run e2e:mock kpi-trend-widget --browser=chrome   # Cypress against the tenant mock
 ```
 
-Built on Cumulocity Web SDK 1024.21.x and Angular 21. The plugin exports
+Built on Cumulocity Web SDK 1025.15.x and Angular 22. The plugin exports
 `KpiTrendWidgetPluginProviders` (context path `ps-iot-pkg-kpi-trend-widget-plugin`).
 
 ---

@@ -1,4 +1,4 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, ChangeDetectionStrategy } from '@angular/core';
 import { CoreModule } from '@c8y/ngx-components';
 import { type Reminder, type ReminderType } from '../../models/reminder.model';
 import { ReminderService } from '../../services/reminder.service';
@@ -8,6 +8,7 @@ import { ReminderService } from '../../services/reminder.service';
   templateUrl: './reminder-type.component.html',
   styleUrl: './reminder-type.component.less',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule],
 })
 export class ReminderTypeComponent {

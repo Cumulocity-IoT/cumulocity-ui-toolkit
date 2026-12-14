@@ -1,4 +1,4 @@
-import { inject, Component, type OnInit } from '@angular/core';
+import { inject, Component, type OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CellRendererContext, CoreModule } from '@c8y/ngx-components';
 import { type IManagedObjectExtended } from '../favorites-manager.model';
 
@@ -9,6 +9,7 @@ import { type IManagedObjectExtended } from '../favorites-manager.model';
       <span class="label label-info" [title]="objectType">{{ objectType | translate }}</span>
     }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule],
 })
 export class ObjectTypeCellRendererComponent implements OnInit {

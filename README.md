@@ -8,7 +8,7 @@
 
 ---
 
-This is a **pnpm monorepo** of Cumulocity IoT UI plugins built with **Angular 21** and the **Cumulocity Web SDK 1024.21.x** (TypeScript 5.9, Node 24 in CI). All plugin projects are registered in a single root `angular.json` and share dependencies via pnpm workspaces. Shared logic lives in `packages/shared/`; the 13 individually deployable plugin packages live alongside it under `packages/`. Unit tests run with **Karma + Jasmine** via `@angular/build:karma`. End-to-end tests use **Cypress** with `cumulocity-cypress`, from the separate `test/` workspace.
+This is a **pnpm monorepo** of Cumulocity IoT UI plugins built with **Angular 22** and the **Cumulocity Web SDK 1025.15.x** (TypeScript 6.0, Node 24 in CI). All plugin projects are registered in a single root `angular.json` and share dependencies via pnpm workspaces. Shared logic lives in `packages/shared/`; the 13 individually deployable plugin packages live alongside it under `packages/`. Unit tests run with **Karma + Jasmine** via `@angular/build:karma`. End-to-end tests use **Cypress** with `cumulocity-cypress`, from the separate `test/` workspace.
 
 The plugins currently in the workspace:
 

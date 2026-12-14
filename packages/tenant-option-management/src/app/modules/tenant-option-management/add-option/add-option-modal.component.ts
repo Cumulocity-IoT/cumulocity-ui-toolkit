@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { type ITenantOption } from '@c8y/client';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { Subject } from 'rxjs';
@@ -14,6 +14,7 @@ type Tab = ModalTab<'text' | 'json'>;
   templateUrl: './add-option-modal.component.html',
   styleUrls: ['./add-option-modal.component.less'],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule, JsonEditorComponent],
 })
 export class AddOptionModalComponent {

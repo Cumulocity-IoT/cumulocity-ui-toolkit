@@ -1,4 +1,4 @@
-import { effect, inject, input, output, Component } from '@angular/core';
+import { effect, inject, input, output, Component, ChangeDetectionStrategy } from '@angular/core';
 import {
   type IIdentified,
   type IManagedObject,
@@ -12,6 +12,7 @@ import { map, type Observable, pipe, type UnaryFunction } from 'rxjs';
   selector: 'ps-action-bar-search',
   templateUrl: './action-bar-search.component.html',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule],
 })
 export class ActionBarSearchComponent {

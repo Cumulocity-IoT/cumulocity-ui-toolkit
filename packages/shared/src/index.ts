@@ -22,6 +22,7 @@ export * from './helpers/domain-model-type.helper';
 export * from './helpers/escape-html';
 export * from './helpers/extract-placeholders';
 export * from './helpers/measurement-paths';
+export * from './helpers/modal-providers';
 export * from './helpers/route-context.helper';
 export * from './helpers/widget-preview.helper';
 

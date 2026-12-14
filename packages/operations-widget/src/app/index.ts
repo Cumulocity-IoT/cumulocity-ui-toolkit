@@ -3,6 +3,7 @@ import {
   exportConfigWithDevice,
   importConfigWithDevice,
 } from '@c8y/ngx-components/widgets/import-export-config';
+import { provideModalServices } from '~helpers/modal-providers';
 import * as c8yConfig from '../../cumulocity.config';
 import { assetPaths } from '../assets/assets';
 
@@ -30,4 +31,7 @@ export const OperationsWidgetPluginDefinition = {
   },
 } satisfies DynamicWidgetDefinition;
 
-export const OperationsWidgetPluginConfigProviders = [hookWidget(OperationsWidgetPluginDefinition)];
+export const OperationsWidgetPluginConfigProviders = [
+  ...provideModalServices(),
+  hookWidget(OperationsWidgetPluginDefinition),
+];

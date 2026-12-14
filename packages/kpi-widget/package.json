@@ -1,11 +1,11 @@
 {
   "name": "cumulocity-kpi-aggregator-widget-plugin",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "description": "Aggregates inventory managed objects matching a configurable query and displays the results as bar charts, pie charts, or lists.",
   "author": "@dirk-peter-c8y",
   "homepage": "https://github.com/Cumulocity-IoT/cumulocity-ui-toolkit/tree/main/packages/kpi-widget",
   "dependencies": {
-    "ng2-charts": "^9.0.0",
+    "ng2-charts": "^11.0.0",
     "shared": "workspace:*"
   }
 }

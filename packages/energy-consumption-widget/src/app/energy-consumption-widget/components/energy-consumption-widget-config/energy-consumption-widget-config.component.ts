@@ -1,4 +1,11 @@
-import { Component, inject, Input, type TemplateRef, ViewChild } from '@angular/core';
+import {
+  Component,
+  inject,
+  Input,
+  type TemplateRef,
+  ViewChild,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { gettext } from '@c8y/ngx-components/gettext';
 import { FormGroup } from '@angular/forms';
 import { CoreModule } from '@c8y/ngx-components';
@@ -23,6 +30,7 @@ import { EnergyConsumptionWidgetComponent } from '../energy-consumption-widget/e
   templateUrl: './energy-consumption-widget-config.component.html',
   styleUrl: './energy-consumption-widget-config.component.scss',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule, FormlyModule, EnergyConsumptionWidgetComponent],
 })
 export class EnergyConsumptionWidgetConfigComponent {

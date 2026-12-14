@@ -1,4 +1,4 @@
-import { computed, inject, input, signal, Component } from '@angular/core';
+import { computed, inject, input, signal, Component, ChangeDetectionStrategy } from '@angular/core';
 import { EventService, type IManagedObject, InventoryService } from '@c8y/client';
 import { CoreModule, PropertiesListComponent, type PropertiesListItem } from '@c8y/ngx-components';
 import {
@@ -18,6 +18,7 @@ import { ActionIconPipe } from './action-icon.pipe';
   templateUrl: './popup.component.html',
   providers: [PopoverActionService],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule, AlarmDisplayComponent, ActionIconPipe, PropertiesListComponent],
 })
 export class PopupComponent {

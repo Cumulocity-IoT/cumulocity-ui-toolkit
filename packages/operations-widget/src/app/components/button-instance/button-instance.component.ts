@@ -1,4 +1,11 @@
-import { inject, output, Component, Input, type TemplateRef } from '@angular/core';
+import {
+  inject,
+  output,
+  Component,
+  Input,
+  type TemplateRef,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { type BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { type OperationButtonConfig } from '../../models/operations-widget-config.model';
 import { CoreModule } from '@c8y/ngx-components';
@@ -8,6 +15,7 @@ import { CoreModule } from '@c8y/ngx-components';
   templateUrl: './button-instance.component.html',
   styleUrls: ['./button-instance.component.scss'],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule],
 })
 export class ButtonInstanceComponent {

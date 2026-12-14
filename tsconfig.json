@@ -35,6 +35,11 @@
     "strictNullChecks": true,
     "target": "ES2022",
     "useDefineForClassFields": false,
+    // TypeScript 6 defaults: `types` to [] and `noUncheckedSideEffectImports` to true. Keep the TS 5
+    // behavior: every @types package (jasmine for the specs and their helpers) and unchecked
+    // side-effect imports (`import './locales/de.po'`, as the Web SDK 1025 app template sets it).
+    "types": ["*"],
+    "noUncheckedSideEffectImports": false,
     "paths": {
       "~components/*": ["./packages/shared/src/components/*"],
       "~helpers/*": ["./packages/shared/src/helpers/*"],

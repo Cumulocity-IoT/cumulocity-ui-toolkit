@@ -1,4 +1,11 @@
-import { Component, DestroyRef, inject, type OnInit, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  inject,
+  type OnInit,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { InventoryService } from '@c8y/client';
@@ -18,6 +25,7 @@ import { SmartViewDatasourceService } from '../../services/smart-view-datasource
   templateUrl: './smart-view.component.html',
   styleUrls: ['./smart-view.component.less'],
   imports: [CoreModule, RouterModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [SmartViewDatasourceService],
 })
 export class SmartViewComponent implements OnInit {

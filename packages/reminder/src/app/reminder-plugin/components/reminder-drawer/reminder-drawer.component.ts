@@ -6,6 +6,7 @@ import {
   type OnInit,
   signal,
   untracked,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
@@ -38,6 +39,7 @@ import { ReminderTypeComponent } from '../reminder-type/reminder-type.component'
   templateUrl: './reminder-drawer.component.html',
   styleUrl: './reminder-drawer.component.less',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     CoreModule,
     FormsModule,

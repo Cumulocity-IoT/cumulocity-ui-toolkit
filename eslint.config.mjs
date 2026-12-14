@@ -6,6 +6,7 @@ import js from '@eslint/js';
 import { FlatCompat } from '@eslint/eslintrc';
 import eslintConfigPrettier from 'eslint-config-prettier';
 import angularTemplate from '@angular-eslint/eslint-plugin-template';
+import angular from 'angular-eslint';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -211,15 +212,12 @@ export default [
     plugins: { '@angular-eslint/template': angularTemplate },
     processor: angularTemplate.processors['extract-inline-html'],
   },
-  ...compat
-    .extends(
-      'plugin:@angular-eslint/template/recommended',
-      'plugin:@angular-eslint/template/accessibility'
-    )
-    .map((config) => ({
+  ...[...angular.configs.templateRecommended, ...angular.configs.templateAccessibility].map(
+    (config) => ({
       ...config,
       files: ['**/*.html'],
-    })),
+    })
+  ),
   {
     files: ['**/*.html'],
     rules: {

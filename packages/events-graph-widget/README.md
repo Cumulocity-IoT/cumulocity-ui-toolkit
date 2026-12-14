@@ -62,7 +62,7 @@ pnpm run test:events-graph-widget    # Karma unit tests
 pnpm run e2e:mock events-graph-widget --browser=chrome   # Cypress against the tenant mock
 ```
 
-Built on Cumulocity Web SDK 1024.21.x and Angular 21. The plugin exports
+Built on Cumulocity Web SDK 1025.15.x and Angular 22. The plugin exports
 `EventsGraphWidgetPluginProviders` (context path `ps-iot-pkg-events-graph-widget-plugin`).
 
 ---

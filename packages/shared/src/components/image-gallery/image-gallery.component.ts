@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { CoreModule } from '@c8y/ngx-components';
 import { CarouselModule } from 'ngx-bootstrap/carousel';
 import { type GalleryImages } from './image-gallery.model';
@@ -9,6 +9,7 @@ import { ViewEncapsulation } from '@angular/core';
   templateUrl: './image-gallery.component.html',
   encapsulation: ViewEncapsulation.None,
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule, CarouselModule],
 })
 export class ImageGalleryComponent {

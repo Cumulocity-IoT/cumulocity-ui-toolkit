@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { type IManagedObject } from '@c8y/client';
 import { CoreModule } from '@c8y/ngx-components';
 
@@ -6,6 +6,7 @@ import { CoreModule } from '@c8y/ngx-components';
   selector: 'alarm-display',
   templateUrl: './alarm-display.component.html',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule],
 })
 export class AlarmDisplayComponent {

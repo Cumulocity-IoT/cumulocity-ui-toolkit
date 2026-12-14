@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { FieldWrapper, FormlyModule } from '@ngx-formly/core';
 
 @Component({
@@ -12,6 +12,7 @@ import { FieldWrapper, FormlyModule } from '@ngx-formly/core';
     </div>
   `,
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [FormlyModule],
 })
 export class PanelWrapperComponent extends FieldWrapper {}

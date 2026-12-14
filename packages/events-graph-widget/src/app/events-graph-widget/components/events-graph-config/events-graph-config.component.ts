@@ -1,4 +1,12 @@
-import { Component, type DoCheck, inject, Input, type OnInit, signal } from '@angular/core';
+import {
+  Component,
+  type DoCheck,
+  inject,
+  Input,
+  type OnInit,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { InventoryService } from '@c8y/client';
 import { CoreModule, type DynamicComponent, OptionsService } from '@c8y/ngx-components';
 import {
@@ -14,6 +22,7 @@ type LaneDevice = NonNullable<EventTypeConfig['device']>;
   selector: 'c8y-event-status',
   imports: [CoreModule],
   templateUrl: './events-graph-config.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './events-graph-config.component.less',
 })
 export class EventsGraphConfigComponent implements DynamicComponent, OnInit, DoCheck {

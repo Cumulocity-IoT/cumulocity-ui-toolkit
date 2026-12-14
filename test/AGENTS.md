@@ -11,7 +11,7 @@ This is the end-to-end test suite for the UI Toolkit plugins.  Every plugin in
 Cumulocity tenant with the plugin deployed via the Angular dev server
 (`serve:<plugin>` from the root).
 
-**Tech stack:** Cypress 15 · `cumulocity-cypress` 1.8.4 · TypeScript 5.9 · pnpm
+**Tech stack:** Cypress 15 · `cumulocity-cypress` 1.8.4 · TypeScript 6.0 · pnpm
 
 ---
 

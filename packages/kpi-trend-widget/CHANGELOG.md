@@ -1,5 +1,11 @@
 # KPI Trend Widget Changelog
 
+## 2.0.0
+
+### Breaking Changes
+
+- Built for Cumulocity Web SDK 1025.15.x / Angular 22: needs a cockpit on 1025.15.10 or newer (Angular 22.3; earlier 1025 cockpits share an older Angular). Stay on 1.0.2 for 1024 shells.
+
 ## 1.0.2
 
 ### Bug Fixes

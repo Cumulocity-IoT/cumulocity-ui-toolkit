@@ -6,6 +6,7 @@ import {
   type OnInit,
   signal,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { CoreModule, CountdownIntervalComponent, DatePipe } from '@c8y/ngx-components';
 import { gettext } from '@c8y/ngx-components/gettext';
@@ -55,6 +56,7 @@ export type EventGraphState = 'loading' | 'no-device' | 'no-types' | 'error' | '
   templateUrl: './events-graph.component.html',
   styleUrl: './events-graph.component.less',
   imports: [CoreModule, NgxEchartsDirective],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideEchartsCore({ echarts: echartsCore }), DatePipe],
 })
 export class EventGraphComponent implements OnInit, AfterViewInit {

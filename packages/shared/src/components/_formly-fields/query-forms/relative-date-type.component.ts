@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { FieldType, type FieldTypeConfig, FormlyModule } from '@ngx-formly/core';
 import { DATE_OPTIONS } from './formly-query-blocks';
@@ -7,6 +7,7 @@ import { DATE_OPTIONS } from './formly-query-blocks';
   selector: 'ps-relative-date-type',
   standalone: true,
   imports: [ReactiveFormsModule, FormlyModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="c8y-select-wrapper">
       <select class="form-control" [formControl]="formControl">

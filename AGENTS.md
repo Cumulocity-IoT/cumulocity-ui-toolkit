@@ -6,9 +6,9 @@ Guidance for AI agents working in this repository.
 
 ## Project Overview
 
-This is a **pnpm monorepo** of Angular 21 UI plugins (widgets) for the Cumulocity IoT platform, maintained by the Cumulocity UI Guild. Each plugin is a self-contained Cumulocity package that can be built and deployed independently.
+This is a **pnpm monorepo** of Angular 22 UI plugins (widgets) for the Cumulocity IoT platform, maintained by the Cumulocity UI Guild. Each plugin is a self-contained Cumulocity package that can be built and deployed independently.
 
-**Tech stack:** Angular 21 · TypeScript 5.9 · pnpm 10 workspaces · Karma + Jasmine (unit) · Cypress (e2e) · ESLint · ng-packagr (shared library build) · `@c8y/devkit` (plugin build) · Cumulocity Web SDK 1024.21.x
+**Tech stack:** Angular 22 · TypeScript 6.0 · pnpm 10 workspaces · Karma + Jasmine (unit) · Cypress (e2e) · ESLint · ng-packagr (shared library build) · `@c8y/devkit` (plugin build) · Cumulocity Web SDK 1025.15.x
 
 ---
 
@@ -134,7 +134,7 @@ All commands run from the **repository root** unless noted.
 
 ## Code Conventions
 
-- **Angular version:** `^21.x`. Do not use APIs from later Angular versions.
+- **Angular version:** `^22.x`. Do not use APIs from later Angular versions.
 - **Standalone components only:** All components and pipes are `standalone: true`. There are **no NgModules** in plugin code.
 - **Provider arrays replace NgModules:** Plugin entrypoints export named provider arrays (e.g. `EnergyConsumptionWidgetPluginProviders`). Deprecated `*Module` aliases may be kept for backward compatibility but must alias the provider array, not a real NgModule class.
 - **`cumulocity.config.ts`:** `exports[].module` and `remotes` entries must reference the provider array name. `exports[].path` must point to the file that exports it.
@@ -142,6 +142,7 @@ All commands run from the **repository root** unless noted.
 - **Route hooks:** Use `hookRoute` with `loadComponent` (lazy). A plugin may export only a `hookRoute` provider array (no `hookWidget`) when it registers a standalone page rather than a dashboard widget.
 - **Multiple plugins per package:** A single `cumulocity.config.ts` can declare multiple `exports` entries (each with its own `module` name) and list all of them in `remotes`. Each export maps to a separate named provider array in `src/app/index.ts`. Example: `packages/smart-views` exports both `SmartViewsPluginProviders` (device route) and `SmartViewsConfigurationPluginProviders` (navigator entry + configuration route).
 - **Navigator + route pair:** When registering a navigator menu entry, always pair `hookNavigator(new NavigatorNode({ path, label, icon }))` with a matching `hookRoute({ path, loadComponent })` using the same `path` string. Both can live in the same provider array.
+- **Modals:** a provider array whose components open ngx-bootstrap modals (`BsModalService.show`) includes `...provideModalServices()` from `~helpers/modal-providers`. Since Web SDK 1025, `BsModalService` is provided in `root` (the shell) and creates modals there, where the plugin's own services are missing (`NG0201`); the helper gives the plugin its own instance, as `ModalModule.forRoot()` in `CoreModule` did up to 1024. The shell creates one injector per exported provider array, so each array that opens modals needs it.
 - **Drawer / action hooks:** `hookDrawer` and `hookAction` accept only a static `component` reference — SDK types have no lazy option. This is correct and expected.
 - **`gettext` import:** Always import from `@c8y/ngx-components/gettext`, never from the main `@c8y/ngx-components` barrel.
 - **Locale imports in `bootstrap.ts`:** The `./locales/de.po` import must appear after `@angular/compiler` and before other Angular imports.
@@ -151,7 +152,7 @@ All commands run from the **repository root** unless noted.
 - **Style:** LESS (`.less`) for component styles.
 - **Linting:** Flat ESLint config (`eslint.config.mjs`) covers TypeScript and Angular templates, `.html` files and inline `template:` blocks, including angular-eslint's accessibility rules (errors). Templates on the baseline list there report them as warnings; fix one, then remove it from the list. Never add a file to the list.
 - **No cross-package relative imports** — always use the path aliases, never `../../shared/src/...`.
-- **Cumulocity SDK version:** Pinned at `1024.21.x` for all `@c8y/*` packages. Do not bump packages independently; they must be updated together.
+- **Cumulocity SDK version:** Pinned at `1025.15.x` for all `@c8y/*` packages. Do not bump packages independently; they must be updated together. Migrate with the ui-sdk's `c8y-ui migrate report | reference | bump` (skill `migrating-apps`): `bump` updates `test/c8y-ui.json` → `version` (the shells of the e2e mock) together with `test/package.json`; set the root and `packages/shared` `@c8y/*` versions to the same exact version.
 - **Barrel files:** Each feature area should have an `index.ts` that re-exports its public surface.
 - **No `console.warn` / `console.log` in production code.**
 - **Type-only imports and exports use `type`:** `import { type IManagedObject, InventoryService } from '@c8y/client'`, `import type { Foo } from './foo'`, `export type { Bar }`. Per-file compilers — a Vite + OXC dev server, esbuild — cannot see that a name is only a type: a re-exported interface or a missing export breaks the module at runtime (`does not provide an export named …`) while `ng build` still passes. Enforced by `verbatimModuleSyntax` in the root `tsconfig.json` and the ESLint rules `@typescript-eslint/consistent-type-imports` / `consistent-type-exports` (autofixable: `pnpm run lint:fix`).
@@ -210,7 +211,8 @@ Overrides that are not security fixes (same reason: `package.json` cannot hold c
 
 | Override | Why |
 |---|---|
-| `"@angular-devkit/build-angular@21": "21.2.27"` | 21.2.28 pulls webpack 5.112, which breaks `license-webpack-plugin` in every plugin build (`@c8y/devkit:build`). Drop it once a build-angular or webpack release fixes that; the Karma test builder (`@angular/build`) is unaffected and stays on the latest 21.2. |
+| `"@angular/animations"`, `cdk`, `common`, `compiler`, `compiler-cli`, `core`, `forms`, `platform-browser`, `platform-browser-dynamic`, `router`, `upgrade`: `"22.3.0"` | The Angular version of the cockpit the plugins target (1025.15.10; the shell's `remoteEntry.js` lists what it shares). Module federation shares these as singletons and requires `~<installed version>`: a newer patch than the shell's (`^22.3.0` resolves to 22.3.3) makes every plugin load its own Angular next to the shell's, and its injections fail with `NG0201`. Set them to the shell's Angular version with every Web SDK bump. |
+| `"@emnapi/core"@2.0.0-alpha.6": "2.0.0-beta.3"`, `"@emnapi/runtime@2.0.0-alpha.6": "2.0.0-beta.3"` | The WebAssembly build of `oxc-parser` inside `@angular/build` 22 pins `@emnapi` 2.0.0-alpha.6, which its own `@napi-rs/wasm-runtime` does not accept as a peer, so the strict peer check fails the install. Taken from the Web SDK 1025 app template; drop it once `oxc-parser` pins a version its wasm runtime accepts. |
 
 Security overrides pinned to an exact version instead of `^`, so a freshly published release is not pulled in before it had time to be vetted (supply-chain risk). Each pin is temporary: once the date in the last column has passed, switch it back to the `^` range and run `pnpm install`.
 
@@ -231,7 +233,8 @@ Peer ranges relaxed in `pnpm.peerDependencyRules.allowedVersions` (`strict-peer-
 | `"@module-federation/vite>vite": "8"` | The Vite dev server (`pnpm run dev`) runs on Vite 8; `@module-federation/vite` declares a narrower range. |
 | `"@cumulocity-iot/ui-sdk>cypress": "15"` | The ui-sdk declares Cypress `^14.5.4`; the suite runs on Cypress 15 and passes. Drop it once the ui-sdk accepts 15. |
 | `"cumulocity-cypress>cypress": "15"` | `cumulocity-cypress` declares Cypress `<15.0.0`; same as above. |
-| `"schema-utils>webpack": "5.105"` | `schema-utils` 4.8 declares webpack `^5.112.0`, which the `@angular-devkit/build-angular` pin above keeps out. Drop it with that pin. |
+
+`test/package.json` lists `@babel/core` 7 as a devDependency although no spec imports it: Angular 22's build tooling brings Babel 8, which the hoisted layout would otherwise hand to the Babel 7 plugin inside `cumulocity-cypress` → `@cypress/grep` → `find-test-names` (peer `@babel/core@^7`). Drop it once `find-test-names` accepts Babel 8.
 
 ---
 
@@ -302,7 +305,7 @@ Hosted MCP server for the official Cumulocity IoT API and SDK docs. Use it as a 
 
 Agents should consult these authoritative references when writing or reviewing code:
 
-- **Angular 21 full API & guide context:** [https://angular.dev/assets/context/llms-full.txt](https://angular.dev/assets/context/llms-full.txt) — use this when working with Angular APIs, decorators, lifecycle hooks, signals, or framework patterns.
+- **Angular 22 full API & guide context:** [https://angular.dev/assets/context/llms-full.txt](https://angular.dev/assets/context/llms-full.txt) — use this when working with Angular APIs, decorators, lifecycle hooks, signals, or framework patterns.
 - **Mastering TypeScript skill:** [https://github.com/SpillwaveSolutions/mastering-typescript-skill/tree/main/mastering-typescript](https://github.com/SpillwaveSolutions/mastering-typescript-skill/tree/main/mastering-typescript) — follow the patterns and conventions described here for all TypeScript code in this repository.
 
 ---
