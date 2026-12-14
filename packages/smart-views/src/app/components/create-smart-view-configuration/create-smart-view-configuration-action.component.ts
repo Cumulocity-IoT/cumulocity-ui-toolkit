@@ -25,7 +25,7 @@ import { CreateSmartViewConfigurationModalComponent } from './create-smart-view-
       {{ label }}
     </button>
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CoreModule],
 })
 export class CreateSmartViewConfigurationActionComponent {

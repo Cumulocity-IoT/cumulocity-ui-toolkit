@@ -6,7 +6,7 @@ import { type ITrack } from '../layered-map-widget.model';
   selector: 'track-list',
   templateUrl: './track-list.component.html',
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CoreModule],
 })
 export class TrackListComponent {

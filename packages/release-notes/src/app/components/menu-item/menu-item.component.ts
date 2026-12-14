@@ -6,7 +6,7 @@ import { ReleaseNotesService } from '../../services/release-notes.service';
   selector: 'c8y-release-notes-menu-item',
   templateUrl: './menu-item.component.html',
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CoreModule],
 })
 export class ReleaseNotesMenuItemComponent {

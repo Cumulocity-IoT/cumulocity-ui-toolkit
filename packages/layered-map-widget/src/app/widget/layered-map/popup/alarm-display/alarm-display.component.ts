@@ -6,7 +6,7 @@ import { CoreModule } from '@c8y/ngx-components';
   selector: 'alarm-display',
   templateUrl: './alarm-display.component.html',
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CoreModule],
 })
 export class AlarmDisplayComponent {

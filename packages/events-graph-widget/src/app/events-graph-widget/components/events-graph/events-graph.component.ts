@@ -49,6 +49,14 @@ echartsCore.use([
   CanvasRenderer,
 ]);
 
+/** Lane labels longer than this are cut off with an ellipsis (px). */
+const LANE_LABEL_WIDTH = 160;
+/** Below this height (px) the chart has no room for legend and zoom slider. */
+const SHORT_CHART_HEIGHT = 200;
+/** Below this width (px) the lane labels get less room. */
+const NARROW_CHART_WIDTH = 360;
+const NARROW_LANE_LABEL_WIDTH = 64;
+
 export type EventGraphState = 'loading' | 'no-device' | 'no-types' | 'error' | 'ready';
 
 @Component({
@@ -150,7 +158,7 @@ export class EventGraphComponent implements OnInit, AfterViewInit {
       this.lanes = lanes;
       this.cursor.set(null);
 
-      this.chartOptions = {
+      const baseOption: EChartsOption = {
         tooltip: {
           formatter: this.formatTooltip,
         },
@@ -180,6 +188,8 @@ export class EventGraphComponent implements OnInit, AfterViewInit {
           max: timeBoxEnd,
           axisLabel: {
             formatter: this.formatAxisLabel,
+            // a narrow chart has room for fewer labels than the axis has ticks
+            hideOverlap: true,
           },
           // shared time cursor across all lanes; its readout is rendered above the chart
           axisPointer: {
@@ -194,8 +204,33 @@ export class EventGraphComponent implements OnInit, AfterViewInit {
           data: types.map((type) => this.laneLabel(type)),
           // first configured lane on top, in the same order as the cursor readout
           inverse: true,
+          axisLabel: { width: LANE_LABEL_WIDTH, overflow: 'truncate' },
         },
         series: this.series,
+      };
+
+      // ECharts applies these by the size of the chart and again on every resize of the tile.
+      this.chartOptions = {
+        baseOption,
+        media: [
+          {
+            // a short tile: the lanes get the height; the legend repeats the tooltip, and the
+            // mouse wheel still zooms without the slider
+            query: { maxHeight: SHORT_CHART_HEIGHT },
+            option: {
+              legend: { show: false },
+              dataZoom: [{ show: false }],
+              grid: { top: 8, bottom: 4 },
+            },
+          },
+          {
+            query: { maxWidth: NARROW_CHART_WIDTH },
+            option: {
+              yAxis: { axisLabel: { width: NARROW_LANE_LABEL_WIDTH } },
+              grid: { left: 4, right: 12 },
+            },
+          },
+        ],
       };
       this.state = 'ready';
     } catch {

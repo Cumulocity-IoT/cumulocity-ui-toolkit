@@ -4,7 +4,11 @@
 
 ### Breaking Changes
 
-- Built for Cumulocity Web SDK 1025.15.x / Angular 22: needs a cockpit on 1025.15.10 or newer (Angular 22.3; earlier 1025 cockpits share an older Angular). Stay on 3.1.0 for 1024 shells.
+- Built for Cumulocity Web SDK 1025.15.x / Angular 22: needs a cockpit that shares Angular 22.3.x, such as 1025.15.10 (earlier 1025 cockpits share an older Angular, and one on Angular 22.4 or newer does not match either). Stay on 3.1.0 for 1024 shells.
+
+### Bug Fixes
+
+- **Adapts to the tile size**: in narrow tiles the time axis leaves out labels that would overlap (they used to print over each other) and long lane labels are cut off with an ellipsis. Short tiles (two or three rows) drop the legend, the zoom slider and the cursor readout, so the lanes keep their height; the tooltip and mouse-wheel zoom still work.
 
 ### Dependencies
 

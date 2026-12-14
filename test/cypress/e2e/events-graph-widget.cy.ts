@@ -8,6 +8,7 @@ import {
   saveWidgetAndDashboard,
   WidgetConfigSelectors,
 } from '@cumulocity-iot/ui-sdk/cypress';
+import { expectFitsTile } from '../support/layout';
 
 const WIDGET_ID = 'events-graph.widget';
 const WIDGET = 'c8y-events-graph';
@@ -34,7 +35,8 @@ const BASE_CONFIG = {
 function createDashboard(
   device: IManagedObject,
   config: Record<string, unknown> | null,
-  context: 'device' | 'group' = 'device'
+  context: 'device' | 'group' = 'device',
+  size: { width: number; height: number } = { width: 12, height: 6 }
 ): Cypress.Chainable<IManagedObject> {
   const children: Record<string, unknown> = {};
   if (config) {
@@ -46,8 +48,8 @@ function createDashboard(
       config,
       _x: 0,
       _y: 0,
-      _width: 12,
-      _height: 6,
+      _width: size.width,
+      _height: size.height,
     };
   }
   return cy
@@ -424,6 +426,45 @@ describe('Events Graph Widget', () => {
       deviceWithEvent('Long stop', 5, 'STOPPED').then((stopped) => visitDevice(stopped));
 
       stateAt(0.5).should('equal', 'Stopped');
+    });
+  });
+  describe('adapting to the tile size', () => {
+    // Tiles grow with the dashboard's width: at the default 1920 px viewport a 2×2 tile is 276×160 px,
+    // on a 1440 px laptop screen 172×88 px.
+    beforeEach(() => cy.viewport(1440, 900));
+
+    const CURSOR_HINT = `${WIDGET} ${cy_('--cursor')}`;
+
+    function visitSized(width: number, height: number) {
+      createDashboard(device, { ...BASE_CONFIG, device: { id: device.id, name: device.name } }, 'device', {
+        width,
+        height,
+      }).then((dashboard) => visitDashboard(dashboard, `${WIDGET} ${cy_('--chart')} canvas`));
+    }
+
+    // 2×2 and 12×2 are as short as a tile gets, 3×4 is narrow
+    for (const [width, height] of [
+      [2, 2],
+      [12, 2],
+      [3, 4],
+    ]) {
+      it(`fits a ${width}×${height} tile`, () => {
+        visitSized(width, height);
+
+        expectFitsTile(WIDGET);
+      });
+    }
+
+    it('leaves the cursor readout out of a short tile', () => {
+      visitSized(12, 2);
+
+      cy.get(CURSOR_HINT).should('not.be.visible');
+    });
+
+    it('shows the cursor readout in a tall tile', () => {
+      visitSized(12, 6);
+
+      cy.get(CURSOR_HINT).should('be.visible');
     });
   });
 });

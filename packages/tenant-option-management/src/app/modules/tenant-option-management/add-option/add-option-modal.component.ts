@@ -5,7 +5,9 @@ import { Subject } from 'rxjs';
 import { TenantOptionManagementService } from '../tenant-option-management.service';
 import { type TenantOptionRow } from '../tenant-option-management.model';
 import { CoreModule } from '@c8y/ngx-components';
-import { JsonEditorComponent } from '../editor/jsoneditor.component';
+import { EditorComponent } from '@c8y/ngx-components/editor';
+import { gettext } from '@c8y/ngx-components/gettext';
+import { TranslateService } from '@ngx-translate/core';
 import { type ModalTab } from '~models/modal-tab.model';
 
 type Tab = ModalTab<'text' | 'json'>;
@@ -15,7 +17,7 @@ type Tab = ModalTab<'text' | 'json'>;
   styleUrls: ['./add-option-modal.component.less'],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [CoreModule, JsonEditorComponent],
+  imports: [CoreModule, EditorComponent],
 })
 export class AddOptionModalComponent {
   closeSubject: Subject<TenantOptionRow | undefined> = new Subject();
@@ -43,10 +45,11 @@ export class AddOptionModalComponent {
 
   currentTab: Tab['id'] = this.tabs.find((t) => t.active)?.id ?? this.tabs[0].id;
 
-  jsonEditorData: object = {};
+  /** The text of the JSON editor; `option.value` takes it over while it is valid JSON. */
+  jsonText = '';
   jsonErrorMessage?: string;
   isEditing = false;
-  ids: string[];
+  ids: string[] = [];
   showConflictError = false;
 
   isLoading = false;
@@ -54,6 +57,15 @@ export class AddOptionModalComponent {
 
   private modal = inject(BsModalRef);
   private optionsService = inject(TenantOptionManagementService);
+  private translateService = inject(TranslateService);
+
+  /** Monaco options of the Web SDK editor (`c8y-editor`). */
+  readonly editorOptions: EditorComponent['editorOptions'] = {
+    language: 'json',
+    minimap: { enabled: false },
+    scrollBeyondLastLine: false,
+    ariaLabel: this.translateService.instant(gettext('Value (JSON)')) as string,
+  };
 
   setOption(row: TenantOptionRow) {
     this.isEditing = true;
@@ -68,7 +80,7 @@ export class AddOptionModalComponent {
         throw new Error('Not valid JSON!');
       }
 
-      this.jsonEditorData = JSON.parse(value) as object;
+      this.jsonText = JSON.stringify(JSON.parse(value), null, 2);
     } catch {
       tabId = 'text';
     }
@@ -85,18 +97,20 @@ export class AddOptionModalComponent {
     });
     this.currentTab = tabId;
     this.option.value = '';
+    this.jsonText = '';
 
     this.jsonErrorMessage = undefined;
   }
 
   onJSONChange(text: string) {
+    this.jsonText = text;
+
     try {
       JSON.parse(text);
       this.option.value = text;
       this.jsonErrorMessage = '';
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    } catch (e) {
-      this.jsonErrorMessage = 'No valid JSON!';
+    } catch {
+      this.jsonErrorMessage = this.translateService.instant(gettext('No valid JSON!')) as string;
     }
   }
 

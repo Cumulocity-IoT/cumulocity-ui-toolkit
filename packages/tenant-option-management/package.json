@@ -5,7 +5,6 @@
   "author": "Hendrik Näther",
   "homepage": "https://github.com/Cumulocity-IoT/cumulocity-ui-toolkit/tree/main/packages/tenant-option-management",
   "dependencies": {
-    "jsoneditor": "^9.10.5",
     "shared": "workspace:*"
   }
 }

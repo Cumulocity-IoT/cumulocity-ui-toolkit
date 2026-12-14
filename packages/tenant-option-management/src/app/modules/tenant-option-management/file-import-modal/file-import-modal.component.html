@@ -6,7 +6,13 @@
     </h3>
   </ng-container>
   <div class="modal-body">
-    <input class="m-16" type="file" data-cy="file-import--file" (change)="onFileSelected($event)" accept="application/json" />
+    <c8y-drop-area
+      class="drop-area-sm d-block m-16"
+      data-cy="file-import--file"
+      [accept]="'.json'"
+      [maxAllowedFiles]="1"
+      (dropped)="onFilesDropped($event)"
+    ></c8y-drop-area>
     @if (rows.length > 0) {
       <c8y-data-grid [title]="'Tenant Options' | translate" [columns]="columns" [rows]="rows" [pagination]="pagination"
         [actionControls]="[]" [displayOptions]="displayOptions" [selectable]="selectable"
@@ -20,7 +26,7 @@
       {{ 'Cancel' | translate }}
     </button>
     <button title="{{ 'Import' | translate }}" class="btn btn-primary" type="button" (click)="import()" data-cy="file-import--import"
-      [class.btn-pending]="isLoading" [disabled]="isLoading">
+      [class.btn-pending]="isLoading" [disabled]="isLoading || !rows.length">
       {{ 'Import' | translate }}
     </button>
   </div>

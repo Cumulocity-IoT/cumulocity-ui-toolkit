@@ -316,10 +316,7 @@ export class LayeredMapWidgetConfig implements OnInit, DynamicComponent, OnBefor
       return;
     }
 
-    if (!this.config.tracks) {
-      this.config.tracks = [];
-    }
-    this.config.tracks.push(track);
+    this.config.tracks = [...(this.config.tracks ?? []), track];
   }
 
   private async loadCustomLayers(): Promise<void> {

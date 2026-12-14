@@ -218,7 +218,7 @@
 // is safe because the box gets its size from the flex layout, not from the gauge.
 .kpi-trend__gauge-box {
   flex: 1 1 0;
-  min-height: 112px;
+  min-height: 48px;
   align-self: stretch;
   container-type: size;
   display: flex;
@@ -229,7 +229,7 @@
 // Width and height override the component's `size` input (an inline custom property), which only
 // takes fixed pixels.
 .kpi-trend__gauge-box > ps-kpi-trend-gauge-arc {
-  --kt-gauge-size: max(96px, min(70cqw, 100cqh));
+  --kt-gauge-size: max(40px, min(70cqw, 100cqh));
 
   width: var(--kt-gauge-size);
   height: var(--kt-gauge-size);
@@ -243,6 +243,8 @@
 
 .kpi-trend__gauge-box .kt-gauge-arc__sub {
   font-size: max(9.5px, calc(var(--kt-gauge-size) * 9.5 / 140));
+  // one line: wrapped, unit and maximum spill out of a small ring
+  white-space: nowrap;
 }
 
 // Bare value (no max): auto margins centre it in the space the rows leave.
@@ -487,3 +489,109 @@
   border-top: 1px solid var(--kt-border);
   flex-shrink: 0;
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Size adaptation
+// ═══════════════════════════════════════════════════════════════════════════
+// The widget's own box is the query container, so the layouts follow the tile, not the viewport.
+// Size containment is safe: `.kpi-trend` takes its size from the card's flex column.
+.kpi-trend {
+  container: kpi-trend / size;
+}
+
+// A short tile (two dashboard rows): side by side instead of stacked, so nothing scrolls.
+@container kpi-trend (max-height: 150px) {
+  // Radial: the gauge, as high as the tile, beside header, meta row and sparkline.
+  .kpi-trend__radial {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    gap: 4px 12px;
+    align-items: center;
+    padding: 8px 12px;
+  }
+
+  .kpi-trend__radial > .kpi-trend__gauge-box,
+  .kpi-trend__radial > .kpi-trend__bare-value {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    margin-block: 0;
+  }
+
+  .kpi-trend__radial > .kpi-trend__gauge-box {
+    width: calc(100cqh - 16px);
+    height: calc(100cqh - 16px);
+    min-height: 0;
+  }
+
+  // the gauge fills its square box here instead of 70 % of its width
+  .kpi-trend__radial > .kpi-trend__gauge-box > ps-kpi-trend-gauge-arc {
+    --kt-gauge-size: min(100cqw, 100cqh);
+  }
+
+  .kpi-trend__radial > .kpi-trend__header { grid-area: 1 / 2; }
+  .kpi-trend__radial > .kpi-trend__meta { grid-area: 2 / 2; }
+
+  .kpi-trend__radial > .kpi-trend__spark-strip {
+    grid-area: 3 / 2;
+    align-self: stretch;
+    min-height: 0;
+  }
+
+  // Compact: header and value, then the sparkline in the free width, then source and trend.
+  .kpi-trend__compact {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+  }
+
+  .kpi-trend__compact-top {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .kpi-trend__compact-spark {
+    align-self: stretch;
+    min-width: 0;
+  }
+
+  .kpi-trend__compact-ft {
+    flex-direction: column;
+    align-items: flex-end;
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
+// A stacked tile of three or four rows: the gauge needs the height more than the sparkline does;
+// the meta row keeps the trend in numbers.
+@container kpi-trend (min-height: 151px) and (max-height: 220px) {
+  .kpi-trend__radial > .kpi-trend__spark-strip {
+    display: none;
+  }
+}
+
+// A short and narrow tile (2×2): only the value. The gauge carries value and unit, the card's title
+// names the widget, and the widget's aria-label keeps the rest for screen readers.
+@container kpi-trend (max-height: 150px) and (max-width: 320px) {
+  .kpi-trend__radial {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  .kpi-trend__radial > :not(.kpi-trend__gauge-box, .kpi-trend__bare-value),
+  .kpi-trend__compact-spark,
+  .kpi-trend__compact-ft,
+  .kpi-trend__compact-ring {
+    display: none;
+  }
+}
+
+// A narrow tile: the value needs the width, the ring repeats it as a share of the maximum.
+@container kpi-trend (max-width: 240px) {
+  .kpi-trend__compact-ring {
+    display: none;
+  }
+}
+

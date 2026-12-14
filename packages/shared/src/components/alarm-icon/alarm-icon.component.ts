@@ -7,7 +7,7 @@ import { TooltipModule } from 'ngx-bootstrap/tooltip';
   selector: 'c8y-alarm-icon',
   templateUrl: './alarm-icon.component.html',
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CoreModule, TooltipModule],
 })
 export class AlarmIconComponent {

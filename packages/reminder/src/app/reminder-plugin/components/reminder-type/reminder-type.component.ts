@@ -8,7 +8,7 @@ import { ReminderService } from '../../services/reminder.service';
   templateUrl: './reminder-type.component.html',
   styleUrl: './reminder-type.component.less',
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CoreModule],
 })
 export class ReminderTypeComponent {

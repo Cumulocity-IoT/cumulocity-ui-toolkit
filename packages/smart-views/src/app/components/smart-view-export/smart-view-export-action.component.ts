@@ -27,7 +27,7 @@ import { SmartViewExportModalComponent } from './smart-view-export-modal.compone
       {{ label }}
     </button>
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CoreModule],
 })
 export class SmartViewExportActionComponent {

@@ -671,7 +671,10 @@
             ],
             "tsConfig": "packages/tenant-option-management/tsconfig.spec.json",
             "inlineStyleLanguage": "less",
-            "karmaConfig": "karma.conf.js"
+            "karmaConfig": "karma.conf.js",
+            "loader": {
+              ".ttf": "file"
+            }
           }
         }
       }

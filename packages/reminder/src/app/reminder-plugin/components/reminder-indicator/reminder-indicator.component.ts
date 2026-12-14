@@ -17,7 +17,7 @@ const INDICATOR_STATUS_CLASS = {
   templateUrl: './reminder-indicator.component.html',
   styleUrls: ['./reminder-indicator.component.less'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CoreModule, TooltipModule],
 })
 export class ReminderIndicatorComponent {

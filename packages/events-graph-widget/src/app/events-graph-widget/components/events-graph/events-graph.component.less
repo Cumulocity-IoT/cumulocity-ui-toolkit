@@ -4,6 +4,8 @@
   max-height: 100%;
   display: flex;
   flex-direction: column;
+  // the query container of the rule below; it takes its size from the card, not from its content
+  container: egw / size;
 }
 
 .demo-chart {
@@ -26,3 +28,15 @@
   margin: 0 4px;
   border-radius: 50%;
 }
+
+// A short tile: the chart gets the height. The tooltip still shows the state under the cursor.
+@container egw (max-height: 200px) {
+  .egw-cursor {
+    display: none;
+  }
+
+  .demo-chart {
+    padding-bottom: 0;
+  }
+}
+

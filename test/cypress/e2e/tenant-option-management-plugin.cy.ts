@@ -1,4 +1,6 @@
 /// <reference types="cypress" />
+import { selectors } from '../selectors';
+import { checkA11y } from '../support/a11y';
 
 /**
  * Tenant Option Management e2e — runs against the tenant mock (windy-dev world)
@@ -18,15 +20,20 @@
 
 const ROUTE = 'tenant-option-management';
 const GRID = 'c8y-data-grid[data-cy="tenant-option-management--grid"]';
-const ROW = '[data-cy="c8y-data-grid--row-in-data-grid"]';
-const KEY_CELL = 'td[data-cy="data-grid--Key"]';
-const CONTENT_CELL = 'td[data-cy="data-grid--Content"]';
+const ROW = selectors.dataGrid.rowInDataGrid;
+const KEY_CELL = `td${selectors.dataGrid.header('Key')}`;
+const CONTENT_CELL = `td${selectors.dataGrid.header('Content')}`;
 const MODAL = '.modal-content';
-const ALERT_DANGER = 'c8y-alert-outlet .alert-danger';
-const ALERT_SUCCESS = 'c8y-alert-outlet .alert-success';
-const CONFIRM_OK = '[data-cy="c8y-confirm-modal--ok"]';
-const CONFIRM_CANCEL = '[data-cy="c8y-confirm-modal--cancel"]';
-const CHECKBOX = '[data-cy="c8y-data-grid--checkbox"]';
+/** The import modal's drop area (`c8y-drop-area`): its hidden file input, and its hint with message and errors. */
+const IMPORT_FILE = '[data-cy="file-import--file"] input[type="file"]';
+const IMPORT_HINT = `[data-cy="file-import--file"] ${selectors.dropArea.hintPlaceholder}`;
+/** The Web SDK's Monaco editor (`c8y-editor`) of the JSON tab. */
+const JSON_EDITOR = '[data-cy="add-option--json"] .monaco-editor';
+const ALERT_DANGER = `c8y-alert-outlet ${selectors.alertOutlet.message}.alert-danger`;
+const ALERT_SUCCESS = `c8y-alert-outlet ${selectors.alertOutlet.message}.alert-success`;
+const CONFIRM_OK = selectors.confirmModal.ok;
+const CONFIRM_CANCEL = selectors.confirmModal.cancel;
+const CHECKBOX = selectors.dataGrid.checkbox;
 
 let seq = 0;
 /** Unique per test so writes to the shared in-memory mock never collide. */
@@ -71,6 +78,14 @@ function createViaModal(category: string, key: string, value: string) {
   cy.get('[data-cy="add-option--key"]').type(key);
   cy.get('[data-cy="add-option--value"]').type(value);
   cy.get('[data-cy="add-option--save"]').click();
+}
+
+/** Sets the text of the Web SDK editor (`c8y-editor`) that was created last. */
+function setEditorValue(text: string) {
+  // Not via `.its()`: Cypress inspects the yielded editor for its log, which Monaco does not survive.
+  cy.window().then((win) => {
+    (win as unknown as { monacoEditor: { setValue(value: string): void } }).monacoEditor.setValue(text);
+  });
 }
 
 describe('Tenant Option Management', () => {
@@ -126,6 +141,34 @@ describe('Tenant Option Management', () => {
     cy.get('[data-cy="tenant-option-management--export"]').should('not.be.disabled');
   });
 
+  it('creates a JSON tenant option in the Web SDK editor', () => {
+    const key = uniqueKey('json');
+    cy.intercept('POST', '**/tenant/options').as('createOption');
+    visitPlugin();
+
+    cy.get('[data-cy="tenant-option-management--create"]').click();
+    cy.get('[data-cy="add-option--category"]').type(CATEGORY);
+    cy.get('[data-cy="add-option--key"]').type(key);
+    cy.get('[data-cy="add-option--tab-json"]').click();
+    cy.get(JSON_EDITOR).should('be.visible');
+    // The green outline of `btn-default` is the platform's button style (3.58:1), not the plugin's.
+    checkA11y(MODAL, [{ rule: 'color-contrast', selector: '[data-cy="add-option--cancel"]' }]);
+
+    // Monaco takes input through the browser's EditContext, which Cypress' synthetic key events
+    // do not reach. The Web SDK's `c8y-editor` exposes its Monaco instance as `window.monacoEditor`;
+    // `setValue` changes the model as typing does, and the component reports the change.
+    setEditorValue('{"a":');
+    cy.get('[data-cy="add-option--json-error"]').should('contain', 'No valid JSON!');
+    cy.get('[data-cy="add-option--save"]').should('be.disabled');
+
+    setEditorValue('{"a":1}');
+    cy.get('[data-cy="add-option--json-error"]').should('not.exist');
+    cy.get('[data-cy="add-option--save"]').click();
+    cy.wait('@createOption')
+      .its('request.body')
+      .should('deep.include', { category: CATEGORY, key, value: '{"a":1}' });
+  });
+
   it('opens JSON values in the JSON editor tab when editing', () => {
     const key = uniqueKey('json');
     createTenantOption(CATEGORY, key, '{"a":1}');
@@ -139,9 +182,13 @@ describe('Tenant Option Management', () => {
     cy.get('[data-cy="import-option--import"]').click();
     cy.get(MODAL).should('not.exist');
 
-    rowByKey(key).find('[data-cy="c8y-data-grid--edit-button-in-row"]').first().click({ force: true });
+    rowByKey(key).find(selectors.dataGrid.editButtonInRow).first().click({ force: true });
     cy.get('[data-cy="add-option--tab-json"]').parent('li').should('have.class', 'active');
-    cy.get(`${MODAL} mapping-json-editor`).should('be.visible');
+    // the Web SDK editor (Monaco) shows the value formatted
+    // Monaco renders spaces as non-breaking spaces
+    cy.get(`${JSON_EDITOR} .view-lines`)
+      .invoke('text')
+      .should((text) => expect(text.replace(/\u00a0/g, ' ')).to.contain('"a": 1'));
     cy.get('[data-cy="add-option--value"]').should('not.exist');
     // switching tabs resets the value, so Save gets disabled until a value is entered
     cy.get('[data-cy="add-option--tab-text"]').click();
@@ -192,7 +239,7 @@ describe('Tenant Option Management', () => {
     createViaModal(CATEGORY, key, 'before');
     cy.wait('@createOption');
 
-    rowByKey(key).find('[data-cy="c8y-data-grid--edit-button-in-row"]').first().click({ force: true });
+    rowByKey(key).find(selectors.dataGrid.editButtonInRow).first().click({ force: true });
     cy.get(MODAL).should('contain', 'Update Tenant Option');
     cy.get('[data-cy="add-option--category"]').should('be.disabled').and('have.value', CATEGORY);
     cy.get('[data-cy="add-option--key"]').should('be.disabled').and('have.value', key);
@@ -214,12 +261,12 @@ describe('Tenant Option Management', () => {
     createViaModal(CATEGORY, key, 'to-delete');
     cy.wait('@createOption');
 
-    rowByKey(key).find('[data-cy="c8y-data-grid--remove-button-in-row"]').first().click({ force: true });
+    rowByKey(key).find(selectors.dataGrid.removeButtonInRow).first().click({ force: true });
     cy.get(CONFIRM_CANCEL).filter(':visible').last().click();
     rowByKey(key).should('exist');
 
     interceptConfigUpdate();
-    rowByKey(key).find('[data-cy="c8y-data-grid--remove-button-in-row"]').first().click({ force: true });
+    rowByKey(key).find(selectors.dataGrid.removeButtonInRow).first().click({ force: true });
     cy.get(CONFIRM_OK).filter(':visible').last().click();
 
     cy.wait('@deleteOption');
@@ -241,7 +288,7 @@ describe('Tenant Option Management', () => {
       statusCode: 500,
       body: { error: 'boom' },
     }).as('deleteFail');
-    rowByKey(key).find('[data-cy="c8y-data-grid--remove-button-in-row"]').first().click({ force: true });
+    rowByKey(key).find(selectors.dataGrid.removeButtonInRow).first().click({ force: true });
     cy.get(CONFIRM_OK).filter(':visible').last().click();
     cy.wait('@deleteFail');
 
@@ -407,7 +454,7 @@ describe('Tenant Option Management', () => {
     visitPlugin();
 
     cy.get('[data-cy="tenant-option-management--import"]').click();
-    cy.get('[data-cy="file-import--file"]').selectFile(
+    cy.get(IMPORT_FILE).selectFile(
       {
         contents: Cypress.Buffer.from(
           JSON.stringify([
@@ -455,7 +502,7 @@ describe('Tenant Option Management', () => {
     visitPlugin();
 
     cy.get('[data-cy="tenant-option-management--import"]').click();
-    cy.get('[data-cy="file-import--file"]').selectFile(
+    cy.get(IMPORT_FILE).selectFile(
       {
         contents: Cypress.Buffer.from(
           JSON.stringify([
@@ -485,23 +532,45 @@ describe('Tenant Option Management', () => {
     rowByKey(okKey).find(CONTENT_CELL).should('contain', 'b');
   });
 
+  it('import modal passes the WCAG 2.1 AA scan', () => {
+    visitPlugin();
+    cy.get('[data-cy="tenant-option-management--import"]').click();
+    cy.get(IMPORT_HINT).should('contain', 'Drop file here');
+
+    checkA11y(MODAL);
+  });
+
   it('rejects invalid import files and empty selections', () => {
     visitPlugin();
     cy.get('[data-cy="tenant-option-management--import"]').click();
+    // nothing to import before a file is chosen
+    cy.get('[data-cy="file-import--import"]').should('be.disabled');
 
-    cy.get('[data-cy="file-import--file"]').selectFile(
+    cy.get(IMPORT_FILE).selectFile(
+      { contents: Cypress.Buffer.from('hello'), fileName: 'x.txt', mimeType: 'text/plain' },
+      { force: true }
+    );
+    // The drop area accepts only .json files and says so itself (only while it holds no file).
+    cy.get(IMPORT_HINT).should('contain', 'The selected file is not supported.');
+
+    cy.get(IMPORT_FILE).selectFile(
       { contents: Cypress.Buffer.from('{"not":"an array"}'), fileName: 'x.json', mimeType: 'application/json' },
       { force: true }
     );
     cy.get(ALERT_DANGER).should('contain', 'Invalid file content. Please select a valid JSON file.');
+    cy.get('[data-cy="file-import--import"]').should('be.disabled');
 
-    cy.get('[data-cy="file-import--file"]').selectFile(
-      { contents: Cypress.Buffer.from('hello'), fileName: 'x.txt', mimeType: 'text/plain' },
+    // a valid file enables Import; importing still needs a selected option
+    cy.get(IMPORT_FILE).selectFile(
+      {
+        contents: Cypress.Buffer.from(JSON.stringify([{ category: CATEGORY, key: uniqueKey(), value: 'v' }])),
+        fileName: 'options.json',
+        mimeType: 'application/json',
+      },
       { force: true }
     );
-    cy.get(ALERT_DANGER).should('contain', 'Invalid file type. Please select a JSON file.');
-
-    cy.get('[data-cy="file-import--import"]').click();
+    cy.get(`${MODAL} ${ROW}`).should('have.length', 1);
+    cy.get('[data-cy="file-import--import"]').should('not.be.disabled').click();
     cy.get(ALERT_DANGER).should('contain', 'Please select at least one item to import.');
     cy.get('[data-cy="file-import--cancel"]').click();
     cy.get(MODAL).should('not.exist');
