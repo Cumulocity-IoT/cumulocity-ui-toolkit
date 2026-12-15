@@ -22,6 +22,7 @@ The plugins currently in the workspace:
 | `layered-map-widget` | Map with position markers for `c8y_Position` devices, across multiple query-defined layers. |
 | `navigation-and-search` | Asset tree navigator drawer and global asset search palette. |
 | `operations-widget` | Send predefined or custom operations from configurable buttons in the Cockpit. |
+| `query-grid-widget` | Devices and assets from an inventory query, with badges, progress bars and other cell types, server-side filters, and an API for own cell and filter types. |
 | `release-notes` | Create release notes that other users can view in the shell. |
 | `reminder` | Manually created reminders (Cumulocity events) attached to groups or devices, surfaced in their own drawer. |
 | `smart-views` | Query-driven asset views with a configuration page and CSV export. |
@@ -65,6 +66,7 @@ cumulocity-ui-toolkit/
 │   ├── layered-map-widget/
 │   ├── navigation-and-search/
 │   ├── operations-widget/
+│   ├── query-grid-widget/
 │   ├── release-notes/
 │   ├── reminder/
 │   ├── smart-views/
@@ -119,6 +121,7 @@ All plugins are registered as Angular projects in the single root `angular.json`
 | `plugin.layered-map-widget`        | `packages/layered-map-widget`        | `cumulocity-layered-map-widget`              |
 | `plugin.navigation-and-search`     | `packages/navigation-and-search`     | `cumulocity-navigation-and-search-plugin`    |
 | `plugin.operations-widget`         | `packages/operations-widget`         | `cumulocity-operations-widget-plugin`        |
+| `plugin.query-grid-widget`         | `packages/query-grid-widget`         | `cumulocity-query-grid-widget-plugin`        |
 | `plugin.release-notes`             | `packages/release-notes`             | `cumulocity-release-notes-plugin`            |
 | `plugin.reminder`                  | `packages/reminder`                  | `cumulocity-reminder-plugin`                 |
 | `plugin.smart-views`               | `packages/smart-views`               | `cumulocity-smart-views-plugin`              |

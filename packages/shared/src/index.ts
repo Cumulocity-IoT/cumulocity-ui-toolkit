@@ -13,6 +13,8 @@ export type * from './components/query-display/reverse-queries-util.model';
 // Query forms and helpers
 export * from './components/_formly-fields/query-forms/formly-query-blocks';
 export * from './components/_formly-fields/query-forms/query-forms-tab.component';
+export * from './components/_formly-fields/query-forms/query-builder-form.component';
+export * from './components/_formly-fields/query-forms/query-builder.model';
 
 // Helpers
 // NOTE: `helpers/auto-mock.helper` is intentionally NOT exported — it depends on
@@ -44,6 +46,7 @@ export * from './services/csv-export.service';
 export * from './services/active-tab.service';
 export * from './services/application-availability.service';
 export * from './services/data-grid-patch.service';
+export * from './services/inventory-grid-datasource.service';
 export * from './services/dtm.service';
 export * from './services/grid-column-width.service';
 export * from './services/dom.service';

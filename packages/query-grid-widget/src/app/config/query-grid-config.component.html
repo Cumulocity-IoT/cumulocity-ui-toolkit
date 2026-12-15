@@ -1,0 +1,265 @@
+<div class="ps-query-grid-config" data-cy="query-grid-config">
+  <fieldset class="m-b-24">
+    <legend class="legend form-block">{{ 'Rows' | translate }}</legend>
+    <p class="text-muted m-b-8">
+      {{ 'An inventory query selects the rows. Column filters narrow it down, never widen it.' | translate }}
+    </p>
+    <ps-query-builder-form
+      [filter]="baseFilter"
+      (filterChange)="onBaseFilterChange($event)"
+      data-cy="query-grid-config--base-query"
+    ></ps-query-builder-form>
+
+    <div class="ps-query-grid-config__row m-t-16">
+      <div class="form-group">
+        <label for="ps-query-grid-scope">{{ 'With an asset selected for the widget, list' | translate }}</label>
+        <div class="c8y-select-wrapper">
+          <select id="ps-query-grid-scope" class="form-control" [(ngModel)]="config.assetScope">
+            @for (option of scopeOptions; track option.value) {
+              <option [value]="option.value">{{ option.label | translate }}</option>
+            }
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="ps-query-grid-page-size">{{ 'Rows per page' | translate }}</label>
+        <div class="c8y-select-wrapper">
+          <select id="ps-query-grid-page-size" class="form-control" [(ngModel)]="config.pageSize">
+            @for (size of pageSizes; track size) {
+              <option [ngValue]="size">{{ size }}</option>
+            }
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="ps-query-grid-refresh">{{ 'Reload every (seconds, 0 = off)' | translate }}</label>
+        <input
+          id="ps-query-grid-refresh"
+          class="form-control"
+          type="number"
+          min="0"
+          max="3600"
+          [(ngModel)]="config.refreshInterval"
+        />
+      </div>
+    </div>
+    <label class="c8y-checkbox">
+      <input type="checkbox" [(ngModel)]="config.showSearch" />
+      <span></span>
+      <span>{{ 'Show a search field (searches the columns marked "Searchable")' | translate }}</span>
+    </label>
+  </fieldset>
+
+  <fieldset>
+    <legend class="legend form-block">{{ 'Columns' | translate }}</legend>
+
+    <ol class="list-unstyled m-b-8" data-cy="query-grid-config--columns">
+      @for (column of config.columns; track column.id; let i = $index; let first = $first; let last = $last) {
+        <li class="ps-query-grid-config__column card m-b-8" [attr.data-cy]="'query-grid-config--column-' + column.id">
+          <div class="ps-query-grid-config__column-head">
+            <button
+              type="button"
+              class="btn btn-clean ps-query-grid-config__toggle"
+              [attr.aria-expanded]="expanded === column.id"
+              [attr.aria-controls]="'ps-query-grid-column-' + column.id"
+              (click)="toggle(column)"
+            >
+              <i [c8yIcon]="expanded === column.id ? 'chevron-down' : 'chevron-right'" aria-hidden="true"></i>
+              <span class="text-bold">{{ column.header || ('Untitled column' | translate) }}</span>
+              <span class="text-muted">
+                {{ pathText(column) || ('no property' | translate) }} ·
+                {{ (columnType(column)?.label ?? column.type) | translate }}
+                @if (column.filter) {
+                  · {{ (filterType(column)?.label ?? column.filter.type) | translate }}
+                }
+              </span>
+            </button>
+            <div class="ps-query-grid-config__column-actions">
+              <button
+                type="button"
+                class="btn btn-dot btn-dot--default"
+                [disabled]="first"
+                [attr.aria-label]="'Move up' | translate"
+                [title]="'Move up' | translate"
+                (click)="moveColumn(i, -1)"
+              >
+                <i c8yIcon="long-arrow-up" aria-hidden="true"></i>
+              </button>
+              <button
+                type="button"
+                class="btn btn-dot btn-dot--default"
+                [disabled]="last"
+                [attr.aria-label]="'Move down' | translate"
+                [title]="'Move down' | translate"
+                (click)="moveColumn(i, 1)"
+              >
+                <i c8yIcon="long-arrow-down" aria-hidden="true"></i>
+              </button>
+              <button
+                type="button"
+                class="btn btn-dot btn-dot--danger"
+                [attr.aria-label]="'Remove column' | translate"
+                [title]="'Remove column' | translate"
+                (click)="removeColumn(i)"
+              >
+                <i c8yIcon="minus-circle" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+
+          @if (expanded === column.id) {
+            <div class="card-block p-t-0" [id]="'ps-query-grid-column-' + column.id">
+              <div class="ps-query-grid-config__row">
+                <div class="form-group">
+                  <label [for]="'ps-qg-header-' + column.id">{{ 'Header' | translate }}</label>
+                  <input
+                    class="form-control"
+                    [id]="'ps-qg-header-' + column.id"
+                    [maxlength]="limits.text"
+                    [(ngModel)]="column.header"
+                  />
+                </div>
+                <div class="form-group">
+                  <label [for]="'ps-qg-path-' + column.id">{{ 'Property' | translate }}</label>
+                  <input
+                    class="form-control"
+                    [id]="'ps-qg-path-' + column.id"
+                    placeholder="c8y_Hardware.model"
+                    [attr.aria-describedby]="'ps-qg-path-help-' + column.id"
+                    [ngModel]="pathText(column)"
+                    (ngModelChange)="setPathText(column, $event)"
+                  />
+                  <p class="help-block" [id]="'ps-qg-path-help-' + column.id">
+                    {{ 'Fragment and property names separated by dots.' | translate }}
+                  </p>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label [for]="'ps-qg-type-' + column.id">{{ 'Display as' | translate }}</label>
+                <div class="c8y-select-wrapper">
+                  <select
+                    class="form-control"
+                    [id]="'ps-qg-type-' + column.id"
+                    [ngModel]="column.type"
+                    (ngModelChange)="onTypeChange(column, $event)"
+                  >
+                    @if (!columnType(column)) {
+                      <option [value]="column.type">{{ column.type }} ({{ 'not available' | translate }})</option>
+                    }
+                    @for (type of columnTypeList(); track type.id) {
+                      <option [value]="type.id">{{ type.label | translate }}</option>
+                    }
+                  </select>
+                </div>
+                @if (columnType(column)?.description; as description) {
+                  <p class="help-block">{{ description | translate }}</p>
+                }
+              </div>
+
+              @if (columnSettingsForm(column); as settings) {
+                <div class="ps-query-grid-config__settings">
+                  <formly-form [form]="settings.form" [fields]="settings.fields" [model]="column.config"></formly-form>
+                </div>
+              }
+
+              <div class="ps-query-grid-config__row">
+                <label class="c8y-checkbox">
+                  <input
+                    type="checkbox"
+                    [disabled]="columnType(column)?.sortable === false"
+                    [(ngModel)]="column.sortable"
+                  />
+                  <span></span>
+                  <span>{{ 'Sortable' | translate }}</span>
+                </label>
+                <label class="c8y-checkbox">
+                  <input
+                    type="checkbox"
+                    [disabled]="columnType(column)?.sortable === false"
+                    [(ngModel)]="column.searchable"
+                  />
+                  <span></span>
+                  <span>{{ 'Searchable' | translate }}</span>
+                </label>
+              </div>
+
+              @if (columnType(column)?.filterable !== false) {
+                <div class="form-group m-t-8">
+                  <label [for]="'ps-qg-filter-' + column.id">{{ 'Filter' | translate }}</label>
+                  <div class="c8y-select-wrapper">
+                    <select
+                      class="form-control"
+                      [id]="'ps-qg-filter-' + column.id"
+                      [ngModel]="column.filter?.type ?? ''"
+                      (ngModelChange)="onFilterTypeChange(column, $event)"
+                    >
+                      <option value="">{{ 'No filter' | translate }}</option>
+                      @if (column.filter && !filterType(column)) {
+                        <option [value]="column.filter.type">
+                          {{ column.filter.type }} ({{ 'not available' | translate }})
+                        </option>
+                      }
+                      @for (type of filterTypeList(); track type.id) {
+                        <option [value]="type.id">{{ type.label | translate }}</option>
+                      }
+                    </select>
+                  </div>
+                  @if (filterType(column)?.description; as description) {
+                    <p class="help-block">{{ description | translate }}</p>
+                  }
+                </div>
+
+                @if (column.filter && filterSettingsForm(column); as settings) {
+                  <div class="ps-query-grid-config__settings">
+                    <formly-form
+                      [form]="settings.form"
+                      [fields]="settings.fields"
+                      [model]="column.filter.config"
+                    ></formly-form>
+                  </div>
+                }
+              } @else {
+                <p class="text-muted m-t-8">{{ 'This display type shows values that cannot be filtered.' | translate }}</p>
+              }
+            </div>
+          }
+        </li>
+      }
+    </ol>
+
+    <div class="d-flex gap-8">
+      <button
+        type="button"
+        class="btn btn-default btn-sm"
+        [disabled]="config.columns.length >= limits.columns"
+        (click)="addFromProperties()"
+        data-cy="query-grid-config--add-properties"
+      >
+        <i c8yIcon="plus-circle" aria-hidden="true"></i>
+        {{ 'Add columns from properties' | translate }}
+      </button>
+      <button
+        type="button"
+        class="btn btn-default btn-sm"
+        [disabled]="config.columns.length >= limits.columns"
+        (click)="addColumn()"
+        data-cy="query-grid-config--add-column"
+      >
+        <i c8yIcon="plus" aria-hidden="true"></i>
+        {{ 'Add empty column' | translate }}
+      </button>
+    </div>
+  </fieldset>
+
+  @if (errors().length) {
+    <div class="alert alert-danger m-t-16" role="alert" data-cy="query-grid-config--errors">
+      <p class="m-b-4"><strong>{{ 'The configuration cannot be saved:' | translate }}</strong></p>
+      <ul class="m-b-0">
+        @for (error of errors(); track $index) {
+          <li>{{ error }}</li>
+        }
+      </ul>
+    </div>
+  }
+</div>

@@ -148,6 +148,7 @@ import {
               <select
                 class="form-control input-sm"
                 [(ngModel)]="node.kind"
+                [attr.aria-label]="'Match all or any conditions' | translate"
                 (ngModelChange)="emit()"
               >
                 <option value="and">{{ 'ALL (AND)' | translate }}</option>
@@ -159,6 +160,7 @@ import {
             <div class="c8y-select-wrapper lm-qb-kind">
               <select
                 class="form-control input-sm"
+                [attr.aria-label]="'Condition type' | translate"
                 [ngModel]="node.kind"
                 (ngModelChange)="changeKind(parent, index, $event)"
               >
@@ -185,6 +187,7 @@ import {
                   <select
                     class="form-control input-sm"
                     [(ngModel)]="node.operator"
+                    [attr.aria-label]="'Operator' | translate"
                     (ngModelChange)="emit()"
                   >
                     @for (op of operators; track op.value) {
@@ -196,6 +199,7 @@ import {
                   <select
                     class="form-control input-sm"
                     [(ngModel)]="node.valueType"
+                    [attr.aria-label]="'Value type' | translate"
                     (ngModelChange)="emit()"
                   >
                     <option value="string">{{ 'Text' | translate }}</option>

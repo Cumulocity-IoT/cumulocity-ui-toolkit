@@ -39,6 +39,7 @@ cumulocity-ui-toolkit/
 │   ├── layered-map-widget/
 │   ├── navigation-and-search/ # asset tree explorer drawer + global asset search (⌘K)
 │   ├── operations-widget/
+│   ├── query-grid-widget/    # devices and assets from an inventory query; cell and filter types plugins can add
 │   ├── release-notes/
 │   ├── reminder/
 │   ├── smart-views/

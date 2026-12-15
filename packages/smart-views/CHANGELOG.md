@@ -6,6 +6,10 @@
 
 - Built for Cumulocity Web SDK 1025.15.x / Angular 22: needs a cockpit that shares Angular 22.3.x, such as 1025.15.10 (earlier 1025 cockpits share an older Angular, and one on Angular 22.4 or newer does not match either). Stay on 0.2.0 for 1024 shells.
 
+### Features
+
+- A smart view loads with one request less while no filter or search is active: its data source is now the shared inventory grid data source, which skips the separate total count then.
+
 ## 0.2.0
 
 ### Features

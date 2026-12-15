@@ -30,6 +30,7 @@ test/
 │   ├── events-graph-widget.config.ts
 │   ├── kpi-trend-widget.config.ts
 │   ├── operations-widget.config.ts
+│   ├── query-grid-widget.config.ts
 │   ├── release-notes.config.ts
 │   ├── reminder.config.ts
 │   ├── smart-views.config.ts

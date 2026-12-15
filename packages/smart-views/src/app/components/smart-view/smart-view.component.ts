@@ -17,6 +17,7 @@ import {
   type SmartViewColumn,
   type SmartViewConfiguration,
 } from '../../smart-views.model';
+import { InventoryGridDatasourceService } from '~services/inventory-grid-datasource.service';
 import { SmartViewDatasourceService } from '../../services/smart-view-datasource.service';
 
 @Component({
@@ -26,7 +27,7 @@ import { SmartViewDatasourceService } from '../../services/smart-view-datasource
   styleUrls: ['./smart-view.component.less'],
   imports: [CoreModule, RouterModule],
   changeDetection: ChangeDetectionStrategy.Eager,
-  providers: [SmartViewDatasourceService],
+  providers: [SmartViewDatasourceService, InventoryGridDatasourceService],
 })
 export class SmartViewComponent implements OnInit {
   private readonly activatedRoute = inject(ActivatedRoute);

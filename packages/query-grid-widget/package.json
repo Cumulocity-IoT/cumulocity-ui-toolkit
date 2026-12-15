@@ -1,0 +1,7 @@
+{
+  "name": "cumulocity-query-grid-widget-plugin",
+  "version": "1.0.0",
+  "description": "Lists devices and assets from one server-side inventory query, with configurable cell renderers and column filters that plugins can extend.",
+  "author": "Cumulocity GmbH",
+  "homepage": "https://github.com/Cumulocity-IoT/cumulocity-ui-toolkit/tree/main/packages/query-grid-widget"
+}
