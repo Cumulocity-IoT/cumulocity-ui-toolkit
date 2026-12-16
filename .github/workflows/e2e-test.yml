@@ -14,38 +14,81 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.set-matrix.outputs.matrix }}
+      has-components: ${{ steps.set-matrix.outputs.has-components }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
           fetch-depth: 0  # Needed for git diff
 
+      # Which plugins' e2e suites a change can affect (#151):
+      #   packages/<plugin>/                   that plugin
+      #   packages/shared/                     every plugin (11 of 13 import it)
+      #   test/config/<plugin>.config.ts       that plugin (the file names match packages/)
+      #   test/cypress/e2e/<spec>              the plugins whose config's spec patterns match it, else every plugin
+      #   any other file under test/           every plugin (runner, support, base config, dependencies); not *.md
+      #   .github/workflows/e2e-test.yml       every plugin, so a change to this workflow is tested
       - name: Detect changed packages
         id: set-matrix
         run: |
           git fetch origin main
+          changed=$(git diff --name-only origin/main...HEAD)
+          all=$(for dir in packages/*/; do name=$(basename "$dir"); [ "$name" = shared ] || echo "$name"; done)
+          # The plugins whose config lists a spec pattern that matches the spec (relative to test/).
+          owners() {
+            for config in test/config/*.config.ts; do
+              name=$(basename "$config" .config.ts)
+              [ "$name" = base ] && continue
+              for pattern in $(grep -oE "['\"\`]cypress/e2e/[^'\"\`]+['\"\`]" "$config" | tr -d "'\"\`"); do
+                # shellcheck disable=SC2053 # the pattern is a glob
+                if [[ "$1" == $pattern ]]; then echo "$name"; fi
+              done
+            done
+          }
+          components=""
+          while read -r file; do
+            case "$file" in
+              '') ;;
+              packages/shared/*) picked=$all ;;
+              packages/*/*) picked=$(echo "$file" | cut -d '/' -f2) ;;
+              test/*.md) picked="" ;;
+              test/config/base.config.ts) picked=$all ;;
+              test/config/*.config.ts) picked=$(basename "$file" .config.ts) ;;
+              test/cypress/e2e/*) picked=$(owners "${file#test/}"); [ -n "$picked" ] || picked=$all ;;
+              test/*|.github/workflows/e2e-test.yml) picked=$all ;;
+              *) picked="" ;;
+            esac
+            [ -n "$file" ] && [ -n "$picked" ] && echo "$file → $(echo $picked)"
+            components+="$picked"$'\n'
+          done <<< "$changed"
           # Packages deleted or renamed by the PR have no directory left to test.
-          components=$(git diff --name-only origin/main...HEAD | grep '^packages/' | cut -d '/' -f2 | sort -u | grep -v '^shared$' \
-            | while read -r c; do [ -d "packages/$c" ] && echo "$c"; done || true)
+          components=$(echo "$components" | sort -u | while read -r c; do [ -n "$c" ] && [ -d "packages/$c" ] && echo "$c"; done || true)
           if [ -z "$components" ]; then
-            echo "matrix={\"component\": []}" >> $GITHUB_OUTPUT
+            echo "matrix={\"component\": []}" >> "$GITHUB_OUTPUT"
+            echo "has-components=false" >> "$GITHUB_OUTPUT"
           else
             components_json=$(echo "$components" | jq -R -s -c 'split("\n") | map(select(. != ""))')
-            echo "matrix={\"component\": $components_json}" >> $GITHUB_OUTPUT
+            echo "matrix={\"component\": $components_json}" >> "$GITHUB_OUTPUT"
+            echo "has-components=true" >> "$GITHUB_OUTPUT"
           fi
         shell: bash
 
   test-components:
     needs: detect-changes
     runs-on: ubuntu-latest
-    # windy-dev credentials for pulling the mock's world
-    environment: e2e
-    if: fromJson(needs.detect-changes.outputs.matrix).component != '[]'
+    # windy-dev credentials for pulling the mock's world. The C8Y UI Agent's branches (agent/*) get them
+    # from 'e2e-agent', which requires an approval first (#139); the agent cannot change .github/.
+    environment: ${{ startsWith(github.head_ref || github.ref_name, 'agent/') && 'e2e-agent' || 'e2e' }}
+    # Not fromJson(...).component != '[]': an array never equals a string, so an empty matrix ran and failed the run.
+    if: needs.detect-changes.outputs.has-components == 'true'
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.detect-changes.outputs.matrix) }}
     name: E2E Test ${{ matrix.component }}
     steps:
+      # No Actions caches in this job: it holds the tenant password, and the C8Y UI Agent's job on main can
+      # write cache entries that every branch reads (#145). Dependencies, the Cypress binary and the shell
+      # builds are downloaded on every run.
       - name: Checkout code
         uses: actions/checkout@v4
 
@@ -56,26 +99,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '24'
-          cache: 'pnpm'
           # @cumulocity-iot/ui-sdk (the tenant mock) comes from GitHub Packages
           registry-url: 'https://npm.pkg.github.com'
           scope: '@cumulocity-iot'
-
-      - name: Cache Cumulocity shell builds
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/c8y-ui
-          key: c8y-ui-shells-${{ hashFiles('test/c8y-ui.json', 'package.json') }}
-          restore-keys: |
-            c8y-ui-shells-
-
-      - name: Cache Cypress binary
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/Cypress
-          key: cypress-${{ runner.os }}-${{ hashFiles('test/package.json') }}
-          restore-keys: |
-            cypress-${{ runner.os }}-
 
       - name: Install root dependencies
         run: pnpm install --frozen-lockfile
@@ -90,10 +116,19 @@ jobs:
       - name: Install Cypress binary
         run: pnpm -C test exec cypress install
 
-      - name: Set up go-c8y-cli
-        uses: reubenmiller/setup-go-c8y-cli@9b6147a9f916607a3c1db392eab6e54e3e8c3f01 # v2
-        with:
-          showTenant: 'false'
+      # Not the setup action: it installs the latest release and restores it from an Actions cache.
+      # A release at least 7 days old, checked against its checksum, as the C8Y UI Agent's prepare job does.
+      - name: Install go-c8y-cli
+        env:
+          GO_C8Y_CLI_VERSION: 2.58.1
+          GO_C8Y_CLI_SHA256: 48d57420427789316ea6dcd8541117e8a487e7043f801534f70c97ca36ae5a7f
+        run: |
+          name="c8y_${GO_C8Y_CLI_VERSION}_linux_amd64"
+          curl -fsSL -o "$RUNNER_TEMP/c8y.tar.gz" "https://github.com/reubenmiller/go-c8y-cli/releases/download/v${GO_C8Y_CLI_VERSION}/${name}.tar.gz"
+          echo "$GO_C8Y_CLI_SHA256  $RUNNER_TEMP/c8y.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/c8y"
+          tar -xzf "$RUNNER_TEMP/c8y.tar.gz" -C "$RUNNER_TEMP/c8y" "$name/bin/c8y"
+          echo "$RUNNER_TEMP/c8y/$name/bin" >> "$GITHUB_PATH"
 
       # The world is not committed: pull the current windy-dev data for this run.
       - name: Pull the mock world from windy-dev

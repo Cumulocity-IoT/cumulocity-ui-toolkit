@@ -1,5 +1,75 @@
 # UI Toolkit Changelog
 
+## 2026.12.07 — cross-spawn, websocket-driver and engine.io overrides
+
+**Dependencies**: the dependency audit failed every pull request on four high advisories published on 2026-12-04, hours after the previous override change. `pnpm.overrides` force the first patched releases: `cross-spawn` 6.0.8 and 7.1.1 (GHSA-w3gc-668g-rf8f, command injection on Windows; were 6.0.7 and 7.1.0), `websocket-driver` 0.8.3 (GHSA-mxfr-rg9v-vp3c and GHSA-pgmr-8h6h-x8vv, dev server; was 0.8.2) and `engine.io` 6.6.13 (GHSA-c8pq-854x-25q2, Karma; was 6.6.12). The `cross-spawn` and `websocket-driver` pins stay exact; `AGENTS.md` lists when each goes back to a `^` range. `engine.io` is on `^6.6.13`: that release is the latest and 14 days old.
+
+## 2026.12.04 — C8Y UI Agent 0.12.0
+
+**CI**: the C8Y UI Agent is pinned to v0.12.0 ([c8y-ui-agent#30](https://github.com/Cumulocity-IoT/c8y-ui-agent/pull/30)). The agent knows its deadline, a minute before the job's `timeout-minutes`, and is told to commit and write its result before it. A run that fails says why: the time limit, the budget, or the turn limit. Changes the agent did not commit are kept in the run's artifact as a `wip` commit. Each playbook keeps its own status comment, so a failed `fix` run no longer replaces the `triage` answer, and `agent:done` and `agent:failed` are no longer set together (#130). A run's model spend limit is raised from 10 to 20 US dollars: the default stopped the accessibility run of #157 before its verifier review.
+
+## 2026.12.04 — websocket-driver and DOMPurify overrides
+
+**Dependencies**: the dependency audit failed every pull request on two high advisories published on 2026-12-03. `pnpm.overrides` force the first patched releases: `websocket-driver` 0.8.2 (GHSA-j7r2-xppq-m353, dev server; was 0.8.1) and `dompurify` 3.5.0 (GHSA-hrxw-jjj6-2g2j; was ≥ 3.4.17). DOMPurify comes with the Web SDK (`@c8y/ngx-components`, `@c8y/ng1-modules`) and `monaco-editor`. Both pins are exact for now; `AGENTS.md` lists when each goes back to a `^` range.
+
+## 2026.12.04 — allowances in accessibility scans
+
+**Test infrastructure**: `checkA11y(selector, allow?)` (`test/cypress/support/a11y.ts`) takes an optional list of `{ rule, selector }` allowances: that one rule is not reported for elements matching the selector, for platform findings a plugin must not fix itself (first use: the default link color of the favorites list's Name cell). Each allowance needs a comment at the call site. Existing calls are unchanged (#130).
+
+## 2026.12.04 — e2e for test changes
+
+**CI**: `e2e-test.yml` also runs the e2e suites that a change under `test/` or in `packages/shared` can affect (#151). A plugin's config or spec runs that plugin (specs through the config's spec patterns), `packages/shared` and every other file under `test/` (runner, support files, base config, dependencies) run every plugin, and so does a change to `e2e-test.yml` itself. Before, these pull requests ran no e2e at all. `e2e-test.yml` and `pull-request.yml` no longer end as failed when a pull request changes no plugin: their guard compared an array with a string, which never matched, so the empty matrix job ran.
+
+## 2026.12.04 — navigation-and-search e2e on the mock
+
+**Test infrastructure**: `test/scripts/e2e-mock.mts` starts one `cypress run` per spec file. With Chromium, the Cypress server crashed (`Error: * is not a valid URL`) when the second spec file of a run started. Every file still runs, and the run fails if any file fails. A new shared command, `cy.stubAvailability(deviceId, status, lastMessage)` (`test/cypress/support/commands.ts`), stubs a device's `c8y_Availability` into inventory responses, since the mock, like the platform, drops the fragment from writes. `lastMessage` is a required argument and is never taken from the clock, so tests with frozen dates can set it (#147).
+
+## 2026.12.04 — C8Y UI Agent 0.11.0
+
+**CI**: the C8Y UI Agent is pinned to v0.11.0, and its workflow also runs on pull request reviews and line comments. `@c8y-ui-agent [request]` on the agent's own pull request, in the conversation, a review, or a line comment, starts a rework round: the agent reacts with 👀, reads the reviews and the unresolved threads, adds commits to the branch, answers in the threads, and posts its status on the pull request ([c8y-ui-agent#28](https://github.com/Cumulocity-IoT/c8y-ui-agent/pull/28)). Before, a command on a pull request started nothing and said nothing (#150).
+
+## 2026.12.04 — C8Y UI Agent 0.10.0
+
+**CI**: the C8Y UI Agent is pinned to v0.10.0. In `fix` runs, code comments and commit messages state only confirmed causes; the agent follows the `AGENTS.md` on the path of each changed file, such as `test/AGENTS.md`; and its pull requests name the CI job that runs the change, or none, and list setup changes that change what a test covers ([c8y-ui-agent#23](https://github.com/Cumulocity-IoT/c8y-ui-agent/issues/23)).
+
+## 2026.12.03 — one pnpm version
+
+**Test infrastructure**: `test/package.json` pins `pnpm@10.6.0`, like the root, instead of `pnpm@11.0.9`. pnpm started by corepack inside `test/` stopped on the mismatch, so the C8Y UI Agent's e2e `check` could not run in this repository (#147). CI already used 10.6.0.
+
+## 2026.12.03 — C8Y UI Agent 0.9.2
+
+**CI**: the C8Y UI Agent is pinned to v0.9.2, and the caller passes the names of the world's credentials (`C8Y_UI_AGENT_HOST`, `_TENANT`, `_USER`, `_PASSWORD`, `_TOKEN`). In v0.9.1 the prepare job could not read the secrets of the environment `c8y-ui-agent-world`, so every run stopped before the agent started ([c8y-ui-agent#21](https://github.com/Cumulocity-IoT/c8y-ui-agent/issues/21)). The values still come from the environment only; the repository has no secrets of these names.
+
+## 2026.12.03 — C8Y UI Agent
+
+**CI**: the [C8Y UI Agent](https://github.com/Cumulocity-IoT/c8y-ui-agent) GitHub App runs on this repository (`.github/workflows/c8y-ui-agent.yml`, pinned to v0.9.1). The label `agent:<playbook>` (e.g. `agent:fix`), a comment `@c8y-ui-agent <playbook>`, or a manual run starts it on an issue. `.c8y-agent/config.yml` has it pull the e2e world with the credentials of the environment `c8y-ui-agent-world` (#145).
+
+**Security**: the e2e jobs of `e2e-test.yml` and `shell-compat.yml` no longer restore Actions caches (pnpm store, Cypress binary, shell builds). They hold the tenant password, and the agent's job on `main` can write cache entries that every branch reads. go-c8y-cli is installed from a pinned release checked against its checksum, instead of the latest release from a cache. The e2e jobs take longer, since they download everything on each run.
+
+## 2026.12.03 — approval for agent e2e runs
+
+**CI**: e2e jobs on the C8Y UI Agent's branches (`agent/*`) take the tenant credentials from the environment `e2e-agent`, which requires an approval, instead of `e2e`. The agent may change specs and `package.json` scripts, so its e2e runs no longer get the password before someone has looked at the change (#139). Other branches are unchanged.
+
+## 2026.12.03 — code owners
+
+**Process**: `.github/CODEOWNERS` names an owner per plugin (its package, e2e config and specs), with the UI Guild as the catch-all for `shared`, `smart-views`, `events-graph-widget` and everything outside the packages. GitHub requests the owners' review on every pull request that changes their files (#138).
+
+## 2026.12.02 — agentic issue loop removed
+
+**CI**: the agentic issue loop (`.github/workflows/agentic-issue-loop.yml`, `.github/agents/issue-loop.yaml`) is removed. The [C8Y UI Agent](https://github.com/Cumulocity-IoT/c8y-ui-agent) GitHub App replaces it; both start on the label `agent:fix`, so keeping the loop would start two agents on one issue. The loop's secrets `AGENT_GITHUB_PAT` and `C8Y_KNOWLEDGE_NPM_TOKEN` are no longer used.
+
+## 2026.12.02 — security overrides
+
+**Dependencies**: the dependency audit failed every PR on 3 critical and 30 high advisories published since 2026-11-12, all in build, dev-server and test tooling (none is bundled into a plugin). `pnpm.overrides` force the first patched releases: `cross-spawn` 6.0.7 / 7.1.0, `engine.io` 6.6.12, `http-proxy-middleware` ≥ 2.0.12 / ≥ 3.0.11, `tar` 8.0.2 (a major bump under `node-gyp` and `pacote`; tar 7 has no fix), `websocket-driver` 0.8.1 and `ws` 8.23.0. Releases younger than two weeks are pinned exactly; `AGENTS.md` lists when each goes back to a `^` range.
+
+## 2026.11.30 — ui-sdk 5.0.1, accessibility scans
+
+**Test infrastructure**: `@cumulocity-iot/ui-sdk` 2.3.3 → 5.0.1 (root and `test/`). The majors in between change the mock's engine (fake-c8y: writes are validated, world ids must be numeric) and add Playwright and license tooling the toolkit does not use. The windy-dev world passes `c8y-ui world check`, and the SDK APIs the toolkit uses are unchanged.
+
+**Accessibility**: e2e specs can scan a plugin's components with axe-core against WCAG 2.1 AA (`cypress-axe`, `axe-core`; helper `checkA11y` in `test/cypress/support/a11y.ts`), following the ui-sdk's new `checking-accessibility` skill. The KPI trend widget is the first plugin with these scans. ESLint lints templates again, `.html` files and inline `template:` blocks, with angular-eslint's accessibility rules and `no-positive-tabindex` (from the ui-sdk lint template) as errors; `.html` files had been ignored entirely. 19 templates in 8 packages (shared included) with existing findings are on a baseline list in `eslint.config.mjs` that reports them as warnings until they are fixed. Prettier stays off for `.html` (56 files would need reformatting).
+
+**Bug fix**: `e2e:mock` left `ng serve` running after every run. The next run could not bind the port and tested against the old dev server's build. It now stops the dev server's process group and refuses to start when the port is taken.
+
 ## 2026.11.13 — kpi-trend-widget
 
 **New plugin**: `packages/kpi-trend-widget`, one measurement as a radial gauge or compact tile with its trend over a time window as a sparkline. Moved from the DER Add-on (c8y-windy-solution), where it was built on the same Web SDK line. The widget id stays `windy.kpi-trend`, so dashboards created there keep working. Registered in `angular.json` with build, serve and test targets, covered by unit tests (gauge geometry) and an e2e suite on the tenant mock. See `packages/kpi-trend-widget/CHANGELOG.md`.

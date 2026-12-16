@@ -318,9 +318,8 @@ describe('Navigation and search — tree filter', () => {
   it('keeps the assets of a level with an unavailable device below them', () => {
     const [down, up] = world.withDevice;
 
-    cy.request('PUT', `/inventory/managedObjects/${down.deviceId}`, {
-      c8y_Availability: { status: 'UNAVAILABLE', lastMessage: '2026-10-01T00:00:00.000Z' },
-    });
+    // the platform (and the mock) derive c8y_Availability and drop it from writes: stub the reads
+    cy.stubAvailability(down.deviceId, 'UNAVAILABLE', '2026-10-01T00:00:00.000Z');
     openDrawer();
     openFilterTab();
     cy.get(tf('add')).click();

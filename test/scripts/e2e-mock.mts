@@ -7,8 +7,10 @@
 // E2E_MOCK_PORT / E2E_DEV_PORT override the ports from c8y-ui.json (parallel runs).
 // E2E_SHELL_VERSION runs the plugin in another cockpit release (shell-compat.yml: the latest CD release),
 // E2E_MOCK_GAPS=<file> lists the requests the mock does not emulate (endpoints or parameters it lacks).
+// `cypress run` gets one spec file per process (see specFiles()); every file runs, the exit code is
+// the first failure's.
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, globSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { readConfig, startProjectMock, writeConfig } from '@cumulocity-iot/ui-sdk';
 
@@ -33,6 +35,23 @@ if (config.version !== version) {
 }
 const mockPort = Number(process.env.E2E_MOCK_PORT ?? config.port);
 const devPort = Number(process.env.E2E_DEV_PORT ?? config.devPort);
+
+/**
+ * The spec files of the run, relative to test/: those of `--spec` (comma-separated files or globs),
+ * else those of the plugin config's spec patterns (the `cypress/e2e/…` literals it passes to
+ * baseConfig()). Empty when the config names none: Cypress then picks the files itself.
+ *
+ * One `cypress run` per file: when a further spec file starts, Cypress 15.15 resets the browser
+ * over CDP for the origin `*`, which Chromium 158 rejects: the Cypress server dies with
+ * "Error: * is not a valid URL" (#147).
+ */
+function specFiles(): string[] {
+  const patterns = spec
+    ? spec.split(',').filter(Boolean)
+    : [...readFileSync(resolve(testDir, `config/${plugin}.config.ts`), 'utf8').matchAll(/['"`](cypress\/e2e\/[^'"`]+)['"`]/g)].map((m) => m[1]);
+
+  return [...new Set(patterns.flatMap((pattern) => globSync(pattern, { cwd: testDir })))].sort();
+}
 
 const run = (cmd: string, args: string[], cwd: string, env: NodeJS.ProcessEnv = {}): ChildProcess =>
   spawn(cmd, args, { cwd, stdio: 'inherit', env: { ...process.env, ...env } });
@@ -66,32 +85,67 @@ const world = mock.world();
 const devUrl = `http://localhost:${devPort}`;
 console.log(`mock ${mock.url} (cockpit ${version}, world ${config.world})`);
 
-const serve = run(
+// The readiness check below cannot tell another server on the port from ours.
+if (await fetch(devUrl).then(() => true, () => false)) {
+  await project.close();
+  console.error(`${devUrl} is already taken (a dev server left from an earlier run?); set E2E_DEV_PORT or stop it.`);
+  process.exit(1);
+}
+
+// Its own process group: `pnpm exec` does not pass a signal on to `ng serve`, which otherwise
+// keeps the port after the run and serves the next run's tests with a stale build.
+const serve = spawn(
   'pnpm',
   ['exec', 'ng', 'serve', `plugin.${plugin}`, '--port', String(devPort), '--public-host', `localhost:${devPort}`, '-u', mock.url.replace('127.0.0.1', 'localhost')],
-  rootDir
+  { cwd: rootDir, stdio: 'inherit', env: process.env, detached: true }
+);
+const serveExited = new Promise<never>((_, fail) =>
+  serve.once('exit', (c) => fail(new Error(`ng serve exited (${c}) before ${devUrl} was up: is port ${devPort} taken?`)))
 );
 
 let code = 1;
 try {
-  await waitFor(`${devUrl}/apps/cockpit/index.html`, 300_000);
-  const cypress = run(
-    'pnpm',
-    ['-C', 'test', 'exec', '--', 'cypress', open ? 'open' : 'run', ...(open ? [] : ['--browser', browser]), '--config-file', `config/${plugin}.config.ts`, ...(spec ? ['--spec', spec] : [])],
-    rootDir,
-    {
-      C8Y_CYPRESS_URL: devUrl,
-      C8Y_SHELL_TARGET: 'cockpit',
-      C8Y_TENANT: world.tenant.id,
-      C8Y_USERNAME: world.currentUser,
-      // Users without a password in the world accept any.
-      C8Y_PASSWORD: process.env.C8Y_MOCK_PASSWORD ?? 'mock-password',
-      C8Y_MOCK_URL: mock.url,
+  // A server that already holds the port would answer too: stop when ours exits instead.
+  await Promise.race([waitFor(`${devUrl}/apps/cockpit/index.html`, 300_000), serveExited]);
+  const cypress = (specArg: string | undefined): Promise<number> => {
+    const child = run(
+      'pnpm',
+      ['-C', 'test', 'exec', '--', 'cypress', open ? 'open' : 'run', ...(open ? [] : ['--browser', browser]), '--config-file', `config/${plugin}.config.ts`, ...(specArg ? ['--spec', specArg] : [])],
+      rootDir,
+      {
+        C8Y_CYPRESS_URL: devUrl,
+        C8Y_SHELL_TARGET: 'cockpit',
+        C8Y_TENANT: world.tenant.id,
+        C8Y_USERNAME: world.currentUser,
+        // Users without a password in the world accept any.
+        C8Y_PASSWORD: process.env.C8Y_MOCK_PASSWORD ?? 'mock-password',
+        C8Y_MOCK_URL: mock.url,
+      }
+    );
+    return new Promise<number>((done) => child.on('exit', (c) => done(c ?? 1)));
+  };
+  const files = open ? [] : specFiles();
+  if (files.length <= 1) {
+    code = await cypress(files[0] ?? spec);
+  } else {
+    code = 0;
+    const failed: string[] = [];
+    for (const file of files) {
+      console.log(`\n=== ${file} (${files.indexOf(file) + 1} of ${files.length})`);
+      const result = await cypress(file);
+      if (result !== 0) {
+        failed.push(`${file} (exit ${result})`);
+        if (code === 0) code = result;
+      }
     }
-  );
-  code = await new Promise<number>((done) => cypress.on('exit', (c) => done(c ?? 1)));
+    console.log(failed.length ? `\n${failed.length} of ${files.length} spec files failed:\n  ${failed.join('\n  ')}` : `\nall ${files.length} spec files passed`);
+  }
 } finally {
-  serve.kill();
+  try {
+    process.kill(-serve.pid!, 'SIGTERM');
+  } catch {
+    // already gone
+  }
   await project.close();
   if (process.env.E2E_MOCK_GAPS) writeFileSync(process.env.E2E_MOCK_GAPS, [...gaps].map((g) => `${g}\n`).join(''));
 }

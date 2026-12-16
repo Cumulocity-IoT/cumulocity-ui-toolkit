@@ -7,8 +7,11 @@
  * Covered:
  *  - footer counts devices without the Digital Twin Manager (the mock has none) and assets with it
  *    (DTM stubbed), matching the world
- *  - availability from `c8y_Availability` (set through the mock's REST API): footer stat + row ring
+ *  - availability from `c8y_Availability` (stubbed into the inventory responses with
+ *    `cy.stubAvailability`: the platform and the mock derive the fragment and drop it from
+ *    writes): footer stat + row ring
  *  - branch detail rows (Devices / Available x of y / Unavailable / Alarms)
+ *  - a configured `property` field shows `c8y_Availability.lastMessage` as the test stubbed it
  *  - leaf detail panel shows the default fields
  *  - the settings drawer's "Detail fields by level" tab: one entry per type of the tree, a live
  *    preview; editing a type's fields stores `detailPanel` in the user's settings and survives a
@@ -199,9 +202,8 @@ describe('Navigation and search — counts, availability and detail fields', () 
   it('reads availability from c8y_Availability: footer stat, row ring and branch rows', () => {
     const device = world.leafDevices[0];
 
-    cy.request('PUT', `/inventory/managedObjects/${device.id}`, {
-      c8y_Availability: { status: 'UNAVAILABLE', lastMessage: '2026-10-01T00:00:00.000Z' },
-    });
+    // the platform (and the mock) derive c8y_Availability and drop it from writes: stub the reads
+    cy.stubAvailability(device.id, 'UNAVAILABLE', '2026-10-01T00:00:00.000Z');
     const wasAvailable = world.availableCount - (world.leafDevices[0] ? 1 : 0);
 
     openDrawer();
@@ -227,6 +229,40 @@ describe('Navigation and search — counts, availability and detail fields', () 
 
     hover(world.leaf.name);
     fieldValue('Status').should('contain', 'Unavailable');
+  });
+
+  it('shows the stubbed c8y_Availability.lastMessage in a configured property field', () => {
+    const lastMessage = '2025-03-14T09:26:53.000Z';
+
+    // an asset that is itself a device has its own c8y_Availability; the panel reads it by path
+    cy.request('PUT', `/inventory/managedObjects/${world.leaf.id}`, { c8y_IsDevice: {} });
+    // the leaf's type shows one field: the raw lastMessage
+    cy.intercept('GET', '**/user/currentUser*', (req) => {
+      req.continue((res) => {
+        res.body.customProperties = {
+          ...(res.body.customProperties ?? {}),
+          ps_AssetNavigatorSettings: {
+            detailPanel: {
+              version: 1,
+              types: {
+                [world.leaf.type]: [
+                  {
+                    label: 'Last message',
+                    source: { kind: 'property', path: 'c8y_Availability.lastMessage' },
+                  },
+                ],
+              },
+            },
+          },
+        };
+      });
+    });
+    cy.stubAvailability(world.leaf.id, 'UNAVAILABLE', lastMessage);
+
+    openDrawer();
+    hover(world.leaf.name);
+    fieldLabels().should('deep.equal', ['Last message']);
+    fieldValue('Last message').invoke('text').invoke('trim').should('eq', lastMessage);
   });
 
   it('shows the default fields for a leaf asset', () => {

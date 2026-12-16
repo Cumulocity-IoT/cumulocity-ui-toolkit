@@ -43,6 +43,45 @@ function savedSettings() {
     .its('request.body.customProperties.ps_AssetNavigatorSettings');
 }
 
+interface MO {
+  id: string;
+  type: string;
+  c8y_IsAsset?: object;
+  c8y_ActiveAlarmsStatus?: { critical?: number };
+  childAssets?: { references: { managedObject: { id: string } }[] };
+}
+
+/**
+ * The asset type below the root with the most assets that have no active critical alarm in their
+ * subtree: a "critical alarm below" condition on it hides at least one asset. Read at runtime —
+ * the world is re-pulled in CI, and its alarms change.
+ */
+function typeWithoutCriticalBelow(): Cypress.Chainable<string> {
+  return cy.request('/inventory/managedObjects?pageSize=2000&withChildren=true').then((res) => {
+    const all = res.body.managedObjects as MO[];
+    const byId = new Map(all.map((mo) => [mo.id, mo]));
+    const childrenOf = (mo: MO) =>
+      (mo.childAssets?.references ?? [])
+        .map((ref) => byId.get(ref.managedObject.id))
+        .filter((child): child is MO => !!child);
+    const critical = (mo: MO): boolean =>
+      (mo.c8y_ActiveAlarmsStatus?.critical ?? 0) > 0 || childrenOf(mo).some(critical);
+    const referenced = new Set(all.flatMap((mo) => childrenOf(mo).map((child) => child.id)));
+    const site = all.find((mo) => !!mo.c8y_IsAsset && !referenced.has(mo.id)) as MO;
+    const below = (mo: MO): MO[] =>
+      childrenOf(mo)
+        .filter((child) => !!child.c8y_IsAsset)
+        .flatMap((child) => [child, ...below(child)]);
+    const clean = new Map<string, number>();
+
+    for (const asset of below(site).filter((mo) => !critical(mo))) {
+      clean.set(asset.type, (clean.get(asset.type) ?? 0) + 1);
+    }
+
+    return [...clean].sort((a, b) => b[1] - a[1])[0][0];
+  });
+}
+
 /** Open the first `n` hierarchy rows' assets, so they become recent entries. */
 function visitAssets(n: number) {
   for (let i = 0; i < n; i++) {
@@ -264,14 +303,23 @@ describe('Navigation and search — settings drawer', () => {
     const count = () =>
       cy.get('[data-cy="navigation-and-search--footer-count"]').invoke('text').then((text) => parseInt(text, 10));
 
+    typeWithoutCriticalBelow().as('type');
     openDrawer();
     count().then((before) => {
       openSettings();
       cy.get('[data-cy="navigation-and-search--settings-tab-filter"]').click();
       cy.get('[data-cy="navigation-and-search--treefilter-result"]').should('contain', 'The tree shows all');
-      // the second level, with at least a critical alarm somewhere below
+      // a level with assets that have no critical alarm below (the default, the second level,
+      // may have one below each of its assets), with at least a critical alarm somewhere below
       cy.get('[data-cy="navigation-and-search--treefilter-add"]').click();
       savedSettings();
+      cy.get<string>('@type').then((type) => {
+        cy.get('[data-cy="navigation-and-search--treefilter-level"]').then(($level) => {
+          if ($level.val() === type) return;
+          cy.wrap($level).select(type);
+          savedSettings();
+        });
+      });
       cy.get('[data-cy="navigation-and-search--treefilter-severity"]').select('critical');
       savedSettings()
         .its('treeFilter.conditions')

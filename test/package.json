@@ -2,7 +2,7 @@
   "name": "cypress-tests",
   "version": "0.0.0",
   "description": "Contains end-to-end tests for the packages.",
-  "packageManager": "pnpm@11.0.9",
+  "packageManager": "pnpm@10.6.0",
   "keywords": [],
   "author": "UI Guild, @hnaether-c8y",
   "license": "Apache-2.0",
@@ -19,10 +19,12 @@
     "uuid": "14.0.0"
   },
   "devDependencies": {
-    "@cumulocity-iot/ui-sdk": "2.3.3",
+    "@cumulocity-iot/ui-sdk": "5.0.1",
     "@types/chai": "^5.2.3",
     "@types/lodash": "^4.17.24",
+    "axe-core": "^4.14.1",
     "cypress": "~15.15.0",
+    "cypress-axe": "^1.7.0",
     "cypress-recurse": "^1.37.2",
     "dotenv": "^16.5.0",
     "tsx": "^4.22.3",

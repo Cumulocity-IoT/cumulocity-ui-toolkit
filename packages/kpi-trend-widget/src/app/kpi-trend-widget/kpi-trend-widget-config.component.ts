@@ -18,7 +18,7 @@ import {
   WidgetConfigService,
 } from '@c8y/ngx-components/context-dashboard';
 import { IconSelectorWrapperComponent } from '@c8y/ngx-components/icon-selector';
-import { PopoverModule } from 'ngx-bootstrap/popover';
+import { PopoverModule, type PopoverDirective } from 'ngx-bootstrap/popover';
 import { KpiTrendWidgetComponent } from './kpi-trend-widget.component';
 import {
   DEFAULT_TREND_POINT_COUNT,
@@ -63,13 +63,15 @@ const NO_PREVIEW = null as unknown as TemplateRef<unknown>;
   ],
   template: `
     <!-- ── Layout variant ──────────────────────────────────────────────── -->
-    <div class="form-group">
-      <label class="control-label m-b-16">
+    <!-- A group of radio cards: fieldset and legend name the group (WCAG 1.3.1), a label names one
+         control. Same for Icon and Trend direction below. -->
+    <fieldset class="form-group">
+      <legend class="kpi-config__legend m-b-16">
         {{ 'Layout variant' | translate }}
         <ng-container
           *ngTemplateOutlet="help; context: { $implicit: 'kpi-trend.config.layout-help' }"
         />
-      </label>
+      </legend>
       <div class="kpi-config__variants">
         <!-- Radial (A) preview card -->
         <label
@@ -272,7 +274,7 @@ const NO_PREVIEW = null as unknown as TemplateRef<unknown>;
           </span>
         </label>
       </div>
-    </div>
+    </fieldset>
 
     <hr />
 
@@ -280,19 +282,20 @@ const NO_PREVIEW = null as unknown as TemplateRef<unknown>;
     <div class="row">
       <div class="col-md-6">
         <c8y-form-group>
-          <label>
-            {{ 'Icon' | translate }}
-            <ng-container
-              *ngTemplateOutlet="help; context: { $implicit: 'kpi-trend.config.icon-help' }"
-            />
-          </label>
-          <div>
+          <!-- The icon selector is a component with its own buttons, not a labelable control. -->
+          <fieldset>
+            <legend class="kpi-config__legend">
+              {{ 'Icon' | translate }}
+              <ng-container
+                *ngTemplateOutlet="help; context: { $implicit: 'kpi-trend.config.icon-help' }"
+              />
+            </legend>
             <c8y-icon-selector-wrapper
               [(ngModel)]="config.icon"
               (ngModelChange)="persistConfig()"
               name="kpiTrendIcon"
             ></c8y-icon-selector-wrapper>
-          </div>
+          </fieldset>
         </c8y-form-group>
       </div>
 
@@ -310,7 +313,6 @@ const NO_PREVIEW = null as unknown as TemplateRef<unknown>;
             <div class="c8y-colorpicker" [title]="'Change color' | translate">
               <input
                 id="kpiTrendColor"
-                [attr.aria-label]="'Color' | translate"
                 [ngModel]="config.color || datapointColor() || '#1776bf'"
                 (ngModelChange)="config.color = $event; persistConfig()"
                 name="kpiTrendColor"
@@ -446,23 +448,25 @@ const NO_PREVIEW = null as unknown as TemplateRef<unknown>;
     <!-- ── Higher is better ──────────────────────────────────────────────── -->
     <div class="form-group">
       <c8y-form-group>
-        <label>
-          {{ 'Trend direction' | translate }}
-          <ng-container
-            *ngTemplateOutlet="help; context: { $implicit: 'kpi-trend.config.direction-help' }"
-          />
-        </label>
-        <div class="c8y-checkbox">
-          <label>
+        <fieldset>
+          <legend class="kpi-config__legend">
+            {{ 'Trend direction' | translate }}
+            <ng-container
+              *ngTemplateOutlet="help; context: { $implicit: 'kpi-trend.config.direction-help' }"
+            />
+          </legend>
+          <!-- Codex checkbox: input, an empty span (the box), then the text. -->
+          <label class="c8y-checkbox">
             <input
               [(ngModel)]="config.higherIsBetter"
               (ngModelChange)="persistConfig()"
               type="checkbox"
               name="kpiTrendHigherIsBetter"
             />
+            <span></span>
             <span translate>Higher value is better (up trend = green)</span>
           </label>
-        </div>
+        </fieldset>
       </c8y-form-group>
     </div>
 
@@ -472,12 +476,14 @@ const NO_PREVIEW = null as unknown as TemplateRef<unknown>;
     <ng-template #help let-key>
       <button
         class="btn-help btn-help--sm"
+        #helpPopover="bs-popover"
         [attr.aria-label]="'Help' | translate"
         [popover]="key | translate"
         [container]="'body'"
         [placement]="'right'"
         [triggers]="'focus'"
         [boundariesElement]="'viewport'"
+        (keydown.escape)="closeHelp(helpPopover, $event)"
         type="button"
         containerClass="kpi-config__help-popover"
       ></button>
@@ -491,6 +497,21 @@ const NO_PREVIEW = null as unknown as TemplateRef<unknown>;
     `
       ::ng-deep .kpi-config__help-popover {
         max-width: 360px;
+      }
+
+      /* A group's legend looks like the form's labels (@c8y/style forms: label). */
+      .kpi-config__legend {
+        display: inline-block;
+        width: auto;
+        margin: 0 0 4px;
+        padding: 0;
+        border: 0;
+        line-height: inherit;
+        color: var(--c8y-form-label-color);
+        text-transform: var(--c8y-form-label-text-transform);
+        font-weight: var(--c8y-form-label-font-weight);
+        font-size: var(--c8y-form-label-font-size);
+        font-family: var(--font-family-base, var(--c8y-form-control-font-family));
       }
 
       /*
@@ -537,6 +558,13 @@ const NO_PREVIEW = null as unknown as TemplateRef<unknown>;
 
         &:hover {
           border-color: var(--c8y-brand-primary, #1776bf);
+        }
+
+        /* The radio is visually hidden, so the card shows its keyboard focus (WCAG 2.4.7), outside
+           the border that marks the selection. */
+        &:has(input:focus-visible) {
+          outline: 2px solid var(--c8y-brand-primary, #1776bf);
+          outline-offset: 3px;
         }
 
         &--selected {
@@ -675,5 +703,15 @@ export class KpiTrendWidgetConfigComponent implements OnInit {
   protected resetColor(): void {
     this.config.color = undefined;
     this.persistConfig();
+  }
+
+  /**
+   * Esc closes an open help popover and keeps focus on its button (WCAG 1.4.13). The popover only
+   * closes on blur, and the Esc would otherwise reach the configuration drawer and close it.
+   */
+  protected closeHelp(popover: PopoverDirective, event: Event): void {
+    if (!popover.isOpen) return;
+    popover.hide();
+    event.stopPropagation();
   }
 }

@@ -50,13 +50,16 @@ dashboard's device or context.
 
 ## Data loading
 
-- **Current value**: `c8y_LatestMeasurements` of the device (`withLatestValues`), so the value
-  shows before the first realtime update.
+- **Current value**: `c8y_LatestMeasurements` of the device (`withLatestValues`); without it, the
+  newest measurement of the series (`GET /measurement/measurements`, `revert=true`, `pageSize=1`);
+  without that either, the first realtime update. The value shows as soon as it is read and does
+  not wait for the history. Until the history arrives, the sparkline area shows a dashed
+  "Loading trend…" placeholder.
 - **History**: one `GET /measurement/measurements/series` request for the whole trend window, with
   the `avg` and `count` aggregation functions, at the smallest round interval (5 s to 1 d) that
   keeps the window within 1,500 buckets: 5 s for one hour, 10 min for seven days. Round
   intervals matter: the API answered a seven-day window in 2 s at 10 min, but in 24 s at 605 s.
-- **Realtime**: subscribed together with the two reads, so values created while they load are not
+- **Realtime**: subscribed together with the reads, so values created while they load are not
   lost. Each new value updates the current value and is added to its bucket; the window then ends
   at that value and the interval means are recomputed. History is not fetched again while the
   widget is on screen.

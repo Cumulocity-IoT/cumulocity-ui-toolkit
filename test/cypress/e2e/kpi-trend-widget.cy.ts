@@ -1,6 +1,7 @@
 /// <reference types="cypress" />
 import { IManagedObject } from '@c8y/client';
 import { openWidgetForEditing, saveWidgetAndDashboard } from '@cumulocity-iot/ui-sdk/cypress';
+import { checkA11y } from '../support/a11y';
 
 const WIDGET_ID = 'windy.kpi-trend';
 const WIDGET = 'ps-kpi-trend-widget';
@@ -57,6 +58,21 @@ function createDashboard(
       })
     )
     .then((res) => res.body as IManagedObject);
+}
+
+/**
+ * Holds the widget's history read (`/measurement/measurements/series`) until `release` is called,
+ * so the state before it arrives can be asserted. Register before the visit.
+ */
+function holdHistory(): { release: () => void } {
+  let release!: () => void;
+  const released = new Promise<void>((resolve) => (release = resolve));
+
+  cy.intercept({ method: 'GET', pathname: '/measurement/measurements/series' }, (req) =>
+    released.then(() => req.continue())
+  ).as('history');
+
+  return { release: () => release() };
 }
 
 describe('KPI Trend Widget', () => {
@@ -142,6 +158,55 @@ describe('KPI Trend Widget', () => {
     cy.get(`${WIDGET} .kpi-trend__value-large`).should('have.text', String(CURRENT));
   });
 
+  it('shows the value before the history arrives, with a placeholder for the trend', () => {
+    const history = holdHistory();
+    visitWithConfig({ datapoints: [datapoint(device)], variant: 'radial' });
+
+    cy.get(`${WIDGET} .kt-gauge-arc__value`).should('contain.text', String(CURRENT));
+    cy.get(`${WIDGET} .kpi-trend__spark-placeholder`)
+      .should('be.visible')
+      .and('have.attr', 'role', 'status')
+      .and('contain.text', 'Loading trend…');
+    cy.get(`${WIDGET} .kpi-trend__spark-line`).should('not.exist');
+
+    cy.then(() => history.release());
+    cy.wait('@history');
+    cy.get(`${WIDGET} .kpi-trend__spark-placeholder`).should('not.exist');
+    cy.get(`${WIDGET} .kpi-trend__spark-line`).invoke('attr', 'd').should('match', /^M /);
+  });
+
+  it('reads the value from the measurement API when the device has no latest value', () => {
+    // The mock derives c8y_LatestMeasurements from the measurements; drop it to take the fallback.
+    cy.intercept(
+      {
+        method: 'GET',
+        pathname: `/inventory/managedObjects/${device.id}`,
+        query: { withLatestValues: 'true' },
+      },
+      (req) =>
+        req.continue((res) => {
+          delete (res.body as Record<string, unknown>)['c8y_LatestMeasurements'];
+          res.send();
+        })
+    ).as('latestValues');
+    cy.intercept({
+      method: 'GET',
+      pathname: '/measurement/measurements',
+      query: { revert: 'true', pageSize: '1' },
+    }).as('latestMeasurement');
+    visitWithConfig({ datapoints: [datapoint(device)], variant: 'compact' });
+
+    cy.wait('@latestValues');
+    cy.wait('@latestMeasurement')
+      .its('request.query')
+      .should('include', {
+        source: device.id,
+        valueFragmentType: FRAGMENT,
+        valueFragmentSeries: SERIES,
+      });
+    cy.get(`${WIDGET} .kpi-trend__compact-value`).should('have.text', String(CURRENT));
+  });
+
   it('asks for a data point when none is configured', () => {
     visitWithConfig({ datapoints: [] });
 
@@ -165,5 +230,147 @@ describe('KPI Trend Widget', () => {
         expect(Object.values(children)[0].config).to.have.property('variant', 'compact');
       });
     cy.get(`${WIDGET} .kpi-trend--compact`).should('exist');
+  });
+
+  // axe-core, WCAG 2.1 AA, limited to the plugin's own components; each state after its data rendered.
+  describe('Accessibility (WCAG 2.1 AA)', () => {
+    const CONFIG = 'ps-kpi-trend-widget-config';
+
+    it('radial layout', () => {
+      visitWithConfig({ datapoints: [datapoint(device)], variant: 'radial' });
+      cy.get(`${WIDGET} .kt-gauge-arc__value`).should('contain.text', String(CURRENT));
+      cy.get(`${WIDGET} .kpi-trend__trend`).should('be.visible');
+
+      checkA11y(WIDGET);
+    });
+
+    it('radial layout without a maximum', () => {
+      visitWithConfig({ datapoints: [datapoint(device, { max: null })], variant: 'radial' });
+      cy.get(`${WIDGET} .kpi-trend__value-large`).should('have.text', String(CURRENT));
+
+      checkA11y(WIDGET);
+    });
+
+    it('compact layout', () => {
+      visitWithConfig({ datapoints: [datapoint(device)], variant: 'compact' });
+      cy.get(`${WIDGET} .kpi-trend__compact-value`).should('have.text', String(CURRENT));
+      cy.get(`${WIDGET} .kpi-trend__trend`).should('be.visible');
+
+      checkA11y(WIDGET);
+    });
+
+    it('compact layout in the red range', () => {
+      visitWithConfig({
+        datapoints: [datapoint(device, { redRangeMin: 70, redRangeMax: 100 })],
+        variant: 'compact',
+      });
+      cy.get(`${WIDGET} .kpi-trend__compact-ring--critical`).should('exist');
+
+      checkA11y(WIDGET);
+    });
+
+    it('a rising trend where lower is better', () => {
+      visitWithConfig({
+        datapoints: [datapoint(device)],
+        variant: 'radial',
+        higherIsBetter: false,
+      });
+      cy.get(`${WIDGET} .kpi-trend__trend--bad`).should('contain.text', '▲');
+
+      checkA11y(WIDGET);
+    });
+
+    /** A device whose only value is 10 minutes old; the widget marks a value stale after one minute. */
+    function staleDevice(): Cypress.Chainable<IManagedObject> {
+      const time = new Date(Date.now() - 10 * 60_000).toISOString();
+
+      return cy
+        .createDevice({
+          name: `Generator stale ${Date.now()}`,
+          c8y_LatestMeasurements: { [FRAGMENT]: { [SERIES]: { value: CURRENT, unit: UNIT, time } } },
+        })
+        .then((stale) =>
+          // withLatestValues=true answers from the measurements, not from the fragment alone.
+          cy
+            .c8yclient((c) =>
+              c.measurement.create({
+                source: { id: stale.id },
+                type: FRAGMENT,
+                time,
+                [FRAGMENT]: { [SERIES]: { value: CURRENT, unit: UNIT } },
+              })
+            )
+            .then(() => stale)
+        );
+    }
+
+    it('a stale value in the radial layout', () => {
+      staleDevice().then((stale) =>
+        visitWithConfig({ datapoints: [datapoint(stale)], variant: 'radial' })
+      );
+      cy.get(`${WIDGET} .kpi-trend__stale-badge`).should('be.visible');
+      cy.get(`${WIDGET} ps-kpi-trend-gauge-arc`).should('have.class', 'kt-gauge-arc--stale');
+
+      checkA11y(WIDGET);
+    });
+
+    it('a stale value in the compact layout', () => {
+      staleDevice().then((stale) =>
+        visitWithConfig({ datapoints: [datapoint(stale)], variant: 'compact' })
+      );
+      cy.get(`${WIDGET} .kpi-trend--stale .kpi-trend__compact-value`).should(
+        'have.text',
+        String(CURRENT)
+      );
+
+      checkA11y(WIDGET);
+    });
+
+    it('trend placeholder in the radial layout', () => {
+      const history = holdHistory();
+      visitWithConfig({ datapoints: [datapoint(device)], variant: 'radial' });
+      cy.get(`${WIDGET} .kt-gauge-arc__value`).should('contain.text', String(CURRENT));
+      cy.get(`${WIDGET} .kpi-trend__spark-placeholder`).should('be.visible');
+
+      checkA11y(WIDGET);
+      cy.then(() => history.release());
+    });
+
+    it('trend placeholder in the compact layout', () => {
+      const history = holdHistory();
+      visitWithConfig({ datapoints: [datapoint(device)], variant: 'compact' });
+      cy.get(`${WIDGET} .kpi-trend__compact-value`).should('have.text', String(CURRENT));
+      cy.get(`${WIDGET} .kpi-trend__spark-placeholder`).should('be.visible');
+
+      checkA11y(WIDGET);
+      cy.then(() => history.release());
+    });
+
+    it('empty state without a data point', () => {
+      visitWithConfig({ datapoints: [] });
+      cy.get(`${WIDGET} c8y-ui-empty-state`).should('be.visible');
+
+      checkA11y(WIDGET);
+    });
+
+    it('Appearance configuration and its help popover', () => {
+      visitWithConfig({ datapoints: [datapoint(device)], variant: 'radial' });
+      openWidgetForEditing();
+      cy.contains('button', 'Appearance').click();
+      cy.get(`${CONFIG} #kpiTrendWindowAmount`).should('be.visible');
+
+      checkA11y(CONFIG);
+
+      // The popover is rendered on body, outside the section's tag.
+      cy.get(`${CONFIG} .btn-help`).first().focus();
+      cy.get('.kpi-config__help-popover').should('be.visible');
+      checkA11y('.kpi-config__help-popover');
+
+      // Esc closes the popover only, not the configuration around it (WCAG 1.4.13).
+      cy.focused().trigger('keydown', { key: 'Escape' });
+      cy.get('.kpi-config__help-popover').should('not.exist');
+      cy.focused().should('have.class', 'btn-help');
+      cy.get(CONFIG).should('be.visible');
+    });
   });
 });

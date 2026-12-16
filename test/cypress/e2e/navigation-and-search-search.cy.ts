@@ -41,8 +41,14 @@ interface World {
 function loadWorld(): Cypress.Chainable<World> {
   return cy.request('/inventory/managedObjects?pageSize=2000&withChildren=false').then((res) => {
     const all = res.body.managedObjects as (MO & Record<string, unknown>)[];
+    // a device whose name prefix ("CUWTG06" of "CUWTG06-Main-Controller") another entry shares:
+    // the keyboard test needs more than one result for it
     const device = all.find(
-      (mo) => 'c8y_IsDevice' in mo && !('c8y_IsAsset' in mo) && !('c8y_IsDeviceGroup' in mo),
+      (mo) =>
+        'c8y_IsDevice' in mo &&
+        !('c8y_IsAsset' in mo) &&
+        !('c8y_IsDeviceGroup' in mo) &&
+        all.some((other) => other.id !== mo.id && other.name?.includes(mo.name.split('-')[0])),
     ) as MO;
     const turbine = all.find((mo) => mo.type === 'wind_turbine') as MO;
     return { device, turbine, all };
