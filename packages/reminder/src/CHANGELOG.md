@@ -1,6 +1,10 @@
 # Reminder Plugin Changelog
 
-## 2.1.0
+## 3.0.0
+
+### Breaking Changes
+
+- **Export rename**: `ReminderPluginProviders` has been renamed to `ReminderPlugin`. Update your `appProviders` to use `ReminderPlugin` from `cumulocity-reminder-plugin`. The deprecated `ReminderPluginModule` alias has also been removed.
 
 ### Features
 
