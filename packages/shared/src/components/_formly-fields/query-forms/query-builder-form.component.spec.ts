@@ -71,4 +71,13 @@ describe('QueryBuilderFormComponent', () => {
     expect(component.mode).toBe('builder');
     expect(component.root.children?.length).toBe(2);
   });
+
+  it('gives every select an accessible name (WCAG 2.1 AA, axe select-name)', () => {
+    create({ query: "type eq 'Pump'" });
+
+    const selects = [...(fixture.nativeElement as HTMLElement).querySelectorAll('select')];
+
+    expect(selects.length).toBe(4);
+    selects.forEach((select) => expect(select.getAttribute('aria-label')).toBeTruthy());
+  });
 });

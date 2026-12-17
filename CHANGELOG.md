@@ -1,5 +1,11 @@
 # UI Toolkit Changelog
 
+## 2026.12.14 — Query grid widget, shared inventory grid data source
+
+**New plugin**: `query-grid-widget` (see its README and changelog).
+
+**Shared library**: `InventoryGridDatasourceService` (`~services/inventory-grid-datasource.service`) is the server-side data source of a `c8y-data-grid` over the inventory, moved out of `smart-views` and generalized: a base filter (a query object, or a raw filter string as before), pluggable column filters resolved per request, free-text search, sorting by `sortingConfig` paths, and the filtered and total counts (the total only when filters are active). `smart-views` and `query-grid-widget` use it. The shared barrel also exports `QueryBuilderFormComponent` and the query builder model. The query builder's four selects (`ps-query-builder-form`) have accessible names (axe `select-name`, WCAG 2.1 AA), which also applies to the layered map's query forms.
+
 ## 2026.12.14 — Web SDK 1025 / Angular 22
 
 **Breaking**: all plugins are built for Cumulocity Web SDK 1025.15.10 and Angular 22 and need a cockpit that shares Angular 22.3.x, such as 1025.15.10: module federation shares Angular with the shell only when its version satisfies `~22.3.0`, so earlier 1025 cockpits (1025.0.0: Angular 22.2.4) and any cockpit on Angular 22.4 or newer do not match. Every plugin gets a new major (0.x: minor) version; see each plugin's changelog. The migration followed the ui-sdk's `migrating-apps` skill (`c8y-ui migrate report | reference | bump`). Neither breaking REST API change between 1024.21.3 and 1025.15.10 affects the toolkit: no plugin writes user passwords or binds SmartREST external IDs.

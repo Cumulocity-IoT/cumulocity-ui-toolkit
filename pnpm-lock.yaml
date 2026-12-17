@@ -329,6 +329,8 @@ importers:
         specifier: workspace:*
         version: link:../shared
 
+  packages/query-grid-widget: {}
+
   packages/release-notes:
     dependencies:
       ngx-moment:

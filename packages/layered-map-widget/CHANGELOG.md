@@ -6,6 +6,10 @@
 
 - Built for Cumulocity Web SDK 1025.15.x / Angular 22: needs a cockpit that shares Angular 22.3.x, such as 1025.15.10 (earlier 1025 cockpits share an older Angular, and one on Angular 22.4 or newer does not match either). Stay on 8.0.0 for 1024 shells.
 
+### Bug Fixes
+
+- Accessibility: in a layer's query builder, screen readers announce the selects for "match all or any", the condition type, the operator and the value type by name.
+
 ## 8.0.0
 
 ### Breaking Changes

@@ -1,0 +1,42 @@
+.ps-query-grid-config__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+
+  > .form-group {
+    flex: 1 1 180px;
+  }
+}
+
+.ps-query-grid-config__column-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+}
+
+.ps-query-grid-config__toggle {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  text-align: left;
+
+  .text-muted {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.ps-query-grid-config__column-actions {
+  display: flex;
+  flex: 0 0 auto;
+}
+
+.ps-query-grid-config__settings {
+  margin: 0 0 16px;
+  padding: 8px 16px;
+  border-left: 2px solid var(--c8y-root-component-border-color, #e1e1e1);
+}

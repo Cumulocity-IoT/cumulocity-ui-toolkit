@@ -6,6 +6,7 @@ import {
   type ServerSideDataResult,
 } from '@c8y/ngx-components';
 import { provideMock } from '~helpers/auto-mock.helper';
+import { InventoryGridDatasourceService } from '~services/inventory-grid-datasource.service';
 import { SmartViewDatasourceService } from './smart-view-datasource.service';
 
 describe('SmartViewDatasourceService', () => {
@@ -27,7 +28,11 @@ describe('SmartViewDatasourceService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [SmartViewDatasourceService, provideMock(InventoryService)],
+      providers: [
+        SmartViewDatasourceService,
+        InventoryGridDatasourceService,
+        provideMock(InventoryService),
+      ],
     });
     service = TestBed.inject(SmartViewDatasourceService);
     inventory = TestBed.inject(InventoryService) as jasmine.SpyObj<InventoryService>;
