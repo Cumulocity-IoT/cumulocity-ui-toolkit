@@ -56,6 +56,11 @@ const SHORT_CHART_HEIGHT = 200;
 /** Below this width (px) the lane labels get less room. */
 const NARROW_CHART_WIDTH = 360;
 const NARROW_LANE_LABEL_WIDTH = 64;
+/** Room above and below the lanes for legend and zoom slider: ECharts' grid defaults. */
+const GRID_TOP = 65;
+const GRID_BOTTOM = 80;
+const GRID_LEFT = '3%';
+const GRID_RIGHT = 32;
 
 export type EventGraphState = 'loading' | 'no-device' | 'no-types' | 'error' | 'ready';
 
@@ -182,8 +187,10 @@ export class EventGraphComponent implements OnInit, AfterViewInit {
           top: 8,
         },
         grid: {
-          left: '3%',
-          right: 32,
+          top: GRID_TOP,
+          bottom: GRID_BOTTOM,
+          left: GRID_LEFT,
+          right: GRID_RIGHT,
           containLabel: true,
         },
         xAxis: {
@@ -216,9 +223,20 @@ export class EventGraphComponent implements OnInit, AfterViewInit {
       // ECharts applies these by the size of the chart and again on every resize of the tile. On the
       // root, not as { baseOption, media }: that form expects a timeline component. ECharts clears
       // `media` on the object it is given, so every load builds a new one.
+      // On a resize ECharts merges only the rules that match, and nothing undoes a rule that no
+      // longer does: each rule has a counterpart that sets the same properties back, so one rule
+      // for the height and one for the width always match. At the limit the later one wins.
       this.chartOptions = {
         ...baseOption,
         media: [
+          {
+            query: { minHeight: SHORT_CHART_HEIGHT },
+            option: {
+              legend: { show: true },
+              dataZoom: [{ show: true }],
+              grid: { top: GRID_TOP, bottom: GRID_BOTTOM },
+            },
+          },
           {
             // a short tile: the lanes get the height; the legend repeats the tooltip, and the
             // mouse wheel still zooms without the slider
@@ -227,6 +245,13 @@ export class EventGraphComponent implements OnInit, AfterViewInit {
               legend: { show: false },
               dataZoom: [{ show: false }],
               grid: { top: 8, bottom: 8 },
+            },
+          },
+          {
+            query: { minWidth: NARROW_CHART_WIDTH },
+            option: {
+              yAxis: { axisLabel: { width: LANE_LABEL_WIDTH } },
+              grid: { left: GRID_LEFT, right: GRID_RIGHT },
             },
           },
           {

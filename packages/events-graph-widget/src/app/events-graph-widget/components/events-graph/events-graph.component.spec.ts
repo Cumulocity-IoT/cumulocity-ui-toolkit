@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { EventService } from '@c8y/client';
 import { DatePipe } from '@c8y/ngx-components';
 import { TranslateService } from '@ngx-translate/core';
+import * as echarts from 'echarts/core';
 import type { EventBar, EventStatusTrackerConfig } from '../../models/event-graph.model';
 import { EventStatusTrackerService } from '../../services/events-graph.service';
 import { EventGraphComponent } from './events-graph.component';
@@ -88,6 +89,76 @@ describe('EventGraphComponent', () => {
     expect(component.series.map((series) => series.name)).toEqual(['new']);
   });
 
+  it('leaves out event types left blank in the configuration', async () => {
+    component.config = { ...CONFIG, types: [{ type: '' }, { type: 'state', values: [] }] } as never;
+    await component.loadChartData();
+
+    expect(fetchAndPrepareEvents).toHaveBeenCalledTimes(1);
+    expect(fetchAndPrepareEvents.calls.mostRecent().args[3]).toEqual(
+      jasmine.objectContaining({ type: 'state' })
+    );
+  });
+
+  it('asks for an event type when all configured types are blank', async () => {
+    component.config = { ...CONFIG, types: [{ type: '' }] } as never;
+    await component.loadChartData();
+
+    expect(component.state).toBe('no-types');
+    expect(fetchAndPrepareEvents).not.toHaveBeenCalled();
+  });
+
+  it('shows the states under the cursor and clears them when the mouse leaves the chart', async () => {
+    fetchAndPrepareEvents.and.resolveTo([bar('running')]);
+    await component.loadChartData();
+    const handlers: Record<string, (event?: unknown) => void> = {};
+    const chart = {
+      on: (name: string, handler: (event?: unknown) => void) => (handlers[name] = handler),
+      getZr: () => ({
+        on: (name: string, handler: () => void) => (handlers[`zr:${name}`] = handler),
+      }),
+    };
+
+    component.onChartInit(chart as never);
+    handlers['updateAxisPointer']({ axesInfo: [{ value: 1_500 }] });
+
+    expect(component.cursor()?.states.map((lane) => lane.state)).toEqual(['running']);
+
+    handlers['zr:globalout']();
+
+    expect(component.cursor()).toBeNull();
+  });
+
+  describe('bar height', () => {
+    /** The height of a bar drawn in a lane 40 px high. */
+    function barHeight(): number | undefined {
+      const values = [0, 1_000, 2_000];
+      const api = {
+        value: (dim: number) => values[dim],
+        coord: ([time]: number[]) => [time / 10, 100],
+        size: () => [0, 40],
+        style: () => ({}),
+      };
+      const rect = component.renderItem(
+        { coordSys: { x: 0, y: 0, width: 1_000, height: 1_000 } } as never,
+        api as never
+      ) as { shape: { height: number } } | null;
+
+      return rect?.shape.height;
+    }
+
+    it('follows the configured scale of the lane height', () => {
+      component.config = { ...CONFIG, scale: 0.5 };
+
+      expect(barHeight()).toBe(20);
+    });
+
+    it('takes a fifth of the lane height without a configured scale', () => {
+      component.config = { ...CONFIG, scale: undefined } as never;
+
+      expect(barHeight()).toBe(8);
+    });
+  });
+
   it('draws a time axis from the start to the end of the time box', async () => {
     await component.loadChartData();
 
@@ -132,6 +203,71 @@ describe('EventGraphComponent', () => {
       expect(short).withContext('a media rule for short charts').toBeDefined();
       expect((short?.option.legend as { show?: boolean })?.show).toBeFalse();
       expect(dataZoom?.[0]?.show).toBeFalse();
+    });
+
+    describe('when the tile is resized', () => {
+      let host: HTMLDivElement;
+      let chart: echarts.ECharts;
+
+      /** Draws the chart options, with real ECharts, at the given size. */
+      function drawAt(width: number, height: number): void {
+        host = document.createElement('div');
+        host.style.cssText = `width: ${width}px; height: ${height}px`;
+        document.body.appendChild(host);
+        chart = echarts.init(host, null, { renderer: 'svg' });
+        chart.setOption(component.chartOptions);
+      }
+
+      /** Resizes the tile, as the dashboard does: ngx-echarts calls resize() on the chart. */
+      function resizeTo(width: number, height: number): void {
+        host.style.cssText = `width: ${width}px; height: ${height}px`;
+        chart.resize();
+      }
+
+      const drawn = () =>
+        chart.getOption() as {
+          legend: { show?: boolean }[];
+          dataZoom: { show?: boolean }[];
+          yAxis: { axisLabel: { width?: number } }[];
+        };
+
+      afterEach(() => {
+        chart.dispose();
+        host.remove();
+      });
+
+      it('starts with legend, zoom slider and narrow lane labels in a small tile', () => {
+        drawAt(300, 150);
+
+        expect(drawn().legend[0].show).toBeFalse();
+        expect(drawn().dataZoom[0].show).toBeFalse();
+        expect(drawn().yAxis[0].axisLabel.width).toBeLessThan(160);
+      });
+
+      it('brings back legend, zoom slider and wide lane labels when a small tile grows', () => {
+        drawAt(300, 150);
+        resizeTo(800, 400);
+
+        expect(drawn().legend[0].show).not.toBeFalse();
+        expect(drawn().dataZoom[0].show).not.toBeFalse();
+        expect(drawn().yAxis[0].axisLabel.width).toBe(160);
+      });
+
+      it('widens the lane labels of a short tile when it gets wider, and keeps it short', () => {
+        drawAt(300, 150);
+        resizeTo(800, 150);
+
+        expect(drawn().yAxis[0].axisLabel.width).toBe(160);
+        expect(drawn().legend[0].show).toBeFalse();
+      });
+
+      it('brings back the legend of a narrow tile when it gets taller, and keeps it narrow', () => {
+        drawAt(300, 150);
+        resizeTo(300, 400);
+
+        expect(drawn().legend[0].show).not.toBeFalse();
+        expect(drawn().yAxis[0].axisLabel.width).toBeLessThan(160);
+      });
     });
 
     it('gives lane labels less width in a narrow chart', () => {

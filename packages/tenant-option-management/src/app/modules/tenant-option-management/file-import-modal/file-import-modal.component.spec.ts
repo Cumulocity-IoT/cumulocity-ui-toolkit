@@ -244,6 +244,33 @@ describe('FileImportModalComponent', () => {
       expect(alertService.danger).not.toHaveBeenCalled();
     });
 
+    it('imports the valid entries and warns how many were skipped', async () => {
+      await component.onFilesDropped(
+        dropped(
+          JSON.stringify([
+            { category: 'cat', key: 'fresh', value: 'b' },
+            { category: 'cat', key: '', value: 'no key' },
+            { category: 'cat', key: 'number', value: 5 },
+          ])
+        )
+      );
+
+      expect(component.rows.map((r) => r.id)).toEqual(['cat-fresh']);
+      expect(TestBed.inject(TranslateService).instant).toHaveBeenCalledWith(
+        '{{count}} entries were skipped because they have no category, key or text value.',
+        { count: 2 }
+      );
+      expect(alertService.warning).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not warn when every entry is valid', async () => {
+      await component.onFilesDropped(
+        dropped(JSON.stringify([{ category: 'c', key: 'k', value: 'v' }]))
+      );
+
+      expect(alertService.warning).not.toHaveBeenCalled();
+    });
+
     it('reports a file that does not hold an array of options', async () => {
       await component.onFilesDropped(dropped('{"not":"an array"}'));
 
@@ -272,6 +299,8 @@ describe('FileImportModalComponent', () => {
       expect(isImportableTenantOption({ category: 'c', key: 'k' })).toBeFalse();
       expect(isImportableTenantOption({ category: 'c', key: 'k', value: 5 })).toBeFalse();
       expect(isImportableTenantOption({ category: '', key: 'k', value: 'v' })).toBeFalse();
+      expect(isImportableTenantOption({ category: 'c', key: '', value: 'v' })).toBeFalse();
+      expect(isImportableTenantOption({ category: 'c', key: 5, value: 'v' })).toBeFalse();
       expect(isImportableTenantOption(null)).toBeFalse();
     });
   });

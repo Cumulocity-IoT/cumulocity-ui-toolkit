@@ -73,3 +73,19 @@ export function expectReadableChartText(chart: string): void {
     expect(problems, `chart text in ${chart}`).to.deep.equal([]);
   });
 }
+
+/**
+ * Fails when the widget in the preview of the widget configuration (`c8y-widget-preview`) has no height or
+ * does not fit the tile the preview gives it. A widget sized by `height: 100%` with size containment would
+ * collapse to 0 px in a parent without a definite height. Call it once the preview has rendered its data.
+ */
+export function expectFitsPreview(widget: string): void {
+  const preview = `c8y-widget-preview ${widget}`;
+
+  cy.get(preview).should(($widget) => {
+    const tile = $widget.closest('c8y-dashboard-child')[0].getBoundingClientRect();
+
+    expect($widget[0].getBoundingClientRect().height, `height of ${preview}`).to.be.greaterThan(tile.height / 2);
+  });
+  expectFitsTile(preview);
+}

@@ -1,7 +1,13 @@
 /// <reference types="cypress" />
 import { IManagedObject } from '@c8y/client';
-import { AddWidgetDialog, Dashboard, DashboardSelectors, WidgetConfigSelectors } from '@cumulocity-iot/ui-sdk/cypress';
-import { expectFitsTile, expectReadableChartText } from '../support/layout';
+import {
+  AddWidgetDialog,
+  Dashboard,
+  DashboardSelectors,
+  openWidgetForEditing,
+  WidgetConfigSelectors,
+} from '@cumulocity-iot/ui-sdk/cypress';
+import { expectFitsPreview, expectFitsTile, expectReadableChartText } from '../support/layout';
 
 
 const WIDGET_ID = 'energy-comsumption.widget';
@@ -193,6 +199,14 @@ describe('Energy Consumption Widget', () => {
 
     cy.get(`${WIDGET} header select`).select('Last 4 Weeks');
     cy.get('@measurements.all').should('have.length', 8 + 13 + 5);
+  });
+
+  it('draws the chart in the preview of the widget configuration', () => {
+    visitWithConfig({});
+    openWidgetForEditing();
+
+    cy.get(`${WIDGET} svg path[fill="${BASE_CONFIG.barColor}"]`).should('have.length.at.least', 7);
+    expectFitsPreview(WIDGET);
   });
 
   describe('adapting to the tile size', () => {

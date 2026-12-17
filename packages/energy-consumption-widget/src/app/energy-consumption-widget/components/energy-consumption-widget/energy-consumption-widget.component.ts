@@ -170,7 +170,9 @@ export class EnergyConsumptionWidgetComponent implements OnInit {
 
   private toChartOptions(rawChartData: RawChartData[]): EChartsOption {
     const color = this.config.barColor || this.getBackgroundColorFallback() || undefined;
-    const format = new Intl.NumberFormat(undefined, { maximumFractionDigits: this.config.digits });
+    const format = new Intl.NumberFormat(undefined, {
+      maximumFractionDigits: this.fractionDigits(),
+    });
 
     return {
       grid: { top: 16, right: 8, bottom: 8, left: 8, containLabel: true },
@@ -190,8 +192,14 @@ export class EnergyConsumptionWidgetComponent implements OnInit {
       yAxis: { type: 'value', scale: !this.config.beginAtZero, axisLabel: { hideOverlap: true } },
       series: [{ type: 'bar', data: rawChartData.map((d) => d.value), itemStyle: { color } }],
       // ECharts applies this by the size of the chart, again on every resize of the tile, and clears
-      // `media` on the object it is given: every load builds new options.
+      // `media` on the object it is given: every load builds new options. On a resize it merges only
+      // the rules that match, and nothing undoes one that no longer does: the first rule sets back
+      // what the second changes. At the limit the later one wins.
       media: [
+        {
+          query: { minHeight: SHORT_CHART_HEIGHT },
+          option: { grid: { top: 16, bottom: 8 }, yAxis: { axisLabel: { show: true } } },
+        },
         {
           // a short tile has no room for value labels: ECharts keeps its rounded steps (0, 5, 10, 15)
           // and prints them over each other. The grid lines stay; the tooltip shows each value.
@@ -200,6 +208,17 @@ export class EnergyConsumptionWidgetComponent implements OnInit {
         },
       ],
     };
+  }
+
+  /**
+   * `config.digits` as Intl takes it: 0–100 fraction digits, anything else throws a RangeError.
+   * A negative digit count rounds the values to tens, hundreds, … ({@link roundValue}): they have
+   * no decimals to show. Without a number, Intl's default applies.
+   */
+  private fractionDigits(): number | undefined {
+    const digits = Number(this.config.digits);
+
+    return Number.isFinite(digits) ? Math.min(100, Math.max(0, Math.trunc(digits))) : undefined;
   }
 
   private getValueFromMeasurement(measurement: IMeasurement): number {
@@ -266,7 +285,8 @@ export class EnergyConsumptionWidgetComponent implements OnInit {
           d.setHours(0, 0, 0, 0); // normalize
           break;
         case 'weeks':
-          d.setDate(d.getDate() - i * 7 - d.getDay() + startOfWeek);
+          // back to the start of the week: on a Sunday that is six days back, not tomorrow
+          d.setDate(d.getDate() - i * 7 - this.daysIntoWeek(d.getDay(), startOfWeek));
           d.setHours(0, 0, 0, 0);
           break;
         case 'days':
@@ -292,6 +312,11 @@ export class EnergyConsumptionWidgetComponent implements OnInit {
     const range = dateRange.split(' ');
 
     return { amount: parseInt(range[0]), unit: range[1] };
+  }
+
+  /** Days since the start of the week, 0–6, for a day of the week as `Date.getDay()` counts it. */
+  private daysIntoWeek(day: number, startOfWeek: number): number {
+    return (day - startOfWeek + 7) % 7;
   }
 
   private getBackgroundColorFallback(): string {
@@ -326,11 +351,12 @@ export class EnergyConsumptionWidgetComponent implements OnInit {
         return date.format('MMM YY');
 
       case 'weeks':
-        if (date.get('day') === startOfWeek) {
+        // a week boundary is the start of a week at midnight; "now" on that day is the current week
+        if (date.get('day') === startOfWeek && date.get('h') === 0 && date.get('m') === 0) {
           start = date.clone().subtract(7, 'days');
           end = date.subtract(1, 'day');
         } else {
-          start = date.clone().subtract(date.get('day') - 1, 'days');
+          start = date.clone().subtract(this.daysIntoWeek(date.get('day'), startOfWeek), 'days');
           end = date;
         }
 

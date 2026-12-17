@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { MeasurementService } from '@c8y/client';
 import { AlertService } from '@c8y/ngx-components';
 import { TranslateService } from '@ngx-translate/core';
+import * as echarts from 'echarts/core';
 import { provideMock } from '~helpers/auto-mock.helper';
 import {
   EnergyWidgetDateDisplayMode,
@@ -149,6 +150,215 @@ describe('EnergyConsumptionWidgetComponent', () => {
           new Date(milestones[i - 1]).getTime()
         );
       }
+    });
+  });
+
+  // ─── toChartOptions() ───────────────────────────────────────────────────────
+
+  describe('toChartOptions()', () => {
+    /** The tooltip text of one value, as the chart options built for the current config show it. */
+    function tooltipText(value: number): string {
+      const options = (component as any)['toChartOptions']([{ label: 'a', value }]);
+
+      return options.tooltip.valueFormatter(value);
+    }
+
+    beforeEach(() => {
+      component['unit'] = 'kWh';
+    });
+
+    it('shows the value with at most config.digits decimals', () => {
+      component.config.digits = 1;
+
+      expect(tooltipText(1.25)).toBe(new Intl.NumberFormat().format(1.3) + ' kWh');
+    });
+
+    // roundValue() takes a negative digit count to round to tens, hundreds, …; Intl takes 0–100
+    // fraction digits and throws a RangeError outside, which used to leave the chart empty.
+    for (const digits of [-1, 101]) {
+      it(`builds the options for ${digits} rounding digits`, () => {
+        component.config.digits = digits;
+
+        expect(() => tooltipText(1230)).not.toThrow();
+        expect(tooltipText(1230)).toBe(new Intl.NumberFormat().format(1230) + ' kWh');
+      });
+    }
+
+    it('draws the chart instead of an error for -1 rounding digits', async () => {
+      component.config.digits = -1;
+      const measurementService = TestBed.inject(
+        MeasurementService
+      ) as jasmine.SpyObj<MeasurementService>;
+
+      measurementService.list.and.resolveTo({
+        data: [{ meter: { total: { value: 1234, unit: 'kWh' } } }],
+        paging: { filter: { dateTo: new Date().toISOString() } },
+      } as never);
+      component['dateRange'] = EnergyWidgetDateRange.DAY_7;
+
+      await (component as any)['fetchData']();
+
+      expect(TestBed.inject(AlertService).danger).not.toHaveBeenCalled();
+      expect((component as any)['chartOptions']().series[0].data.length).toBe(7);
+    });
+  });
+
+  // ─── the bars of a date range ───────────────────────────────────────────────
+
+  describe('the bars of a date range', () => {
+    beforeEach(() => {
+      jasmine.clock().install();
+      // a Wednesday, far from a daylight saving change
+      jasmine.clock().mockDate(new Date(2026, 5, 17, 10, 30));
+      component.config.displayMode = EnergyWidgetDateDisplayMode.TOTAL;
+      // the platform answers with the dateTo of the request in paging.filter
+      (TestBed.inject(MeasurementService) as jasmine.SpyObj<MeasurementService>).list.and.callFake(
+        (filter) =>
+          Promise.resolve({
+            data: [{ meter: { total: { value: 1, unit: 'kWh' } } }],
+            paging: { filter: { dateTo: (filter as { dateTo: string }).dateTo } },
+          }) as never
+      );
+    });
+
+    afterEach(() => jasmine.clock().uninstall());
+
+    /** The labels of the bars the widget draws for `range`. */
+    async function barLabels(range: string): Promise<string[]> {
+      component['dateRange'] = range;
+      await (component as any)['fetchData']();
+
+      return (component as any)['chartOptions']().xAxis.data;
+    }
+
+    it('labels the last 7 days, today last', async () => {
+      expect(await barLabels(EnergyWidgetDateRange.DAY_7)).toEqual([
+        '11. Jun',
+        '12. Jun',
+        '13. Jun',
+        '14. Jun',
+        '15. Jun',
+        '16. Jun',
+        '17. Jun',
+      ]);
+    });
+
+    it('labels the last 12 hours by their start, the current one by now', async () => {
+      expect(await barLabels(EnergyWidgetDateRange.HOUR_12)).toEqual([
+        '23:00',
+        '00:00',
+        '01:00',
+        '02:00',
+        '03:00',
+        '04:00',
+        '05:00',
+        '06:00',
+        '07:00',
+        '08:00',
+        '09:00',
+        '10:30',
+      ]);
+    });
+
+    it('labels the last 4 weeks from Monday to Sunday, the current one up to today', async () => {
+      expect(await barLabels(EnergyWidgetDateRange.WEEK_4)).toEqual([
+        '25. - 31. May',
+        '01. - 07. Jun',
+        '08. - 14. Jun',
+        '15. - 17. Jun',
+      ]);
+    });
+
+    it('ends the current week today on a Sunday, not next Monday', async () => {
+      jasmine.clock().mockDate(new Date(2026, 5, 21, 10, 30));
+
+      expect(await barLabels(EnergyWidgetDateRange.WEEK_4)).toEqual([
+        '25. - 31. May',
+        '01. - 07. Jun',
+        '08. - 14. Jun',
+        '15. - 21. Jun',
+      ]);
+    });
+
+    it('labels the current week from today on a Monday, not as the week before', async () => {
+      jasmine.clock().mockDate(new Date(2026, 5, 15, 10, 30));
+
+      expect(await barLabels(EnergyWidgetDateRange.WEEK_4)).toEqual([
+        '25. - 31. May',
+        '01. - 07. Jun',
+        '08. - 14. Jun',
+        '15. - 15. Jun',
+      ]);
+    });
+
+    it('labels the last 12 months, the current one last', async () => {
+      expect(await barLabels(EnergyWidgetDateRange.MONTH_12)).toEqual([
+        'Jul 25',
+        'Aug 25',
+        'Sep 25',
+        'Oct 25',
+        'Nov 25',
+        'Dec 25',
+        'Jan 26',
+        'Feb 26',
+        'Mar 26',
+        'Apr 26',
+        'May 26',
+        'Jun 26',
+      ]);
+    });
+
+    it('starts the value axis at zero only with "Begin Scale at Zero"', () => {
+      const scaled = () => (component as any)['toChartOptions']([]).yAxis.scale;
+
+      component.config.beginAtZero = true;
+      expect(scaled()).toBeFalse();
+
+      component.config.beginAtZero = false;
+      expect(scaled()).toBeTrue();
+    });
+  });
+
+  // ─── adapting to the tile size ──────────────────────────────────────────────
+
+  describe('adapting to the tile size', () => {
+    let host: HTMLDivElement;
+    let chart: echarts.ECharts;
+
+    /** Draws the chart options of the component, with real ECharts, at the given size. */
+    function drawAt(width: number, height: number): void {
+      host = document.createElement('div');
+      host.style.cssText = `width: ${width}px; height: ${height}px`;
+      document.body.appendChild(host);
+      chart = echarts.init(host, null, { renderer: 'svg' });
+      chart.setOption((component as any)['toChartOptions']([{ label: 'a', value: 1 }]));
+    }
+
+    /** Resizes the tile, as the dashboard does: ngx-echarts calls resize() on the chart. */
+    function resizeTo(width: number, height: number): void {
+      host.style.cssText = `width: ${width}px; height: ${height}px`;
+      chart.resize();
+    }
+
+    const valueLabelsShown = () =>
+      (chart.getOption() as any).yAxis[0].axisLabel.show as boolean | undefined;
+
+    afterEach(() => {
+      chart.dispose();
+      host.remove();
+    });
+
+    it('hides the value axis labels in a short tile', () => {
+      drawAt(600, 100);
+
+      expect(valueLabelsShown()).toBeFalse();
+    });
+
+    it('shows the value axis labels again when a short tile grows', () => {
+      drawAt(600, 100);
+      resizeTo(600, 400);
+
+      expect(valueLabelsShown()).not.toBeFalse();
     });
   });
 
