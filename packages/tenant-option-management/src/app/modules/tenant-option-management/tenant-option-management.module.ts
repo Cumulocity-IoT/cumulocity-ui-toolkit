@@ -1,8 +1,10 @@
 import { hookNavigator, hookRoute, NavigatorNode } from '@c8y/ngx-components';
+import { provideModalServices } from '~helpers/modal-providers';
 import { TenantOptionManagementService } from './tenant-option-management.service';
 
 export const TenantOptionManagementProviders = [
   TenantOptionManagementService,
+  ...provideModalServices(),
   hookRoute({
     path: 'tenant-option-management',
     loadComponent: () =>

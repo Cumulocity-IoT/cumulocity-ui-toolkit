@@ -1,4 +1,11 @@
-import { Component, inject, Input, type TemplateRef, ViewChild } from '@angular/core';
+import {
+  Component,
+  inject,
+  Input,
+  type TemplateRef,
+  ViewChild,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { CoreModule, HumanizePipe } from '@c8y/ngx-components';
 import { IconSelectorService } from '@c8y/ngx-components/icon-selector';
 import { BsDropdownModule } from 'ngx-bootstrap/dropdown';
@@ -18,6 +25,7 @@ import { setWidgetPreview } from '~helpers/widget-preview.helper';
   templateUrl: './operations-widget-config.component.html',
   styleUrl: './operations-widget-config.component.scss',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule, BsDropdownModule, OperationsEditorComponent, OperationsWidgetComponent],
 })
 export class OperationsWidgetConfigComponent {

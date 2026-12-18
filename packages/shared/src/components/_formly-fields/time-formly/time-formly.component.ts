@@ -1,4 +1,4 @@
-import { Component, type OnInit } from '@angular/core';
+import { Component, type OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { C8yTranslatePipe, DateTimePickerModule } from '@c8y/ngx-components';
 import { FieldType, type FieldTypeConfig, FormlyModule } from '@ngx-formly/core';
@@ -9,6 +9,7 @@ import { TimepickerModule } from 'ngx-bootstrap/timepicker';
   selector: 'formly-time',
   templateUrl: './time-formly.component.html',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     DateTimePickerModule,
     FormlyModule,

@@ -7,6 +7,7 @@ import {
   Input,
   type OnDestroy,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import type * as L from 'leaflet';
 import { isEmpty, isNil } from 'lodash';
@@ -44,6 +45,7 @@ import { CoreModule } from '@c8y/ngx-components';
   styleUrls: ['./layered-map-widget.component.less'],
   templateUrl: './layered-map-widget.component.html',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule],
 })
 export class LayeredMapWidgetComponent implements AfterViewInit, OnDestroy {

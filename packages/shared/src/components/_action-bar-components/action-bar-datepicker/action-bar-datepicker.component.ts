@@ -1,4 +1,4 @@
-import { Component, input, model } from '@angular/core';
+import { Component, input, model, ChangeDetectionStrategy } from '@angular/core';
 import { type BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
 import { CoreModule } from '@c8y/ngx-components';
 import { BsDatepickerModule } from 'ngx-bootstrap/datepicker';
@@ -7,6 +7,7 @@ import { BsDatepickerModule } from 'ngx-bootstrap/datepicker';
   selector: 'ps-action-bar-datepicker',
   templateUrl: './action-bar-datepicker.component.html',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule, BsDatepickerModule],
 })
 export class ActionBarDatePicker {

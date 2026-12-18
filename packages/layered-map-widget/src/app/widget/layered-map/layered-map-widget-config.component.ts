@@ -6,7 +6,7 @@ import {
 } from '@c8y/ngx-components';
 import { gettext } from '@c8y/ngx-components/gettext';
 import { type IManagedObject } from '@c8y/client';
-import { Component, inject, Input, type OnInit } from '@angular/core';
+import { Component, inject, Input, type OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ApplicationAvailabilityService } from '~services/application-availability.service';
 import { DTM_CONTEXT_PATH } from '~services/dtm.service';
@@ -37,6 +37,7 @@ export type WidgetConfigMode = 'CREATE' | 'UPDATE';
 @Component({
   templateUrl: './layered-map-widget-config.component.html',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule, LayerListComponent],
 })
 export class LayeredMapWidgetConfig implements OnInit, DynamicComponent, OnBeforeSave {
@@ -315,10 +316,7 @@ export class LayeredMapWidgetConfig implements OnInit, DynamicComponent, OnBefor
       return;
     }
 
-    if (!this.config.tracks) {
-      this.config.tracks = [];
-    }
-    this.config.tracks.push(track);
+    this.config.tracks = [...(this.config.tracks ?? []), track];
   }
 
   private async loadCustomLayers(): Promise<void> {

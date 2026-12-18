@@ -27,6 +27,8 @@
   id="collapseCache"
   [collapse]="isCollapsed()"
   [isAnimated]="true"
+  (collapses)="refreshCollapseState()"
+  (expands)="refreshCollapseState()"
 >
   <div class="c8y-help-drawer-block">
 

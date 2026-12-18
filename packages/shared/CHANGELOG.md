@@ -2,6 +2,11 @@
 
 ## Unreleased — 2026-06-23
 
+### Breaking Changes
+
+- Peer dependencies are Angular 22 and Cumulocity Web SDK 1025.15.10. `DomService.appendComponentToBody` creates the component with `createComponent()`, since Angular 22 removed `ComponentFactoryResolver`; its behavior is unchanged.
+- **`provideModalServices()`** (`~helpers/modal-providers`): a plugin's own `BsModalService` for its provider array. Without it, ngx-bootstrap 22 creates a plugin's modals in the shell's injector, where the plugin's services are missing (`NG0201`).
+
 ### Features
 
 - **`ApplicationAvailabilityService`**: New shared service to check (and cache) whether an application/microservice is installed in the current tenant, matched by name or context path. Use it to gate features that depend on an optional microservice.

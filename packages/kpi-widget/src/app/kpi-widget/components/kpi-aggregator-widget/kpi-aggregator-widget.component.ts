@@ -1,4 +1,4 @@
-import { Component, inject, Input, type OnInit } from '@angular/core';
+import { Component, inject, Input, type OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { AlertService, CoreModule } from '@c8y/ngx-components';
@@ -36,6 +36,7 @@ interface AssetGroup {
   templateUrl: './kpi-aggregator-widget.component.html',
   styleUrls: ['./kpi-aggregator-widget.component.less'],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     CommonModule,
     RouterModule,

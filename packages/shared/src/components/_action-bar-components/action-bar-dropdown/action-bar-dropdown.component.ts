@@ -1,4 +1,4 @@
-import { input, output, Component } from '@angular/core';
+import { input, output, Component, ChangeDetectionStrategy } from '@angular/core';
 import { CoreModule } from '@c8y/ngx-components';
 import { BsDropdownModule } from 'ngx-bootstrap/dropdown';
 
@@ -6,6 +6,7 @@ import { BsDropdownModule } from 'ngx-bootstrap/dropdown';
   selector: 'ps-action-bar-dropdown',
   templateUrl: './action-bar-dropdown.component.html',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule, BsDropdownModule],
 })
 export class ActionBarDropdown {

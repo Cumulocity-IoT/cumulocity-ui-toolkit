@@ -1,4 +1,13 @@
-import { Component, inject, Input, type TemplateRef, ViewChild } from '@angular/core';
+import {
+  Component,
+  type DoCheck,
+  inject,
+  Input,
+  type TemplateRef,
+  ViewChild,
+  ChangeDetectionStrategy,
+  signal,
+} from '@angular/core';
 import { gettext } from '@c8y/ngx-components/gettext';
 import { FormGroup } from '@angular/forms';
 import { CoreModule } from '@c8y/ngx-components';
@@ -23,9 +32,10 @@ import { EnergyConsumptionWidgetComponent } from '../energy-consumption-widget/e
   templateUrl: './energy-consumption-widget-config.component.html',
   styleUrl: './energy-consumption-widget-config.component.scss',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule, FormlyModule, EnergyConsumptionWidgetComponent],
 })
-export class EnergyConsumptionWidgetConfigComponent {
+export class EnergyConsumptionWidgetConfigComponent implements DoCheck {
   private readonly widgetConfigService = inject(WidgetConfigService);
 
   @Input() config!: EnergyConsumptionWidgetConfig;
@@ -34,6 +44,16 @@ export class EnergyConsumptionWidgetConfigComponent {
   set previewMapSet(template: TemplateRef<unknown>) {
     setWidgetPreview(this.widgetConfigService, template);
   }
+
+  /**
+   * A copy of `config` for the preview, new whenever a field of `config` changed: the OnPush widget
+   * only sees a new input reference, and `config` is changed in place, by formly and by the asset
+   * selector of the dialog (`WidgetConfigService.updateConfig` assigns to it). Until the first
+   * change the preview gets `config` itself, with the defaults formly fills in on its first check.
+   */
+  protected readonly previewConfig = signal<EnergyConsumptionWidgetConfig | undefined>(undefined);
+  /** The fields of `config` at the last check. */
+  private checkedConfig?: EnergyConsumptionWidgetConfig;
 
   form = new FormGroup({});
 
@@ -177,4 +197,19 @@ export class EnergyConsumptionWidgetConfigComponent {
       ],
     },
   ];
+
+  ngDoCheck(): void {
+    const checked = this.checkedConfig;
+    const changed =
+      checked &&
+      Object.keys({ ...checked, ...this.config }).some(
+        (key) => checked[key as keyof typeof checked] !== this.config[key as keyof typeof checked]
+      );
+
+    this.checkedConfig = { ...this.config };
+
+    if (changed) {
+      this.previewConfig.set({ ...this.config });
+    }
+  }
 }

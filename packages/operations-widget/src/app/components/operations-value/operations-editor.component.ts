@@ -8,6 +8,7 @@ import {
   type OnInit,
   type SimpleChanges,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { FormGroupComponent, MessagesComponent } from '@c8y/ngx-components';
@@ -17,6 +18,7 @@ import { EditorComponent, MonacoEditorMarkerValidatorDirective } from '@c8y/ngx-
   selector: 'operations-editor',
   templateUrl: './operations-editor.component.html',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     EditorComponent,
     MessagesComponent,

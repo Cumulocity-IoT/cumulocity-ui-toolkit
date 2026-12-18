@@ -6,6 +6,7 @@ import {
   ElementRef,
   type OnDestroy,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { fromEvent, Subject, takeUntil } from 'rxjs';
 import { CoreModule, type ModalLabels } from '@c8y/ngx-components';
@@ -21,6 +22,7 @@ import { OSM_TILE_OPTIONS, OSM_TILE_URL } from '../base-tile-layers';
   styleUrls: ['./center-map-modal.component.less'],
   templateUrl: './center-map-modal.component.html',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule],
 })
 export class CenterMapModalComponent implements AfterViewInit, OnDestroy {

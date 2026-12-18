@@ -1,4 +1,11 @@
-import { Component, DestroyRef, type OnInit, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  type OnInit,
+  inject,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   type ActionControl,
@@ -22,6 +29,7 @@ import { CreateSmartViewConfigurationModalComponent } from '../create-smart-view
   selector: 'app-smart-view-configuration',
   templateUrl: './smart-view-configuration.component.html',
   styleUrls: ['./smart-view-configuration.component.less'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule],
 })
 export class SmartViewConfigurationComponent implements OnInit {

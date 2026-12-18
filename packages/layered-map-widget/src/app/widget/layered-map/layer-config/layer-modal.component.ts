@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { AlertService, CoreModule, type ModalLabels } from '@c8y/ngx-components';
 import { gettext } from '@c8y/ngx-components/gettext';
 import { IconSelectorService } from '@c8y/ngx-components/icon-selector';
@@ -15,6 +15,7 @@ import {
 @Component({
   templateUrl: './layer-modal.component.html',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule, QueryFormsTabComponent],
 })
 export class LayerModalComponent {

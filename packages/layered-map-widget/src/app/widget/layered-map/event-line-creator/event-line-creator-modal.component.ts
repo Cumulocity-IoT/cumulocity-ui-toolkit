@@ -1,4 +1,4 @@
-import { inject, type AfterViewInit, Component } from '@angular/core';
+import { inject, type AfterViewInit, Component, ChangeDetectionStrategy } from '@angular/core';
 import { Subject } from 'rxjs';
 import { type IManagedObject } from '@c8y/client';
 import { CoreModule, type ModalLabels } from '@c8y/ngx-components';
@@ -33,6 +33,7 @@ type IEventsForm = {
   templateUrl: './event-line-creator-modal.component.html',
   styleUrls: ['./event-line-creator-modal.component.less'],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule, BsDatepickerModule, TimepickerModule],
 })
 export class EventLineCreatorModalComponent implements AfterViewInit {

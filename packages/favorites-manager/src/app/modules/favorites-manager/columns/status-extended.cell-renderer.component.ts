@@ -1,4 +1,4 @@
-import { inject, Component } from '@angular/core';
+import { inject, Component, ChangeDetectionStrategy } from '@angular/core';
 import { CellRendererContext, CoreModule } from '@c8y/ngx-components';
 
 @Component({
@@ -8,6 +8,7 @@ import { CellRendererContext, CoreModule } from '@c8y/ngx-components';
       <device-status [mo]="context.item"></device-status>
     }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule],
 })
 export class StatusExtendedCellRendererComponent {

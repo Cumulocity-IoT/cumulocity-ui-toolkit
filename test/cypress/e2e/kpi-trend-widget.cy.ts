@@ -2,6 +2,7 @@
 import { IManagedObject } from '@c8y/client';
 import { openWidgetForEditing, saveWidgetAndDashboard } from '@cumulocity-iot/ui-sdk/cypress';
 import { checkA11y } from '../support/a11y';
+import { expectFitsTile } from '../support/layout';
 
 const WIDGET_ID = 'windy.kpi-trend';
 const WIDGET = 'ps-kpi-trend-widget';
@@ -30,7 +31,8 @@ function datapoint(device: IManagedObject, extra: Record<string, unknown> = {}) 
 
 function createDashboard(
   device: IManagedObject,
-  config: Record<string, unknown>
+  config: Record<string, unknown>,
+  size: { width: number; height: number } = { width: 5, height: 4 }
 ): Cypress.Chainable<IManagedObject> {
   return cy
     .c8yclient((c) =>
@@ -49,8 +51,8 @@ function createDashboard(
               config,
               _x: 0,
               _y: 0,
-              _width: 5,
-              _height: 4,
+              _width: size.width,
+              _height: size.height,
             },
           },
         },
@@ -233,6 +235,38 @@ describe('KPI Trend Widget', () => {
   });
 
   // axe-core, WCAG 2.1 AA, limited to the plugin's own components; each state after its data rendered.
+  describe('adapting to the tile size', () => {
+    // Tiles grow with the dashboard's width: at the default 1920 px viewport a 2×2 tile is 276×160 px,
+    // on a 1440 px laptop screen 172×88 px.
+    beforeEach(() => cy.viewport(1440, 900));
+
+    // 2×2 and 12×2 are as short as a tile gets, 3×3 is small
+    for (const variant of ['radial', 'compact']) {
+      for (const [width, height] of [
+        [2, 2],
+        [12, 2],
+        [3, 3],
+      ]) {
+        it(`fits the ${variant} variant into a ${width}×${height} tile`, () => {
+          createDashboard(device, { datapoints: [datapoint(device)], variant }, { width, height }).then((dashboard) =>
+            cy.visitApp(`device/${device.id}/dashboard/${dashboard.id}`, {
+              language: 'en',
+              waitFor: `${WIDGET} .kpi-trend--${variant}`,
+            })
+          );
+          // rendered, not loading: the current value is shown and the history replaced its placeholder
+          cy.get(`${WIDGET} ${variant === 'radial' ? '.kt-gauge-arc__value' : '.kpi-trend__compact-value'}`).should(
+            'contain.text',
+            String(CURRENT)
+          );
+          cy.get(`${WIDGET} .kpi-trend__spark-placeholder`).should('not.exist');
+
+          expectFitsTile(WIDGET);
+        });
+      }
+    }
+  });
+
   describe('Accessibility (WCAG 2.1 AA)', () => {
     const CONFIG = 'ps-kpi-trend-widget-config';
 

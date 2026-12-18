@@ -6,6 +6,7 @@ import {
   type OnInit,
   signal,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { CoreModule, CountdownIntervalComponent, DatePipe } from '@c8y/ngx-components';
 import { gettext } from '@c8y/ngx-components/gettext';
@@ -27,7 +28,7 @@ import {
   TooltipComponent,
 } from 'echarts/components';
 import * as echartsCore from 'echarts/core';
-import { CanvasRenderer } from 'echarts/renderers';
+import { SVGRenderer } from 'echarts/renderers';
 import { NgxEchartsDirective, provideEchartsCore } from 'ngx-echarts';
 import {
   DEFAULT_GRAPH_ITEM_SCALE,
@@ -45,8 +46,21 @@ echartsCore.use([
   TooltipComponent,
   LegendComponent,
   DataZoomComponent,
-  CanvasRenderer,
+  SVGRenderer,
 ]);
+
+/** Lane labels longer than this are cut off with an ellipsis (px). */
+const LANE_LABEL_WIDTH = 160;
+/** Below this height (px) the chart has no room for legend and zoom slider. */
+const SHORT_CHART_HEIGHT = 200;
+/** Below this width (px) the lane labels get less room. */
+const NARROW_CHART_WIDTH = 360;
+const NARROW_LANE_LABEL_WIDTH = 64;
+/** Room above and below the lanes for legend and zoom slider: ECharts' grid defaults. */
+const GRID_TOP = 65;
+const GRID_BOTTOM = 80;
+const GRID_LEFT = '3%';
+const GRID_RIGHT = 32;
 
 export type EventGraphState = 'loading' | 'no-device' | 'no-types' | 'error' | 'ready';
 
@@ -55,6 +69,7 @@ export type EventGraphState = 'loading' | 'no-device' | 'no-types' | 'error' | '
   templateUrl: './events-graph.component.html',
   styleUrl: './events-graph.component.less',
   imports: [CoreModule, NgxEchartsDirective],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideEchartsCore({ echarts: echartsCore }), DatePipe],
 })
 export class EventGraphComponent implements OnInit, AfterViewInit {
@@ -67,6 +82,8 @@ export class EventGraphComponent implements OnInit, AfterViewInit {
   @Input() config!: EventStatusTrackerConfig;
 
   chartOptions: EChartsOption = {};
+  /** SVG, not canvas: lines and text stay sharp at any pixel density and zoom level. */
+  readonly initOpts = { renderer: 'svg' } as const;
   series: EventSeries[] = [];
   state: EventGraphState = 'loading';
   /** Time and per-lane states under the cursor; set from chart events, hence a signal. */
@@ -148,9 +165,11 @@ export class EventGraphComponent implements OnInit, AfterViewInit {
       this.lanes = lanes;
       this.cursor.set(null);
 
-      this.chartOptions = {
+      const baseOption: EChartsOption = {
         tooltip: {
           formatter: this.formatTooltip,
+          // the tile hides what overflows it; on the body the tooltip can leave a small tile
+          appendTo: 'body',
         },
         dataZoom: [
           {
@@ -168,8 +187,10 @@ export class EventGraphComponent implements OnInit, AfterViewInit {
           top: 8,
         },
         grid: {
-          left: '3%',
-          right: 32,
+          top: GRID_TOP,
+          bottom: GRID_BOTTOM,
+          left: GRID_LEFT,
+          right: GRID_RIGHT,
           containLabel: true,
         },
         xAxis: {
@@ -178,6 +199,8 @@ export class EventGraphComponent implements OnInit, AfterViewInit {
           max: timeBoxEnd,
           axisLabel: {
             formatter: this.formatAxisLabel,
+            // a narrow chart has room for fewer labels than the axis has ticks
+            hideOverlap: true,
           },
           // shared time cursor across all lanes; its readout is rendered above the chart
           axisPointer: {
@@ -192,8 +215,53 @@ export class EventGraphComponent implements OnInit, AfterViewInit {
           data: types.map((type) => this.laneLabel(type)),
           // first configured lane on top, in the same order as the cursor readout
           inverse: true,
+          axisLabel: { width: LANE_LABEL_WIDTH, overflow: 'truncate' },
         },
         series: this.series,
+      };
+
+      // ECharts applies these by the size of the chart and again on every resize of the tile. On the
+      // root, not as { baseOption, media }: that form expects a timeline component. ECharts clears
+      // `media` on the object it is given, so every load builds a new one.
+      // On a resize ECharts merges only the rules that match, and nothing undoes a rule that no
+      // longer does: each rule has a counterpart that sets the same properties back, so one rule
+      // for the height and one for the width always match. At the limit the later one wins.
+      this.chartOptions = {
+        ...baseOption,
+        media: [
+          {
+            query: { minHeight: SHORT_CHART_HEIGHT },
+            option: {
+              legend: { show: true },
+              dataZoom: [{ show: true }],
+              grid: { top: GRID_TOP, bottom: GRID_BOTTOM },
+            },
+          },
+          {
+            // a short tile: the lanes get the height; the legend repeats the tooltip, and the
+            // mouse wheel still zooms without the slider
+            query: { maxHeight: SHORT_CHART_HEIGHT },
+            option: {
+              legend: { show: false },
+              dataZoom: [{ show: false }],
+              grid: { top: 8, bottom: 8 },
+            },
+          },
+          {
+            query: { minWidth: NARROW_CHART_WIDTH },
+            option: {
+              yAxis: { axisLabel: { width: LANE_LABEL_WIDTH } },
+              grid: { left: GRID_LEFT, right: GRID_RIGHT },
+            },
+          },
+          {
+            query: { maxWidth: NARROW_CHART_WIDTH },
+            option: {
+              yAxis: { axisLabel: { width: NARROW_LANE_LABEL_WIDTH } },
+              grid: { left: 4, right: 12 },
+            },
+          },
+        ],
       };
       this.state = 'ready';
     } catch {

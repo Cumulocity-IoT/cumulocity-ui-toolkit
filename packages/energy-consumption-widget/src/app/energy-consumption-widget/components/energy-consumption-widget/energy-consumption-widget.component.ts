@@ -1,32 +1,26 @@
 import { CommonModule } from '@angular/common';
 import {
-  type AfterViewInit,
   Component,
-  type ElementRef,
   inject,
   Input,
-  type OnDestroy,
   type OnInit,
-  ViewChild,
+  ChangeDetectionStrategy,
+  signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { type IMeasurement, type IMeasurementValue, MeasurementService } from '@c8y/client';
 import { AlertService, CoreModule } from '@c8y/ngx-components';
 import { gettext } from '@c8y/ngx-components/gettext';
 import { TranslateService } from '@ngx-translate/core';
-import {
-  Chart,
-  type ChartData,
-  type ChartOptions,
-  registerables,
-  type TooltipItem,
-} from 'chart.js';
-import { cloneDeep, sortBy } from 'lodash';
+import type { EChartsOption } from 'echarts';
+import { BarChart } from 'echarts/charts';
+import { GridComponent, TooltipComponent } from 'echarts/components';
+import * as echartsCore from 'echarts/core';
+import { SVGRenderer } from 'echarts/renderers';
+import { sortBy } from 'lodash';
+import { NgxEchartsDirective, provideEchartsCore } from 'ngx-echarts';
 import moment from 'moment';
-import {
-  ENERGY_CONSUMPTION_WIDGET__DATE_RANGE,
-  ENERGY_CONSUMPTION_WIDGET__DEFAULT_CHART_CONFIG,
-} from '../../models/energy-consumption-widget.const';
+import { ENERGY_CONSUMPTION_WIDGET__DATE_RANGE } from '../../models/energy-consumption-widget.const';
 import {
   type EnergyConsumptionWidgetConfig,
   EnergyWidgetDateDisplayMode,
@@ -52,16 +46,21 @@ interface MeasurementSeries {
   [series: string]: IMeasurementValue;
 }
 
-let chartJsRegistered = false;
+echartsCore.use([BarChart, GridComponent, TooltipComponent, SVGRenderer]);
+
+/** Below this height (px) the value axis has no labels. */
+const SHORT_CHART_HEIGHT = 160;
 
 @Component({
   selector: 'c8y-energy-consumption-widget',
   templateUrl: './energy-consumption-widget.component.html',
   styleUrl: './energy-consumption-widget.component.scss',
   standalone: true,
-  imports: [CommonModule, FormsModule, CoreModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule, FormsModule, CoreModule, NgxEchartsDirective],
+  providers: [provideEchartsCore({ echarts: echartsCore })],
 })
-export class EnergyConsumptionWidgetComponent implements OnInit, AfterViewInit, OnDestroy {
+export class EnergyConsumptionWidgetComponent implements OnInit {
   private measurementService = inject(MeasurementService);
   private alertService = inject(AlertService);
   private translateService = inject(TranslateService);
@@ -70,36 +69,20 @@ export class EnergyConsumptionWidgetComponent implements OnInit, AfterViewInit, 
 
   readonly dateRangeSelect = ENERGY_CONSUMPTION_WIDGET__DATE_RANGE;
 
-  barChartOptions!: ChartOptions<'bar'>;
-  barChartData?: ChartData<'bar'>;
-  loading: boolean = true;
+  /** Signals: the data arrives after an await, and the view must follow without a change-detection nudge. */
+  protected readonly loading = signal(true);
+  protected readonly chartOptions = signal<EChartsOption>({});
+  /** SVG, not canvas: bars, axes and labels stay sharp at any pixel density and zoom level. */
+  protected readonly initOpts = { renderer: 'svg' } as const;
   dateRange!: string;
-
-  @ViewChild('barCanvas')
-  private barCanvas?: ElementRef<HTMLCanvasElement>;
 
   private measurements: IMeasurement[] = [];
   private milestones?: string[];
   private unit?: string;
-  private barChart?: Chart<'bar'>;
 
   ngOnInit(): void {
-    if (!chartJsRegistered) {
-      Chart.register(...registerables);
-      chartJsRegistered = true;
-    }
-
     this.dateRange = this.config.defaultRange;
-    this.barChartOptions = this.setChartOptions();
     void this.fetchData();
-  }
-
-  ngAfterViewInit(): void {
-    this.renderChart();
-  }
-
-  ngOnDestroy(): void {
-    this.barChart?.destroy();
   }
 
   reload(): void {
@@ -107,14 +90,14 @@ export class EnergyConsumptionWidgetComponent implements OnInit, AfterViewInit, 
   }
 
   private async fetchData(dateRange = this.dateRange): Promise<void> {
-    this.loading = true;
+    this.loading.set(true);
     this.milestones = this.generateMilestones(dateRange);
 
     try {
       // TODO fetch data point - needed?
       // TODO if events: fetch events
       this.measurements = await this.loadMeasurements();
-      this.barChartData = this.setChartConfig(this.digestMeasurements());
+      this.chartOptions.set(this.toChartOptions(this.digestMeasurements()));
     } catch (error) {
       // Without this the widget would sit in its loading state indefinitely.
       this.alertService.danger(
@@ -122,25 +105,8 @@ export class EnergyConsumptionWidgetComponent implements OnInit, AfterViewInit, 
         error as string
       );
     } finally {
-      this.loading = false;
+      this.loading.set(false);
     }
-
-    setTimeout(() => this.renderChart());
-  }
-
-  private renderChart(): void {
-    const canvas = this.barCanvas?.nativeElement;
-
-    if (!canvas || !this.barChartData || !this.barChartOptions || this.loading) {
-      return;
-    }
-
-    this.barChart?.destroy();
-    this.barChart = new Chart<'bar'>(canvas, {
-      type: 'bar',
-      data: this.barChartData,
-      options: this.barChartOptions,
-    });
   }
 
   // add date param
@@ -202,20 +168,57 @@ export class EnergyConsumptionWidgetComponent implements OnInit, AfterViewInit, 
     return rawData;
   }
 
-  private setChartConfig(rawChartData: RawChartData[]): ChartData<'bar'> {
-    const backgroundColor = this.config.barColor || this.getBackgroundColorFallback();
-    const labels: string[] = [];
-    const data: number[] = [];
-
-    rawChartData.forEach((d) => {
-      labels.push(d.label);
-      data.push(d.value);
+  private toChartOptions(rawChartData: RawChartData[]): EChartsOption {
+    const color = this.config.barColor || this.getBackgroundColorFallback() || undefined;
+    const format = new Intl.NumberFormat(undefined, {
+      maximumFractionDigits: this.fractionDigits(),
     });
 
     return {
-      labels,
-      datasets: [{ data, backgroundColor }],
+      grid: { top: 16, right: 8, bottom: 8, left: 8, containLabel: true },
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'shadow' },
+        // the tile hides what overflows it; on the body the tooltip can leave a small tile
+        appendTo: 'body',
+        valueFormatter: (value) => `${format.format(Number(value))} ${this.unit ?? ''}`.trim(),
+      },
+      xAxis: {
+        type: 'category',
+        data: rawChartData.map((d) => d.label),
+        axisLabel: { hideOverlap: true },
+      },
+      // without beginAtZero the axis follows the values, as the bars of a meter reading differ little
+      yAxis: { type: 'value', scale: !this.config.beginAtZero, axisLabel: { hideOverlap: true } },
+      series: [{ type: 'bar', data: rawChartData.map((d) => d.value), itemStyle: { color } }],
+      // ECharts applies this by the size of the chart, again on every resize of the tile, and clears
+      // `media` on the object it is given: every load builds new options. On a resize it merges only
+      // the rules that match, and nothing undoes one that no longer does: the first rule sets back
+      // what the second changes. At the limit the later one wins.
+      media: [
+        {
+          query: { minHeight: SHORT_CHART_HEIGHT },
+          option: { grid: { top: 16, bottom: 8 }, yAxis: { axisLabel: { show: true } } },
+        },
+        {
+          // a short tile has no room for value labels: ECharts keeps its rounded steps (0, 5, 10, 15)
+          // and prints them over each other. The grid lines stay; the tooltip shows each value.
+          query: { maxHeight: SHORT_CHART_HEIGHT },
+          option: { grid: { top: 8, bottom: 8 }, yAxis: { axisLabel: { show: false } } },
+        },
+      ],
     };
+  }
+
+  /**
+   * `config.digits` as Intl takes it: 0–100 fraction digits, anything else throws a RangeError.
+   * A negative digit count rounds the values to tens, hundreds, … ({@link roundValue}): they have
+   * no decimals to show. Without a number, Intl's default applies.
+   */
+  private fractionDigits(): number | undefined {
+    const digits = Number(this.config.digits);
+
+    return Number.isFinite(digits) ? Math.min(100, Math.max(0, Math.trunc(digits))) : undefined;
   }
 
   private getValueFromMeasurement(measurement: IMeasurement): number {
@@ -282,7 +285,8 @@ export class EnergyConsumptionWidgetComponent implements OnInit, AfterViewInit, 
           d.setHours(0, 0, 0, 0); // normalize
           break;
         case 'weeks':
-          d.setDate(d.getDate() - i * 7 - d.getDay() + startOfWeek);
+          // back to the start of the week: on a Sunday that is six days back, not tomorrow
+          d.setDate(d.getDate() - i * 7 - this.daysIntoWeek(d.getDay(), startOfWeek));
           d.setHours(0, 0, 0, 0);
           break;
         case 'days':
@@ -308,6 +312,11 @@ export class EnergyConsumptionWidgetComponent implements OnInit, AfterViewInit, 
     const range = dateRange.split(' ');
 
     return { amount: parseInt(range[0]), unit: range[1] };
+  }
+
+  /** Days since the start of the week, 0–6, for a day of the week as `Date.getDay()` counts it. */
+  private daysIntoWeek(day: number, startOfWeek: number): number {
+    return (day - startOfWeek + 7) % 7;
   }
 
   private getBackgroundColorFallback(): string {
@@ -342,11 +351,12 @@ export class EnergyConsumptionWidgetComponent implements OnInit, AfterViewInit, 
         return date.format('MMM YY');
 
       case 'weeks':
-        if (date.get('day') === startOfWeek) {
+        // a week boundary is the start of a week at midnight; "now" on that day is the current week
+        if (date.get('day') === startOfWeek && date.get('h') === 0 && date.get('m') === 0) {
           start = date.clone().subtract(7, 'days');
           end = date.subtract(1, 'day');
         } else {
-          start = date.clone().subtract(date.get('day') - 1, 'days');
+          start = date.clone().subtract(this.daysIntoWeek(date.get('day'), startOfWeek), 'days');
           end = date;
         }
 
@@ -363,33 +373,5 @@ export class EnergyConsumptionWidgetComponent implements OnInit, AfterViewInit, 
 
         return date.format('DD. MMM');
     }
-  }
-
-  private setChartOptions(): ChartOptions<'bar'> {
-    // `ChartConfiguration['options']` is optional; this builder always returns a
-    // value, so the non-optional `ChartOptions` is the accurate return type.
-    const options = cloneDeep(
-      ENERGY_CONSUMPTION_WIDGET__DEFAULT_CHART_CONFIG
-    ) as ChartOptions<'bar'>;
-
-    options.plugins = {
-      ...options.plugins,
-      tooltip: {
-        callbacks: {
-          label: (context: TooltipItem<'bar'>) => `${context.formattedValue} ${this.unit}`,
-        },
-      },
-    };
-
-    options.scales = {
-      ...options.scales,
-      y: {
-        beginAtZero: this.config.beginAtZero || false,
-      },
-    };
-    options.responsive = true;
-    options.maintainAspectRatio = false;
-
-    return options;
   }
 }

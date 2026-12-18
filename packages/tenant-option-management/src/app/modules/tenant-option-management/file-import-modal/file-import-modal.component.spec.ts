@@ -202,6 +202,96 @@ describe('FileImportModalComponent', () => {
     });
   });
 
+  describe('onFilesDropped()', () => {
+    let detail: jasmine.Spy;
+
+    function dropped(content: string, name = 'options.json', type = 'application/json') {
+      const file = new File([content], name, { type });
+
+      return [{ file }] as unknown as Parameters<FileImportModalComponent['onFilesDropped']>[0];
+    }
+
+    beforeEach(() => {
+      detail = TestBed.inject(TenantOptionsService).detail as unknown as jasmine.Spy;
+      detail.and.callFake(({ key }: { key: string }) =>
+        key === 'existing' ? Promise.resolve({}) : Promise.reject(new Error('404'))
+      );
+    });
+
+    it('lists the options of the dropped file and marks existing ones as conflicts', async () => {
+      await component.onFilesDropped(
+        dropped(
+          JSON.stringify([
+            { category: 'cat', key: 'existing', value: 'a' },
+            { category: 'cat', key: 'fresh', value: 'b' },
+          ])
+        )
+      );
+      await new Promise((resolve) => setTimeout(resolve));
+
+      expect(component.rows.map((r) => [r.id, r.status])).toEqual([
+        ['cat-existing', ImportStatusEnum.CONFLICT],
+        ['cat-fresh', ImportStatusEnum.NEW],
+      ]);
+    });
+
+    it('reads a .json file the browser reports without a MIME type', async () => {
+      await component.onFilesDropped(
+        dropped(JSON.stringify([{ category: 'cat', key: 'fresh', value: 'b' }]), 'options.json', '')
+      );
+
+      expect(component.rows.length).toBe(1);
+      expect(alertService.danger).not.toHaveBeenCalled();
+    });
+
+    it('imports the valid entries and warns how many were skipped', async () => {
+      await component.onFilesDropped(
+        dropped(
+          JSON.stringify([
+            { category: 'cat', key: 'fresh', value: 'b' },
+            { category: 'cat', key: '', value: 'no key' },
+            { category: 'cat', key: 'number', value: 5 },
+          ])
+        )
+      );
+
+      expect(component.rows.map((r) => r.id)).toEqual(['cat-fresh']);
+      expect(TestBed.inject(TranslateService).instant).toHaveBeenCalledWith(
+        '{{count}} entries were skipped because they have no category, key or text value.',
+        { count: 2 }
+      );
+      expect(alertService.warning).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not warn when every entry is valid', async () => {
+      await component.onFilesDropped(
+        dropped(JSON.stringify([{ category: 'c', key: 'k', value: 'v' }]))
+      );
+
+      expect(alertService.warning).not.toHaveBeenCalled();
+    });
+
+    it('reports a file that does not hold an array of options', async () => {
+      await component.onFilesDropped(dropped('{"not":"an array"}'));
+
+      expect(component.rows).toEqual([]);
+      expect(alertService.danger).toHaveBeenCalledWith(
+        'Invalid file content. Please select a valid JSON file.',
+        'Expected the file to contain an array of tenant options.'
+      );
+    });
+
+    it('clears the list and the selection when the file is removed', async () => {
+      component.rows = [row()];
+      component.selectedItems = [row()];
+
+      await component.onFilesDropped(null);
+
+      expect(component.rows).toEqual([]);
+      expect(component.selectedItems).toEqual([]);
+    });
+  });
+
   describe('isImportableTenantOption()', () => {
     it('requires a category, a key and a text value', () => {
       expect(isImportableTenantOption({ category: 'c', key: 'k', value: 'v' })).toBeTrue();
@@ -209,6 +299,8 @@ describe('FileImportModalComponent', () => {
       expect(isImportableTenantOption({ category: 'c', key: 'k' })).toBeFalse();
       expect(isImportableTenantOption({ category: 'c', key: 'k', value: 5 })).toBeFalse();
       expect(isImportableTenantOption({ category: '', key: 'k', value: 'v' })).toBeFalse();
+      expect(isImportableTenantOption({ category: 'c', key: '', value: 'v' })).toBeFalse();
+      expect(isImportableTenantOption({ category: 'c', key: 5, value: 'v' })).toBeFalse();
       expect(isImportableTenantOption(null)).toBeFalse();
     });
   });

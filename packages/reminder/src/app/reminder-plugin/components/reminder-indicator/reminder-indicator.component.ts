@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CoreModule } from '@c8y/ngx-components';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { TranslateService } from '@ngx-translate/core';
@@ -17,6 +17,7 @@ const INDICATOR_STATUS_CLASS = {
   templateUrl: './reminder-indicator.component.html',
   styleUrls: ['./reminder-indicator.component.less'],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CoreModule, TooltipModule],
 })
 export class ReminderIndicatorComponent {

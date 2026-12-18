@@ -11,14 +11,15 @@
     "cy:open": "TZ=Etc/UTC cypress open"
   },
   "dependencies": {
-    "@angular/common": "~21.2.0",
-    "@c8y/client": "1024.21.3",
+    "@angular/common": "~22.3.0",
+    "@c8y/client": "1025.15.10",
     "bignumber.js": "^11.1.1",
     "cumulocity-cypress": "^1.8.4",
     "cypress-terminal-report": "^7.3.3",
     "uuid": "14.0.0"
   },
   "devDependencies": {
+    "@babel/core": "^7.29.7",
     "@cumulocity-iot/ui-sdk": "5.0.1",
     "@types/chai": "^5.2.3",
     "@types/lodash": "^4.17.24",
@@ -28,6 +29,6 @@
     "cypress-recurse": "^1.37.2",
     "dotenv": "^16.5.0",
     "tsx": "^4.22.3",
-    "typescript": "~5.9.3"
+    "typescript": "~6.0.3"
   }
 }

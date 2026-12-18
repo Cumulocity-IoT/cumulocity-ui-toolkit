@@ -1,4 +1,13 @@
-import { effect, input, output, signal, Component, type OnInit, ViewChild } from '@angular/core';
+import {
+  effect,
+  input,
+  output,
+  signal,
+  Component,
+  type OnInit,
+  ViewChild,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { EditorComponent, MonacoEditorMarkerValidatorDirective } from '@c8y/ngx-components/editor';
 import { CoreModule, FormGroupComponent, MessagesComponent } from '@c8y/ngx-components';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -10,6 +19,7 @@ import { EVENT_SCHEMA } from './event-schema';
   selector: 'domain-model-editor',
   templateUrl: './domain-model-editor.component.html',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     CoreModule,
     EditorComponent,

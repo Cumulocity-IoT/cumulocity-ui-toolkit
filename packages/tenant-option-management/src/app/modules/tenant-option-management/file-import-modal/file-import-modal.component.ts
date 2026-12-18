@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { type ITenantOption, TenantOptionsService } from '@c8y/client';
 import {
   AlertService,
@@ -6,6 +6,7 @@ import {
   type ColumnDataType,
   CoreModule,
   type DisplayOptions,
+  type DroppedFile,
   ModalService,
   type Pagination,
   Status,
@@ -25,6 +26,7 @@ import {
 @Component({
   templateUrl: './file-import-modal.component.html',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule],
 })
 export class FileImportModalComponent {
@@ -90,73 +92,67 @@ export class FileImportModalComponent {
     ];
   }
 
-  onFileSelected(event: Event & { target: HTMLInputElement }) {
-    const file = event.target.files?.[0];
+  /**
+   * Handles the file of the drop area. It accepts only `.json` files, one at a time, and emits `null`
+   * when the user removes the file.
+   */
+  async onFilesDropped(files: DroppedFile[] | null): Promise<void> {
+    const file = files?.[0]?.file;
 
-    if (file && file.type === 'application/json') {
-      const reader = new FileReader();
+    if (!file) {
+      this.rows = [];
+      this.selectedItems = [];
 
-      reader.onload = (e: ProgressEvent<FileReader>) => {
-        try {
-          const fileContent = e.target?.result as string;
+      return;
+    }
 
-          const parsed: unknown = JSON.parse(fileContent);
+    try {
+      const parsed: unknown = JSON.parse(await file.text());
 
-          if (!Array.isArray(parsed)) {
-            throw new Error('Expected the file to contain an array of tenant options.');
-          }
+      if (!Array.isArray(parsed)) {
+        throw new Error('Expected the file to contain an array of tenant options.');
+      }
 
-          const validRows = parsed.filter(isImportableTenantOption);
+      const validRows = parsed.filter(isImportableTenantOption);
 
-          if (!validRows.length) {
-            throw new Error(
-              'The file contains no entries with a category, a key and a text value.'
-            );
-          }
+      if (!validRows.length) {
+        throw new Error('The file contains no entries with a category, a key and a text value.');
+      }
 
-          if (validRows.length < parsed.length) {
-            this.alertService.warning(
-              this.translateService.instant(
-                gettext(
-                  '{{count}} entries were skipped because they have no category, key or text value.'
-                ),
-                { count: parsed.length - validRows.length }
-              ) as string
-            );
-          }
+      if (validRows.length < parsed.length) {
+        this.alertService.warning(
+          this.translateService.instant(
+            gettext(
+              '{{count}} entries were skipped because they have no category, key or text value.'
+            ),
+            { count: parsed.length - validRows.length }
+          ) as string
+        );
+      }
 
-          this.rows = validRows.map((r) => ({
-            ...r,
-            status: ImportStatusEnum.LOADING,
-            id: `${r.category}-${r.key}`,
-          }));
+      this.rows = validRows.map((r) => ({
+        ...r,
+        status: ImportStatusEnum.LOADING,
+        id: `${r.category}-${r.key}`,
+      }));
 
-          for (const row of this.rows) {
-            this.tenantOptionService
-              .detail({ category: row.category, key: row.key })
-              .then((_option) => {
-                row.status = ImportStatusEnum.CONFLICT;
-              })
-              .catch((_error) => {
-                row.status = ImportStatusEnum.NEW;
-              });
-          }
-        } catch (error) {
-          this.alertService.danger(
-            this.translateService.instant(
-              gettext('Invalid file content. Please select a valid JSON file.')
-            ) as string,
-            (error as Error)?.message
-          );
-        }
-      };
-
-      reader.readAsText(file);
-    } else {
+      for (const row of this.rows) {
+        this.tenantOptionService
+          .detail({ category: row.category, key: row.key })
+          .then(() => {
+            row.status = ImportStatusEnum.CONFLICT;
+          })
+          .catch(() => {
+            row.status = ImportStatusEnum.NEW;
+          });
+      }
+    } catch (error) {
+      this.rows = [];
       this.alertService.danger(
         this.translateService.instant(
-          gettext('Invalid file type. Please select a JSON file.')
-        ) as string
+          gettext('Invalid file content. Please select a valid JSON file.')
+        ) as string,
+        (error as Error)?.message
       );
     }
   }

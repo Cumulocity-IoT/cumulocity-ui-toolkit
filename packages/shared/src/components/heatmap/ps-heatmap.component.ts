@@ -8,6 +8,7 @@ import {
   type OnDestroy,
   type OnInit,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { CoreModule, FormsModule } from '@c8y/ngx-components';
 import { MapService } from '@c8y/ngx-components/map';
@@ -22,6 +23,7 @@ import { set } from 'lodash';
   </div> `,
   styleUrls: ['./ps-heatmap.component.css'],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule, FormsModule],
 })
 export class HeatmapComponent implements OnInit, OnDestroy {

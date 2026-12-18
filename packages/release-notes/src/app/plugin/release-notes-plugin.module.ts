@@ -5,6 +5,7 @@ import { FormlyModule } from '@ngx-formly/core';
 import { CollapseModule } from 'ngx-bootstrap/collapse';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { MomentModule } from 'ngx-moment';
+import { provideModalServices } from '~helpers/modal-providers';
 import { LocalStorageService } from '~services/local-storage.service';
 import { ReleaseNotesMenuItemComponent } from '../components';
 import { ReleaseNotesService } from '../services/release-notes.service';
@@ -12,6 +13,7 @@ import { ReleaseNotesService } from '../services/release-notes.service';
 export const ReleaseNotesPluginProviders = [
   LocalStorageService,
   ReleaseNotesService,
+  ...provideModalServices(),
   importProvidersFrom(
     AssetSelectorModule,
     AlertModule,

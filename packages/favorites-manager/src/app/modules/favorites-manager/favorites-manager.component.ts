@@ -1,4 +1,4 @@
-import { Component, inject, type OnInit } from '@angular/core';
+import { Component, inject, type OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FavoritesManagerService } from './favorites-manager.service';
 import { type IManagedObject } from '@c8y/client';
 import { type Column, CoreModule, type Pagination } from '@c8y/ngx-components';
@@ -13,6 +13,7 @@ import { TypeColumn } from './columns/type.grid-column';
   templateUrl: 'favorites-manager.component.html',
   standalone: true,
   imports: [CoreModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [FavoritesManagerService],
 })
 export class FavoritesManagerComponent implements OnInit {

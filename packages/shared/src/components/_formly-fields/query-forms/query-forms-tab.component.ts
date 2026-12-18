@@ -1,4 +1,11 @@
-import { input, model, output, Component, type OnInit } from '@angular/core';
+import {
+  input,
+  model,
+  output,
+  Component,
+  type OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { InventoryQueryFormComponent } from './inventory-query-form.component';
 import { CoreModule } from '@c8y/ngx-components';
 import { AlarmQueryFormComponent } from './alarm-query-form.component';
@@ -15,6 +22,7 @@ export type QueryResult = { filter: object } & (
   selector: 'ps-query-forms-tab',
   templateUrl: './query-forms-tab.component.html',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     CoreModule,
     InventoryQueryFormComponent,

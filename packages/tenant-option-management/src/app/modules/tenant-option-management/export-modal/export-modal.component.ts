@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { type ITenantOption } from '@c8y/client';
 import {
   AlertService,
@@ -18,6 +18,7 @@ import { type TenantOptionConfigurationItem } from '../tenant-option-management.
 @Component({
   templateUrl: './export-modal.component.html',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule],
 })
 export class ExportModalComponent {

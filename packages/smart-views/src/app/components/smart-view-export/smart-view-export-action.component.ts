@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { CoreModule } from '@c8y/ngx-components';
 import { gettext } from '@c8y/ngx-components/gettext';
@@ -27,6 +27,7 @@ import { SmartViewExportModalComponent } from './smart-view-export-modal.compone
       {{ label }}
     </button>
   `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CoreModule],
 })
 export class SmartViewExportActionComponent {

@@ -1,4 +1,11 @@
-import { inject, input, model, type AfterViewInit, Component } from '@angular/core';
+import {
+  inject,
+  input,
+  model,
+  type AfterViewInit,
+  Component,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { C8yJSONSchema, CoreModule } from '@c8y/ngx-components';
 import { type FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
@@ -38,6 +45,7 @@ export interface QueryParam {
   selector: 'ps-dynamic-query-form',
   standalone: true,
   imports: [CoreModule, FormlyModule, QueryBuilderFormComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `<form class="card" [formGroup]="form">
     <div class="card-header">
       <h4 class="card-title">Query filter</h4>

@@ -1,4 +1,4 @@
-import { inject, Component } from '@angular/core';
+import { inject, Component, ChangeDetectionStrategy } from '@angular/core';
 import { type IIdentified } from '@c8y/client';
 import { CoreModule } from '@c8y/ngx-components';
 import {
@@ -12,6 +12,7 @@ import { Subject } from 'rxjs';
   selector: 'device-selector-modal',
   templateUrl: './device-selector-modal.component.html',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [AssetSelectorModule, CoreModule],
 })
 export class DeviceSelectorModalComponent {

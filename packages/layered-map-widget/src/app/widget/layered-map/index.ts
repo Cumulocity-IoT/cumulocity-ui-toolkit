@@ -2,9 +2,11 @@ import { ENVIRONMENT_INITIALIZER, inject } from '@angular/core';
 import { type DynamicWidgetDefinition, hookWidget } from '@c8y/ngx-components';
 import { FormlyConfig } from '@ngx-formly/core';
 import { RelativeDateTypeComponent } from '~components/_formly-fields/query-forms/relative-date-type.component';
+import { provideModalServices } from '~helpers/modal-providers';
 import { assetPaths } from '../../../assets/assets';
 
 export const LayeredMapWidgetPluginProviders = [
+  ...provideModalServices(),
   {
     provide: ENVIRONMENT_INITIALIZER,
     multi: true,

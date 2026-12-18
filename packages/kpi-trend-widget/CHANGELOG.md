@@ -1,5 +1,15 @@
 # KPI Trend Widget Changelog
 
+## 2.0.0
+
+### Breaking Changes
+
+- Built for Cumulocity Web SDK 1025.15.x / Angular 22: needs a cockpit that shares Angular 22.3.x, such as 1025.15.10 (earlier 1025 cockpits share an older Angular, and one on Angular 22.4 or newer does not match either). Stay on 1.0.2 for 1024 shells.
+
+### Bug Fixes
+
+- **Adapts to the tile size**: nothing scrolls or is cut off in small tiles any more. In a tile two rows high the gauge sits beside label, trend and sparkline (compact: the sparkline beside the value), in a 2×2 tile only the value shows, and in three or four rows the gauge gets the sparkline's height. The gauge's unit and maximum stay on one line.
+
 ## 1.0.2
 
 ### Bug Fixes

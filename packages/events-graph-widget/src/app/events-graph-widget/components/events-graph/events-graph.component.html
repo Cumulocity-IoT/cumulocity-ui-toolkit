@@ -96,8 +96,9 @@
       }
     </div>
     <div
-      class="demo-chart p-b-16"
+      class="demo-chart"
       [options]="chartOptions"
+      [initOpts]="initOpts"
       (chartInit)="onChartInit($event)"
       echarts
       data-cy="events-graph--chart"

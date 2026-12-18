@@ -1,4 +1,4 @@
-import { inject, type AfterViewInit, Component } from '@angular/core';
+import { inject, type AfterViewInit, Component, ChangeDetectionStrategy } from '@angular/core';
 import { Subject } from 'rxjs';
 import { CoreModule, type ModalLabels } from '@c8y/ngx-components';
 import {
@@ -22,6 +22,7 @@ import { OSM_TILE_OPTIONS, OSM_TILE_URL } from '../base-tile-layers';
   templateUrl: './draw-line-creator-modal.component.html',
   styleUrls: ['./draw-line-creator-modal.component.less'],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule],
 })
 export class DrawLineCreatorModalComponent implements AfterViewInit {

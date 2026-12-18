@@ -6,6 +6,7 @@ import {
   type OnInit,
   type TemplateRef,
   ViewChild,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { gettext } from '@c8y/ngx-components/gettext';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -31,6 +32,7 @@ import { setWidgetPreview } from '~helpers/widget-preview.helper';
   templateUrl: './kpi-aggregator-widget-config.component.html',
   styleUrl: './kpi-aggregator-widget-config.component.less',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule, FormlyModule, KpiAggregatorWidgetComponent],
 })
 export class KpiAggregatorWidgetConfigComponent implements OnInit {

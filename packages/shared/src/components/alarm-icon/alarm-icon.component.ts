@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { type IAlarm } from '@c8y/client';
 import { CoreModule } from '@c8y/ngx-components';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
@@ -7,6 +7,7 @@ import { TooltipModule } from 'ngx-bootstrap/tooltip';
   selector: 'c8y-alarm-icon',
   templateUrl: './alarm-icon.component.html',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CoreModule, TooltipModule],
 })
 export class AlarmIconComponent {

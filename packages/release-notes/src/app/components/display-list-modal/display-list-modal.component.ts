@@ -1,4 +1,4 @@
-import { Component, inject, type OnInit } from '@angular/core';
+import { Component, inject, type OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CoreModule } from '@c8y/ngx-components';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { type ReleaseNote } from '../../models/release-notes.model';
@@ -9,6 +9,7 @@ import { ReleaseNotesService } from '../../services/release-notes.service';
   templateUrl: './display-list-modal.component.html',
   styleUrl: './display-list-modal.component.scss',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule],
 })
 export class ReleaseNotesDisplayListModalComponent implements OnInit {

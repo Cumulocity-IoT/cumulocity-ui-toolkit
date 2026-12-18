@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, type OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, type OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AlertService, CoreModule } from '@c8y/ngx-components';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -13,6 +13,7 @@ import { TranslateService } from '@ngx-translate/core';
   templateUrl: './admin-list.component.html',
   styleUrl: './admin-list.component.scss',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CoreModule],
 })
 export class ReminderNotesAdminListComponent implements OnInit {

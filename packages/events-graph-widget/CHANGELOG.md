@@ -1,5 +1,20 @@
 # Events Graph Widget Changelog
 
+## 4.0.0
+
+### Breaking Changes
+
+- Built for Cumulocity Web SDK 1025.15.x / Angular 22: needs a cockpit that shares Angular 22.3.x, such as 1025.15.10 (earlier 1025 cockpits share an older Angular, and one on Angular 22.4 or newer does not match either). Stay on 3.1.0 for 1024 shells.
+
+### Bug Fixes
+
+- **Adapts to the tile size**: in narrow tiles the time axis leaves out labels that would overlap (they used to print over each other) and long lane labels are cut off with an ellipsis. Short tiles (two or three rows) drop the legend, the zoom slider and the cursor readout, so the lanes keep their height; the tooltip and mouse-wheel zoom still work.
+- **Sharp chart, full tooltip**: the chart is drawn as SVG instead of canvas, so lanes, axes and labels stay sharp at any pixel density and zoom level. The tooltip is no longer cut off by a small tile.
+
+### Dependencies
+
+- `ngx-echarts` 21 → 22, the release for Angular 22.
+
 ## 3.1.0
 
 ### Features

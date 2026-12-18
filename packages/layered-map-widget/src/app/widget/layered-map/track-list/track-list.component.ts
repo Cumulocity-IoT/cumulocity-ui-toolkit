@@ -1,4 +1,4 @@
-import { input, output, Component } from '@angular/core';
+import { input, output, Component, ChangeDetectionStrategy } from '@angular/core';
 import { CoreModule } from '@c8y/ngx-components';
 import { type ITrack } from '../layered-map-widget.model';
 
@@ -6,6 +6,7 @@ import { type ITrack } from '../layered-map-widget.model';
   selector: 'track-list',
   templateUrl: './track-list.component.html',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CoreModule],
 })
 export class TrackListComponent {

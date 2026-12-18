@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, input, model, type OnInit } from '@angular/core';
+import { Component, input, model, type OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CoreModule } from '@c8y/ngx-components';
 import { validateQuery } from '~components/query-display/query-validator';
@@ -75,6 +75,7 @@ import {
       }
     `,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="card">
       <div class="card-header separator d-flex a-i-center j-c-between p-t-8 p-b-8">
