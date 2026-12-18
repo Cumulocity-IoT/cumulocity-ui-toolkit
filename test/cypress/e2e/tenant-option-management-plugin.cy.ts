@@ -24,6 +24,14 @@ const ROW = selectors.dataGrid.rowInDataGrid;
 const KEY_CELL = `td${selectors.dataGrid.header('Key')}`;
 const CONTENT_CELL = `td${selectors.dataGrid.header('Content')}`;
 const MODAL = '.modal-content';
+
+/**
+ * The modal fades in (ngx-bootstrap `.modal.fade`). An axe scan during the transition measures
+ * every color at partial opacity and reports contrast failures the finished dialog does not have.
+ */
+function waitForModalFadeIn(): void {
+  cy.get(MODAL).closest('.modal').should('have.css', 'opacity', '1');
+}
 /** The import modal's drop area (`c8y-drop-area`): its hidden file input, and its hint with message and errors. */
 const IMPORT_FILE = '[data-cy="file-import--file"] input[type="file"]';
 const IMPORT_HINT = `[data-cy="file-import--file"] ${selectors.dropArea.hintPlaceholder}`;
@@ -151,6 +159,7 @@ describe('Tenant Option Management', () => {
     cy.get('[data-cy="add-option--key"]').type(key);
     cy.get('[data-cy="add-option--tab-json"]').click();
     cy.get(JSON_EDITOR).should('be.visible');
+    waitForModalFadeIn();
     // The green outline of `btn-default` is the platform's button style (3.58:1), not the plugin's.
     checkA11y(MODAL, [{ rule: 'color-contrast', selector: '[data-cy="add-option--cancel"]' }]);
 
@@ -536,8 +545,10 @@ describe('Tenant Option Management', () => {
     visitPlugin();
     cy.get('[data-cy="tenant-option-management--import"]').click();
     cy.get(IMPORT_HINT).should('contain', 'Drop file here');
+    waitForModalFadeIn();
 
-    checkA11y(MODAL);
+    // The green outline of `btn-default` is the platform's button style (3.58:1), not the plugin's.
+    checkA11y(MODAL, [{ rule: 'color-contrast', selector: '[data-cy="file-import--cancel"]' }]);
   });
 
   it('rejects invalid import files and empty selections', () => {
