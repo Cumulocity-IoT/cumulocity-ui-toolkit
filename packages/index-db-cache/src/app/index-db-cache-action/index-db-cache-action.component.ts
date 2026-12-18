@@ -1,5 +1,6 @@
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   computed,
   DestroyRef,
@@ -86,6 +87,7 @@ export class IndexDbCacheActionComponent {
   private readonly cacheStats = inject(CacheStatsService);
   private readonly logService = inject(CacheLogService);
   private readonly events = inject(CacheEventsService);
+  private readonly changeDetector = inject(ChangeDetectorRef);
 
   readonly cachingActive = this.cacheState.active;
   readonly abortOnNavigation = this.abortState.active;
@@ -147,6 +149,16 @@ export class IndexDbCacheActionComponent {
 
   toggle(): void {
     this.isCollapsed.update((collapsed) => !collapsed);
+  }
+
+  /**
+   * Re-checks this OnPush view when the drawer starts to collapse or expand. ngx-bootstrap 22
+   * finishes a toggle requested during the running animation in a timer callback, and the
+   * directive's host classes (`in`, `show`, `aria-hidden`) only update when the view is checked:
+   * without this, the drawer stayed open when closed right after opening.
+   */
+  refreshCollapseState(): void {
+    this.changeDetector.markForCheck();
   }
 
   onActiveToggle(event: Event): void {
